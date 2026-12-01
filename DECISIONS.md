@@ -146,3 +146,15 @@
 **Alternative considerate**: nessun tracciamento — meno informazione per l'artigiano; link al PDF tracciato — valutabile in tappa 6.
 
 **Conseguenze**: il tracciamento è inaffidabile (Apple Mail Privacy lo falsa); l'interfaccia non deve promettere certezza.
+
+---
+
+## 2026-12-01 — Tappa 3: chiavi composite, permessi minimi e nessuna cancellazione
+
+**Contesto**: le tabelle clients, sites, inspections, voice_notes sono legate tra loro e a un utente. Una chiave esterna semplice non controlla il proprietario: un utente potrebbe puntare a una riga di un altro.
+
+**Decisione**: tutti i collegamenti usano chiavi composite `(id, owner_id)`. Permessi minimi: `select` e `insert`, `update` solo su colonne specifiche, nessuna cancellazione. Un sopralluogo chiuso non si modifica né riapre e non accetta vocali. Il bucket `audio` è privato con regole solo sulla propria cartella; il tipo del file si salva senza parametri `codecs`. L'id del vocale lo genera il telefono, così i nuovi tentativi di invio non creano duplicati. Foto rimandate a dopo.
+
+**Alternative considerate**: chiavi esterne semplici (permettono di agganciarsi a righe altrui); cancellazione subito (richiede di rimuovere anche i file su Storage).
+
+**Conseguenze**: la cancellazione di clienti, vocali e sopralluoghi va progettata insieme alla pulizia dei file. Il test SQL `supabase/tests/rls_inspections.sql` va lanciato a mano a ogni modifica delle regole. Un vocale rifiutato in modo permanente resta in coda: serve un limite di tentativi.

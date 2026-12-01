@@ -24,9 +24,9 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Fondamenta | Repo, deploy, CI | attivo | [README](docs/fondamenta/README.md) |
 | Auth | Accesso con email e password (Supabase Auth) | attivo | [README](docs/auth/README.md) |
 | Tenancy | Isolamento dati per attività (`owner_id` + RLS) | attivo | [README](docs/tenancy/README.md) |
-| Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | pianificato | — |
-| Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione), foto | pianificato | — |
-| Storage | Salvataggio file audio e foto | pianificato | — |
+| Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | attivo | [README](docs/clienti/README.md) |
+| Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto rimandate | attivo | [README](docs/sopralluogo/README.md) |
+| Storage | Salvataggio file audio (attivo, vedi Sopralluogo) e foto (rimandate) | parziale | [README](docs/sopralluogo/README.md) |
 | Job asincroni | Coda e stato di trascrizione/AI | pianificato | — |
 | Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | pianificato | — |
 | Estrazione | Trascrizione + estrazione AI che alimenta il documento con merge non distruttivo | pianificato | — |

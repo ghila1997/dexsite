@@ -1,0 +1,36 @@
+# Modulo: Clienti e cantieri
+
+> Descrive lo stato attuale del modulo, com'è davvero. Si aggiorna insieme al codice.
+
+## Responsabilità
+
+Anagrafica dei clienti (nome, telefono, email, note) e dei loro cantieri (indirizzo). Un cliente ha uno o più cantieri; da un cantiere si avvia un sopralluogo. NON fa: modifica o cancellazione di clienti e cantieri dall'interfaccia, ricerca, import da rubrica.
+
+## Interfacce
+
+- **Espone**: pagine `/app/clienti` (elenco), `/app/clienti/nuovo`, `/app/clienti/[id]` (dettaglio con cantieri e sopralluoghi); tabelle `clients` e `sites`.
+- **Consuma**: Tenancy (convenzione `owner_id` + RLS), Sopralluogo (`StartInspectionButton` crea un sopralluogo).
+
+## Come funziona
+
+- Tabelle `clients` e `sites` in `supabase/migrations/20261201160000_clients_inspections_audio.sql`. `sites` si lega a `clients` con chiave composita `(client_id, owner_id)`: un utente non può agganciare un cantiere al cliente di un altro.
+- Permessi: `authenticated` ha solo `select` e `insert`; `update` solo su `name, phone, email, notes` di `clients`. Nessuna cancellazione.
+- Il form (`new-client-form.tsx`) valida con `clientFormSchema` (`schema.ts`: nome e indirizzo obbligatori, email normalizzata, campi vuoti diventano `null`), poi inserisce cliente e primo cantiere dal browser; la RLS protegge i dati.
+- Le pagine di elenco e dettaglio sono Server Component dentro `Suspense` e leggono con il client Supabase tipato (`database.types.ts`).
+
+## Come si prova
+
+1. Su https://cantiere-fawn.vercel.app, dopo l'accesso: "Clienti e sopralluoghi", "Nuovo cliente", nome e indirizzo, "Salva cliente".
+2. Nel dettaglio compare il cantiere; "Aggiungi cantiere" ne crea un altro.
+3. Nome vuoto o email non valida: messaggio d'errore e nessun salvataggio.
+
+## Decisioni rilevanti
+
+Vedi [DECISIONS.md](../../DECISIONS.md): "Tappa 3: chiavi composite, permessi minimi e nessuna cancellazione".
+
+## Trappole note / attenzioni
+
+- Ogni tabella nuova segue la convenzione di [docs/tenancy/README.md](../tenancy/README.md) e ha un test come [supabase/tests/rls_inspections.sql](../../supabase/tests/rls_inspections.sql).
+- Non c'è la cancellazione: quando verrà aggiunta, dovrà rimuovere anche i file audio su Storage (il database non lo fa da solo: restano file orfani).
+- Dopo ogni migrazione che cambia le tabelle rigenerare `src/lib/supabase/database.types.ts`.
+- Test: `schema.test.ts` (validazione del form). La parte con il database è coperta dal test SQL e dalla prova manuale.

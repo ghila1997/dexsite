@@ -15,11 +15,11 @@
 - **Sblocca**: qualsiasi dato per-utente
 - **Finito quando**: due utenti di prova non vedono i dati l'uno dell'altro
 
-## Tappa 3 — Clienti e sopralluogo
+## Tappa 3 — Clienti e sopralluogo ✅ (2026-12-01)
 
-- Anagrafica cliente/cantiere; sessione di sopralluogo con più vocali in sequenza, salvataggio audio, **coda offline** (registro senza rete, l'invio parte appena c'è connessione; su iOS a app aperta) e foto. Nessuna AI ancora.
+- Anagrafica cliente/cantiere; sessione di sopralluogo con più vocali in sequenza, salvataggio audio e **coda offline** (registro senza rete, l'invio parte appena c'è connessione; su iOS a app aperta). Le foto sono rimandate (vedi sotto). Nessuna AI ancora.
 - **Sblocca**: la materia prima per l'estrazione. **Non serve ancora**: trascrizione, documento, preventivo.
-- **Finito quando**: da telefono (anche iOS Safari) registro più vocali, anche in modalità aereo, e al ritorno della rete li ritrovo salvati insieme alle foto
+- **Finito quando**: da telefono (anche iOS Safari) registro più vocali, anche in modalità aereo, e al ritorno della rete li ritrovo salvati
 
 ## Tappa 4 — Documento vivo (trascrizione + estrazione)
 
@@ -43,6 +43,7 @@
 
 ## Esplicitamente rimandato
 
+- Foto del sopralluogo (decisione 2026-12-01): da aggiungere dopo la tappa 3, con lo stesso schema dei vocali (bucket privato, coda offline, RLS)
 - App nativa (Capacitor): solo se la PWA mostra limiti (es. sincronizzazione offline in background su iOS)
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics
