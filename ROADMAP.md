@@ -17,44 +17,41 @@
 
 ## Tappa 3 — Clienti e sopralluogo
 
-- Anagrafica cliente/cantiere; sessione di sopralluogo con registrazione di più vocali in sequenza e salvataggio audio. Nessuna AI ancora.
-- **Sblocca**: la materia prima per l'estrazione. **Non serve ancora**: trascrizione, report, preventivo.
-- **Finito quando**: da telefono (anche iOS Safari) registro più vocali in un sopralluogo e li ritrovo salvati
+- Anagrafica cliente/cantiere; sessione di sopralluogo con più vocali in sequenza, salvataggio audio, **coda offline** (registro senza rete, l'invio parte appena c'è connessione; su iOS a app aperta) e foto. Nessuna AI ancora.
+- **Sblocca**: la materia prima per l'estrazione. **Non serve ancora**: trascrizione, documento, preventivo.
+- **Finito quando**: da telefono (anche iOS Safari) registro più vocali, anche in modalità aereo, e al ritorno della rete li ritrovo salvati insieme alle foto
 
-## Tappa 4 — Trascrizione ed estrazione voci
+## Tappa 4 — Documento vivo (trascrizione + estrazione)
 
-- Job asincroni: Deepgram trascrive, OpenAI divide in voci; UI di controllo e modifica dopo ogni vocale.
-- **Finito quando**: parlo un vocale e dopo poco vedo le voci divise, le correggo e restano salvate (aha moment)
+- Job asincroni: Deepgram trascrive, OpenAI popola le tre zone (Contesto, Voci con ambiente/quantità/unità/note, Attività collegabili alle voci). Merge non distruttivo: le righe toccate a mano non si sovrascrivono. Voci escluse, misure sull'ambiente, nota "PDF / interna", spostamento tra zone, campi del Contesto compilabili con un tap.
+- **Finito quando**: parlo un vocale e dopo poco vedo il documento aggiornato, correggo e riordino righe, parlo un secondo vocale e le mie modifiche restano (aha moment)
 
-## Tappa 5 — Chiusura sopralluogo: report e attività
+## Tappa 5 — Chiusura: listino e preventivo
 
-- Report per il cliente e attività generate dal parlato.
-- **Finito quando**: chiudo il sopralluogo e ottengo report + lista task modificabili
+- Avviso delle voci non prezzabili finché un'attività le blocca; prezzi proposti dal listino, ordine, IVA, sconto, condizioni; voci escluse fuori dal totale.
+- **Finito quando**: chiudo il sopralluogo e arrivo a un preventivo completo con totali corretti
 
-## Tappa 6 — Preventivo e listino
+## Tappa 6 — Export e invio
 
-- Bozza dalle voci, inserimento prezzi, totali/IVA, versioni; listino personale.
-- **Finito quando**: dalla bozza arrivo a un preventivo completo con totali corretti
+- PDF con ambienti, totale e sezione "non compreso"; invio mail con conferma esplicita e tracciamento apertura (best effort); promemoria delle attività.
+- **Finito quando**: il cliente di prova riceve il preventivo in PDF e vedo se l'ha aperto
 
-## Tappa 7 — Export e invio
-
-- PDF (e altri formati), invio al cliente con conferma esplicita.
-- **Finito quando**: il cliente di prova riceve report e preventivo in PDF
-
-## Tappa 8 — Billing
+## Tappa 7 — Billing
 
 - Stripe Checkout flat + webhook.
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
 ## Esplicitamente rimandato
 
-- App nativa (Capacitor): solo se la PWA mostra limiti su registrazione/offline
+- App nativa (Capacitor): solo se la PWA mostra limiti (es. sincronizzazione offline in background su iOS)
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics
 - Billing a consumo
+- Invio via WhatsApp
 
 ## Da chiudere prima del lancio
 
-- SMTP personalizzato (es. Resend con un dominio proprio): sblocca template email, conferma email e "password dimenticata"
+- SMTP personalizzato (es. Resend con un dominio proprio): sblocca template email, conferma email, "password dimenticata" e il tracciamento apertura dei preventivi
 - Pagina "password dimenticata" e conferma email attiva
+- Informativa privacy per il tracciamento apertura
 - Eseguire il test `supabase/tests/rls_profiles.sql` (e quelli delle nuove tabelle) prima di ogni rilascio

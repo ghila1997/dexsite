@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { InspectionControls } from "@/modules/audio/inspection-controls";
+
+export const metadata = { title: "Sopralluogo · Cantiere" };
+
+export default function InspectionPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="page">
+      <Suspense fallback={<p>Caricamento…</p>}>
+        <InspectionDetail params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+function formatDuration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+async function InspectionDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: inspection } = await supabase
+    .from("inspections")
+    .select("id, status, started_at, sites(address, clients(id, name))")
+    .eq("id", id)
+    .maybeSingle();
+  if (!inspection) notFound();
+
+  const { data: notes } = await supabase
+    .from("voice_notes")
+    .select("id, storage_path, duration_ms, created_at")
+    .eq("inspection_id", id)
+    .order("created_at", { ascending: true });
+
+  // Link firmati a scadenza breve: il bucket e' privato.
+  const paths = (notes ?? []).map((n) => n.storage_path);
+  const { data: signed } = paths.length
+    ? await supabase.storage.from("audio").createSignedUrls(paths, 600)
+    : { data: [] };
+  const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+
+  const site = inspection.sites;
+  const client = site?.clients;
+
+  return (
+    <>
+      <Link href={client ? `/app/clienti/${client.id}` : "/app/clienti"} className="back">
+        ← {client?.name ?? "Clienti"}
+      </Link>
+      <h1>Sopralluogo</h1>
+      <p className="muted">
+        {site?.address} · {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
+        {inspection.status === "open" ? "aperto" : "chiuso"}
+      </p>
+
+      <InspectionControls ownerId={user.id} inspectionId={inspection.id} status={inspection.status as "open" | "closed"} />
+
+      <h2>Vocali ({notes?.length ?? 0})</h2>
+      {!notes || notes.length === 0 ? (
+        <p className="muted">Nessun vocale ancora.</p>
+      ) : (
+        <ol className="list">
+          {notes.map((n, i) => {
+            const url = urlByPath.get(n.storage_path);
+            return (
+              <li key={n.id} className="card stack">
+                <span>
+                  Vocale {i + 1} · {formatDuration(n.duration_ms)} ·{" "}
+                  {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                </span>
+                {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
+  );
+}

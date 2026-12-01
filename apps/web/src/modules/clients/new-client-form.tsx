@@ -1,0 +1,71 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/browser";
+import { clientFormSchema } from "./schema";
+
+export function NewClientForm() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const data = new FormData(e.currentTarget);
+    const parsed = clientFormSchema.safeParse({
+      name: data.get("name") ?? "",
+      phone: data.get("phone") ?? "",
+      email: data.get("email") ?? "",
+      notes: data.get("notes") ?? "",
+      address: data.get("address") ?? "",
+    });
+    if (!parsed.success) {
+      const fields = new Set(parsed.error.issues.map((i) => String(i.path[0])));
+      if (fields.has("name")) return setError("Il nome è obbligatorio.");
+      if (fields.has("address")) return setError("L'indirizzo del cantiere è obbligatorio.");
+      if (fields.has("email")) return setError("L'email non è valida.");
+      return setError("Controlla i dati inseriti.");
+    }
+    const { address, ...client } = parsed.data;
+
+    setBusy(true);
+    const supabase = createClient();
+    const { data: created, error: clientError } = await supabase.from("clients").insert(client).select("id").single();
+    if (clientError || !created) {
+      setBusy(false);
+      return setError("Non riesco a salvare il cliente. Riprova.");
+    }
+    const { error: siteError } = await supabase.from("sites").insert({ client_id: created.id, address });
+    if (siteError) {
+      setBusy(false);
+      return setError("Cliente salvato, ma non il cantiere. Aprilo e aggiungilo di nuovo.");
+    }
+    router.replace(`/app/clienti/${created.id}`);
+    router.refresh();
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <label htmlFor="name">Nome cliente</label>
+      <input id="name" name="name" autoComplete="off" required />
+      <label htmlFor="address">Indirizzo del cantiere</label>
+      <input id="address" name="address" autoComplete="off" required />
+      <label htmlFor="phone">Telefono (facoltativo)</label>
+      <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="off" />
+      <label htmlFor="email">Email (facoltativa)</label>
+      <input id="email" name="email" type="email" inputMode="email" autoComplete="off" />
+      <label htmlFor="notes">Note (facoltative)</label>
+      <input id="notes" name="notes" autoComplete="off" />
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={busy}>
+        {busy ? "Salvataggio…" : "Salva cliente"}
+      </button>
+    </form>
+  );
+}

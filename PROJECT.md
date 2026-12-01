@@ -5,7 +5,7 @@
 
 ## Cos'è
 
-App per artigiani: dai vocali del sopralluogo ottiene voci di lavoro divise e modificabili, un report per il cliente, le attività da fare e una bozza di preventivo esportabile in PDF e inviabile. Modello: abbonamento flat mensile.
+App per artigiani: durante il sopralluogo (anche senza rete) l'artigiano registra più vocali; a ogni vocale un documento vivo a tre zone (Contesto, Voci di preventivo, Attività) si aggiorna. A sopralluogo chiuso mette prezzi (proposti dal suo listino), ordine, IVA, sconto e condizioni; il preventivo esce in PDF e si invia per mail con tracciamento dell'apertura. Modello: abbonamento flat mensile.
 
 ## Scala e vincoli
 
@@ -15,7 +15,7 @@ App per artigiani: dai vocali del sopralluogo ottiene voci di lavoro divise e mo
 
 ## Architettura in breve
 
-Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e storage audio. Tenancy shared schema con `owner_id` + RLS (un account = un'attività). Trascrizione (Deepgram) ed estrazione (OpenAI) in job asincroni. Wrap nativo con Capacitor solo se la PWA mostra limiti.
+Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e storage audio. Tenancy shared schema con `owner_id` + RLS (un account = un'attività). Trascrizione (Deepgram) ed estrazione (OpenAI) in job asincroni. La registrazione è offline-first (coda locale nel browser). Wrap nativo con Capacitor solo se la PWA mostra limiti.
 
 ## Moduli
 
@@ -25,15 +25,15 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Auth | Accesso con email e password (Supabase Auth) | attivo | [README](docs/auth/README.md) |
 | Tenancy | Isolamento dati per attività (`owner_id` + RLS) | attivo | [README](docs/tenancy/README.md) |
 | Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | pianificato | — |
-| Sopralluogo | Sessione aperta/chiusa, registrazione vocali in sequenza | pianificato | — |
-| Storage audio | Salvataggio file audio | pianificato | — |
+| Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione), foto | pianificato | — |
+| Storage | Salvataggio file audio e foto | pianificato | — |
 | Job asincroni | Coda e stato di trascrizione/AI | pianificato | — |
-| Estrazione voci | Trascrizione + divisione in voci modificabili | pianificato | — |
-| Report | Riassunto del sopralluogo per il cliente | pianificato | — |
-| Attività | Task generati dal parlato, con scadenza | pianificato | — |
-| Listino | Prezzi e voci ricorrenti dell'artigiano | pianificato | — |
-| Preventivo | Bozza da voci, prezzi, totali, IVA, versioni | pianificato | — |
-| Export e invio | PDF/altri formati, invio email/WhatsApp | pianificato | — |
+| Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | pianificato | — |
+| Estrazione | Trascrizione + estrazione AI che alimenta il documento con merge non distruttivo | pianificato | — |
+| Attività | Terza zona del documento: mail, telefonate, conferme; collegabili a una voce (`blocca il prezzo`), con promemoria | pianificato | — |
+| Listino | Prezzi e voci ricorrenti; propone i prezzi in chiusura (l'AI non li inventa) | pianificato | — |
+| Preventivo | Chiusura: avviso voci non prezzabili, prezzi, ordine, IVA, sconto, condizioni; voci escluse fuori dal totale | pianificato | — |
+| Export e invio | PDF (con sezione "non compreso"), invio mail con tracciamento apertura (best effort) | pianificato | — |
 | Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
 
 ## Documenti

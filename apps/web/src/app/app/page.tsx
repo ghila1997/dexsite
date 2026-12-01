@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,9 @@ async function Account() {
         Sei dentro come <strong>{user.email}</strong>
       </p>
       <p className="muted">Profilo: {profile ? "ok" : "non trovato"}</p>
+      <Link className="button" href="/app/clienti">
+        Clienti e sopralluoghi
+      </Link>
       <LogoutButton />
     </>
   );

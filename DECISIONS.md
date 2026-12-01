@@ -98,3 +98,51 @@
 **Alternative considerate**: affidarsi alla sola RLS — una seconda barriera costa una riga di SQL.
 
 **Conseguenze**: ogni migrazione futura segue questa convenzione; il test SQL va lanciato a mano (non è in CI).
+
+---
+
+## 2026-12-01 — Flusso: documento vivo a tre zone al posto di voci + report + preventivo separati
+
+**Contesto**: il flusso aggiornato fa evolvere un solo documento (Contesto, Voci di preventivo, Attività) a ogni vocale; la chiusura è revisione e prezzi.
+
+**Decisione**: nuovo modulo core "Documento sopralluogo"; "Estrazione voci" diventa "Estrazione" e lo alimenta; "Attività" è la terza zona (collegabile a una voce, flag `blocca il prezzo`); "Preventivo" è la fase di chiusura. Il modulo "Report" è assorbito dal PDF del preventivo (nessun documento cliente separato). Roadmap ridotta da 8 a 7 tappe. Aggiorna la mappa moduli e la roadmap definite il 2026-12-01 (voci Stack/Piattaforma), senza sostituirle.
+
+**Alternative considerate**: tenere report e attività generati solo a chiusura — non copre il documento che si aggiorna a ogni vocale.
+
+**Conseguenze**: la tappa 4 è la più rischiosa (merge non distruttivo). Se serve un report cliente separato, si riapre il modulo con una nuova voce.
+
+---
+
+## 2026-12-01 — Merge del documento: ciò che l'utente tocca non si sovrascrive; l'AI non inventa prezzi
+
+**Contesto**: il documento si aggiorna a ogni vocale mentre l'artigiano lo corregge.
+
+**Decisione**: ogni riga ha origine (vocale) e flag "toccata a mano" (modifica o riordino); l'estrazione non modifica mai righe con il flag. I prezzi vengono solo dal listino o dall'utente, mai dall'AI. I numeri sono sempre evidenziati; ogni nota ha l'interruttore "va nel PDF / solo interna".
+
+**Alternative considerate**: rigenerare il documento a ogni vocale — distrugge il lavoro manuale.
+
+**Conseguenze**: servono versione o timestamp per riga e test sulle collisioni tra modifica manuale ed estrazione in corso.
+
+---
+
+## 2026-12-01 — Registrazione offline-first nella PWA
+
+**Contesto**: in cantiere spesso non c'è rete; il flusso richiede di registrare "anche senza rete".
+
+**Decisione**: i vocali si salvano in locale (IndexedDB) e partono alla trascrizione appena c'è connessione. Su iOS la sincronizzazione parte ad app aperta, non in background. Sostituisce l'esclusione di "offline" dalla PWA nella roadmap precedente.
+
+**Alternative considerate**: Capacitor subito per il background sync — più lavoro e store; si rivaluta se la PWA non regge.
+
+**Conseguenze**: rischio di perdita audio locale (storage iOS): da testare nella tappa 3 e mostrare lo stato "da inviare".
+
+---
+
+## 2026-12-01 — Invio preventivo con tracciamento apertura (best effort)
+
+**Contesto**: l'artigiano vuole sapere se il cliente ha aperto il preventivo.
+
+**Decisione**: invio mail da provider transazionale con tracciamento apertura, mostrato come "probabilmente aperta". Mai invio senza conferma esplicita. Richiede SMTP/provider e informativa privacy (in ROADMAP, "Da chiudere prima del lancio"). WhatsApp rimandato.
+
+**Alternative considerate**: nessun tracciamento — meno informazione per l'artigiano; link al PDF tracciato — valutabile in tappa 6.
+
+**Conseguenze**: il tracciamento è inaffidabile (Apple Mail Privacy lo falsa); l'interfaccia non deve promettere certezza.
