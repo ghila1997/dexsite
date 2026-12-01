@@ -3,7 +3,7 @@
 > Ordine di costruzione dei moduli, motivato dalle dipendenze.
 > Ogni modulo si approfondisce in sessione dedicata ("approfondiamo il modulo X").
 
-## Tappa 1 — Fondamenta
+## Tappa 1 — Fondamenta ✅ (2026-12-01)
 
 - Scheletro repo (Next.js + Supabase), deploy in produzione di un "hello world", CI minima. Opzionale: prototipo UI del flusso come artifact.
 - **Sblocca**: tutto il resto. **Non serve ancora**: auth, AI, billing.

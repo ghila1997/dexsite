@@ -21,7 +21,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 
 | Modulo | Responsabilità | Stato | Docs |
 |---|---|---|---|
-| Fondamenta | Repo, deploy, CI | pianificato | — |
+| Fondamenta | Repo, deploy, CI | attivo | [README](docs/fondamenta/README.md) |
 | Auth | Login email/magic link (Supabase Auth) | pianificato | — |
 | Tenancy | Isolamento dati per attività (`owner_id` + RLS) | pianificato | — |
 | Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | pianificato | — |

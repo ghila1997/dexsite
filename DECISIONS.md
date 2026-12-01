@@ -62,3 +62,15 @@
 **Alternative considerate**: altri provider STT/LLM — da riguardare in corso d'opera.
 
 **Conseguenze**: costo per minuto audio e per chiamata LLM da monitorare; cambio provider isolato.
+
+---
+
+## 2026-12-01 — Hosting Vercel, CI GitHub Actions, progetto Supabase dedicato
+
+**Contesto**: tappa 1, serviva un deploy semplice per un micro-SaaS.
+
+**Decisione**: Next.js su Vercel con deploy da GitHub (Root Directory `apps/web`); CI su GitHub Actions (lint, typecheck, test, build, controllo anti-segreti sul bundle); progetto Supabase nuovo `cantiere` in eu-central-1, separato dagli altri progetti.
+
+**Alternative considerate**: riusare un progetto Supabase esistente — dati mescolati tra app.
+
+**Conseguenze**: piano free con limite di 2 progetti Supabase attivi; le anteprime Vercel richiedono login (si prova su produzione).
