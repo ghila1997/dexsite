@@ -9,9 +9,9 @@
 - **Sblocca**: tutto il resto. **Non serve ancora**: auth, AI, billing.
 - **Finito quando**: un commit su main arriva in produzione da solo (verificato 2026-12-01)
 
-## Tappa 2 — Auth + Tenancy
+## Tappa 2 — Auth + Tenancy ✅ (2026-12-01)
 
-- Login magic link, `owner_id` + RLS su ogni tabella.
+- Accesso con email e password, `owner_id` + RLS su ogni tabella.
 - **Sblocca**: qualsiasi dato per-utente
 - **Finito quando**: due utenti di prova non vedono i dati l'uno dell'altro
 
@@ -52,3 +52,9 @@
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics
 - Billing a consumo
+
+## Da chiudere prima del lancio
+
+- SMTP personalizzato (es. Resend con un dominio proprio): sblocca template email, conferma email e "password dimenticata"
+- Pagina "password dimenticata" e conferma email attiva
+- Eseguire il test `supabase/tests/rls_profiles.sql` (e quelli delle nuove tabelle) prima di ogni rilascio

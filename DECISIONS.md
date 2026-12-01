@@ -74,3 +74,27 @@
 **Alternative considerate**: riusare un progetto Supabase esistente — dati mescolati tra app.
 
 **Conseguenze**: piano free con limite di 2 progetti Supabase attivi; le anteprime Vercel richiedono login (si prova su produzione).
+
+---
+
+## 2026-12-01 — Auth: email e password al posto del codice OTP
+
+**Contesto**: si era scelto il magic link, poi il codice a 6 cifre via email (il link su iPhone si apre in Safari e non nella PWA installata). Supabase non permette di modificare i template email senza un SMTP personalizzato, quindi il codice non è realizzabile subito.
+
+**Decisione**: accesso e registrazione con email e password (Supabase Auth). Sostituisce la voce "Auth: Supabase Auth con email e magic link". Il codice OTP si può rivalutare quando ci sarà un SMTP.
+
+**Alternative considerate**: magic link (non regge nella PWA su iPhone); codice OTP (serve SMTP); login con Google (configurazione su Google Cloud).
+
+**Conseguenze**: nessun servizio email necessario per provare. Mancano "password dimenticata" e conferma email, che richiedono un SMTP: da fare prima del lancio (vedi ROADMAP).
+
+---
+
+## 2026-12-01 — Tenancy: convenzione per le tabelle e permessi ridotti
+
+**Contesto**: la tabella `profiles` ha mostrato che Supabase concede permessi larghi (anche `TRUNCATE`) ad `anon` e `authenticated`, che la RLS non filtra.
+
+**Decisione**: ogni tabella con dati cliente ha `owner_id` con default `auth.uid()`, RLS attiva, policy sulle proprie righe e `revoke` dei permessi non necessari. Ogni tabella ha un test anti-leak in `supabase/tests/`. Dettagli in [docs/tenancy/README.md](docs/tenancy/README.md).
+
+**Alternative considerate**: affidarsi alla sola RLS — una seconda barriera costa una riga di SQL.
+
+**Conseguenze**: ogni migrazione futura segue questa convenzione; il test SQL va lanciato a mano (non è in CI).

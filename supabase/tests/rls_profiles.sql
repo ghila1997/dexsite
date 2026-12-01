@@ -47,9 +47,11 @@ begin
   exception when insufficient_privilege or check_violation or unique_violation then null;
   end;
 
-  delete from public.profiles where owner_id = b;
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'LEAK: A cancella il profilo di B'; end if;
+  begin
+    delete from public.profiles where owner_id = b;
+    raise exception 'A ha potuto cancellare un profilo';
+  exception when insufficient_privilege then null;
+  end;
 
   -- === come anonimo ===
   reset role;
