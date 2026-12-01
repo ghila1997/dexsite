@@ -7,7 +7,7 @@
 
 - Scheletro repo (Next.js + Supabase), deploy in produzione di un "hello world", CI minima. Opzionale: prototipo UI del flusso come artifact.
 - **Sblocca**: tutto il resto. **Non serve ancora**: auth, AI, billing.
-- **Finito quando**: un commit su main arriva in produzione da solo
+- **Finito quando**: un commit su main arriva in produzione da solo (verificato 2026-12-01)
 
 ## Tappa 2 — Auth + Tenancy
 
