@@ -2,8 +2,5 @@ import { z } from "zod";
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
-/** Codice a 6 cifre; gli spazi (es. "123 456") vengono ignorati. */
-export const codeSchema = z
-  .string()
-  .transform((s) => s.replace(/\s/g, ""))
-  .pipe(z.string().regex(/^\d{6}$/));
+/** Almeno 8 caratteri. Nessuna trasformazione: la password non si tocca. */
+export const passwordSchema = z.string().min(8);

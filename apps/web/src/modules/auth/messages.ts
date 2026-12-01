@@ -7,8 +7,17 @@ export function authErrorMessage(error: AuthErrorLike): string {
   if (error.status === 429 || code.includes("rate_limit")) {
     return "Troppi tentativi. Attendi un minuto e riprova.";
   }
-  if (code === "otp_expired" || text.includes("expired") || text.includes("invalid")) {
-    return "Il codice non è valido o è scaduto. Controlla l'email o richiedine uno nuovo.";
+  if (code === "invalid_credentials" || text.includes("invalid login credentials")) {
+    return "Email o password non corrette.";
+  }
+  if (code === "user_already_exists" || text.includes("already registered")) {
+    return "Esiste già un account con questa email. Prova ad accedere.";
+  }
+  if (code === "weak_password") {
+    return "La password è troppo debole. Usa almeno 8 caratteri.";
+  }
+  if (code === "email_not_confirmed") {
+    return "Devi prima confermare l'email: controlla la tua posta.";
   }
   return "Qualcosa non ha funzionato. Riprova tra poco.";
 }

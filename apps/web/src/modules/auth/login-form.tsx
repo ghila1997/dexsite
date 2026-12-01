@@ -4,97 +4,105 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { authErrorMessage } from "./messages";
-import { codeSchema, emailSchema } from "./schema";
+import { emailSchema, passwordSchema } from "./schema";
+
+type Mode = "login" | "signup";
 
 export function LoginForm() {
   const router = useRouter();
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function sendCode(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) return setError("Inserisci un'email valida.");
-    setBusy(true);
-    const { error: err } = await createClient().auth.signInWithOtp({
-      email: parsed.data,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (err) return setError(authErrorMessage(err));
-    setEmail(parsed.data);
-    setStep("code");
-  }
+    setNotice(null);
 
-  async function verify(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    const parsed = codeSchema.safeParse(code);
-    if (!parsed.success) return setError("Il codice ha 6 cifre.");
+    const parsedEmail = emailSchema.safeParse(email);
+    if (!parsedEmail.success) return setError("Inserisci un'email valida.");
+    const parsedPassword = passwordSchema.safeParse(password);
+    if (!parsedPassword.success) return setError("La password deve avere almeno 8 caratteri.");
+
     setBusy(true);
-    const { error: err } = await createClient().auth.verifyOtp({
-      email,
-      token: parsed.data,
-      type: "email",
-    });
-    if (err) {
-      setBusy(false);
-      return setError(authErrorMessage(err));
+    const supabase = createClient();
+
+    if (mode === "login") {
+      const { error: err } = await supabase.auth.signInWithPassword({
+        email: parsedEmail.data,
+        password: parsedPassword.data,
+      });
+      if (err) {
+        setBusy(false);
+        return setError(authErrorMessage(err));
+      }
+    } else {
+      const { data, error: err } = await supabase.auth.signUp({
+        email: parsedEmail.data,
+        password: parsedPassword.data,
+      });
+      if (err) {
+        setBusy(false);
+        return setError(authErrorMessage(err));
+      }
+      // Con "Conferma email" attiva su Supabase non c'e' ancora una sessione.
+      if (!data.session) {
+        setBusy(false);
+        return setNotice("Account creato. Controlla la tua email e conferma l'indirizzo, poi accedi.");
+      }
     }
+
     router.replace("/app");
     router.refresh();
   }
 
-  if (step === "email") {
-    return (
-      <form className="form" onSubmit={sendCode} noValidate>
-        <label htmlFor="email">La tua email</label>
-        <input
-          id="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="nome@esempio.it"
-          required
-        />
-        {error && <p role="alert" className="error">{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? "Invio…" : "Ricevi il codice"}</button>
-      </form>
-    );
-  }
+  const isLogin = mode === "login";
 
   return (
-    <form className="form" onSubmit={verify} noValidate>
-      <p>Ti abbiamo scritto a <strong>{email}</strong>. Inserisci il codice a 6 cifre.</p>
-      <label htmlFor="code">Codice</label>
+    <form className="form" onSubmit={submit} noValidate>
+      <label htmlFor="email">Email</label>
       <input
-        id="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={8}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        placeholder="123456"
+        id="email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="nome@esempio.it"
         required
       />
-      {error && <p role="alert" className="error">{error}</p>}
-      <button type="submit" disabled={busy}>{busy ? "Verifica…" : "Entra"}</button>
+      <label htmlFor="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        autoComplete={isLogin ? "current-password" : "new-password"}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder={isLogin ? "La tua password" : "Almeno 8 caratteri"}
+        required
+      />
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      <button type="submit" disabled={busy}>
+        {busy ? "Attendi…" : isLogin ? "Accedi" : "Crea account"}
+      </button>
       <button
         type="button"
         className="link"
         onClick={() => {
-          setStep("email");
-          setCode("");
+          setMode(isLogin ? "signup" : "login");
           setError(null);
+          setNotice(null);
         }}
       >
-        Cambia email
+        {isLogin ? "Non hai un account? Registrati" : "Hai già un account? Accedi"}
       </button>
     </form>
   );

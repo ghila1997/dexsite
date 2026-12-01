@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeSchema, emailSchema } from "./schema";
+import { emailSchema, passwordSchema } from "./schema";
 
 describe("emailSchema", () => {
   it("accetta e normalizza un'email valida", () => {
@@ -11,14 +11,12 @@ describe("emailSchema", () => {
   });
 });
 
-describe("codeSchema", () => {
-  it("accetta 6 cifre, anche con spazi", () => {
-    expect(codeSchema.parse("123456")).toBe("123456");
-    expect(codeSchema.parse(" 123 456 ")).toBe("123456");
+describe("passwordSchema", () => {
+  it("accetta almeno 8 caratteri e non li modifica", () => {
+    expect(passwordSchema.parse("  abc 12345 ")).toBe("  abc 12345 ");
   });
-  it("rifiuta codici troppo corti, lunghi o non numerici", () => {
-    expect(codeSchema.safeParse("12345").success).toBe(false);
-    expect(codeSchema.safeParse("1234567").success).toBe(false);
-    expect(codeSchema.safeParse("12345a").success).toBe(false);
+  it("rifiuta password troppo corte", () => {
+    expect(passwordSchema.safeParse("1234567").success).toBe(false);
+    expect(passwordSchema.safeParse("").success).toBe(false);
   });
 });
