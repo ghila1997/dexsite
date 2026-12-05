@@ -40,6 +40,95 @@ export type Database = {
         };
         Relationships: [];
       };
+      inspection_items: {
+        Row: {
+          blocks_price: boolean;
+          created_at: string;
+          detail: string | null;
+          done: boolean;
+          excluded: boolean;
+          id: string;
+          inspection_id: string;
+          linked_item_id: string | null;
+          owner_id: string;
+          quantity: number | null;
+          room: string | null;
+          sort_order: number;
+          source_note_id: string | null;
+          title: string;
+          touched: boolean;
+          unit: string | null;
+          updated_at: string;
+          visibility: string;
+          zone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocks_price?: boolean;
+          created_at?: string;
+          detail?: string | null;
+          done?: boolean;
+          excluded?: boolean;
+          id?: string;
+          inspection_id: string;
+          linked_item_id?: string | null;
+          owner_id?: string;
+          quantity?: number | null;
+          room?: string | null;
+          sort_order?: number;
+          source_note_id?: string | null;
+          title: string;
+          touched?: boolean;
+          unit?: string | null;
+          updated_at?: string;
+          visibility?: string;
+          zone: string;
+        };
+        Update: {
+          blocks_price?: boolean;
+          created_at?: string;
+          detail?: string | null;
+          done?: boolean;
+          excluded?: boolean;
+          id?: string;
+          inspection_id?: string;
+          linked_item_id?: string | null;
+          owner_id?: string;
+          quantity?: number | null;
+          room?: string | null;
+          sort_order?: number;
+          source_note_id?: string | null;
+          title?: string;
+          touched?: boolean;
+          unit?: string | null;
+          updated_at?: string;
+          visibility?: string;
+          zone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inspection_items_inspection_id_owner_id_fkey";
+            columns: ["inspection_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "inspections";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "inspection_items_linked_item_id_owner_id_fkey";
+            columns: ["linked_item_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "inspection_items";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "inspection_items_source_note_id_owner_id_fkey";
+            columns: ["source_note_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "voice_notes";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
+      };
       inspections: {
         Row: {
           closed_at: string | null;
@@ -130,35 +219,50 @@ export type Database = {
       };
       voice_notes: {
         Row: {
+          claimed_at: string | null;
           created_at: string;
           duration_ms: number;
+          error: string | null;
           id: string;
           inspection_id: string;
           mime_type: string;
           owner_id: string;
+          processed_at: string | null;
           size_bytes: number;
+          status: string;
           storage_path: string;
+          transcript: string | null;
         };
         ComputedFields: never;
         Insert: {
+          claimed_at?: string | null;
           created_at?: string;
           duration_ms: number;
+          error?: string | null;
           id?: string;
           inspection_id: string;
           mime_type: string;
           owner_id?: string;
+          processed_at?: string | null;
           size_bytes: number;
+          status?: string;
           storage_path: string;
+          transcript?: string | null;
         };
         Update: {
+          claimed_at?: string | null;
           created_at?: string;
           duration_ms?: number;
+          error?: string | null;
           id?: string;
           inspection_id?: string;
           mime_type?: string;
           owner_id?: string;
+          processed_at?: string | null;
           size_bytes?: number;
+          status?: string;
           storage_path?: string;
+          transcript?: string | null;
         };
         Relationships: [
           {

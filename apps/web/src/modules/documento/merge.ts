@@ -1,0 +1,153 @@
+import { z } from "zod";
+import type { DocItem, Visibility, Zone } from "./types";
+
+const nullableText = z.string().nullable();
+
+const addSchema = z.object({
+  ref: z.string(),
+  zone: z.enum(["context", "items", "tasks"]),
+  title: z.string(),
+  detail: nullableText,
+  room: nullableText,
+  quantity: z.number().nullable(),
+  unit: nullableText,
+  visibility: z.enum(["pdf", "internal"]),
+  blocks_price: z.boolean(),
+  linked_to: nullableText,
+});
+
+const updateSchema = z.object({
+  id: z.string(),
+  title: nullableText,
+  detail: nullableText,
+  room: nullableText,
+  quantity: z.number().nullable(),
+  unit: nullableText,
+});
+
+/** Output atteso dall'AI. I campi non previsti (es. prezzi) vengono scartati. */
+export const aiOutputSchema = z.object({
+  add: z.array(addSchema),
+  update: z.array(updateSchema),
+});
+
+export type AiOutput = z.infer<typeof aiOutputSchema>;
+
+export function parseAiOutput(raw: unknown): AiOutput {
+  return aiOutputSchema.parse(raw);
+}
+
+export type LinkTarget = { kind: "existing"; id: string } | { kind: "new"; ref: string };
+
+export type PlannedInsert = {
+  ref: string;
+  zone: Zone;
+  title: string;
+  detail: string | null;
+  room: string | null;
+  quantity: number | null;
+  unit: string | null;
+  visibility: Visibility;
+  blocksPrice: boolean;
+  linkedTo: LinkTarget | null;
+  sourceNoteId: string;
+  sortOrder: number;
+};
+
+export type PlannedUpdate = {
+  id: string;
+  patch: { title?: string; detail?: string; room?: string; quantity?: number; unit?: string };
+};
+
+export type MergePlan = {
+  inserts: PlannedInsert[];
+  updates: PlannedUpdate[];
+  /** Aggiornamenti dell'AI scartati perche' la riga era stata toccata a mano. */
+  skippedTouched: number;
+};
+
+const MAX_ADDS_PER_NOTE = 40;
+const SORT_STEP = 1000;
+
+function norm(s: string | null | undefined): string {
+  return (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function rowKey(zone: string, title: string, room: string | null): string {
+  return `${zone}|${norm(title)}|${norm(room)}`;
+}
+
+/**
+ * Trasforma l'output dell'AI in un piano di modifiche al documento, senza distruggere
+ * il lavoro dell'utente: le righe toccate a mano non si aggiornano, i duplicati non si
+ * aggiungono, i collegamenti sconosciuti si scartano. Non esistono cancellazioni.
+ */
+export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): MergePlan {
+  const byId = new Map(existing.map((i) => [i.id, i]));
+  const seen = new Set(existing.map((i) => rowKey(i.zone, i.title, i.room)));
+  const nextSort = new Map<Zone, number>();
+  for (const zone of ["context", "items", "tasks"] as const) {
+    const max = existing.filter((i) => i.zone === zone).reduce((m, i) => Math.max(m, i.sortOrder), 0);
+    nextSort.set(zone, max);
+  }
+
+  // 1) righe nuove valide (con titolo, non duplicate, entro il limite)
+  const accepted: typeof ai.add = [];
+  for (const add of ai.add) {
+    if (accepted.length >= MAX_ADDS_PER_NOTE) break;
+    const title = add.title.trim();
+    if (!title) continue;
+    const key = rowKey(add.zone, title, add.room);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    accepted.push({ ...add, title });
+  }
+  const newRefs = new Set(accepted.map((a) => a.ref));
+
+  const inserts: PlannedInsert[] = accepted.map((a) => {
+    let linkedTo: LinkTarget | null = null;
+    if (a.linked_to?.startsWith("new:")) {
+      const ref = a.linked_to.slice(4);
+      if (newRefs.has(ref) && ref !== a.ref) linkedTo = { kind: "new", ref };
+    } else if (a.linked_to && byId.has(a.linked_to)) {
+      linkedTo = { kind: "existing", id: a.linked_to };
+    }
+    const sortOrder = (nextSort.get(a.zone) ?? 0) + SORT_STEP;
+    nextSort.set(a.zone, sortOrder);
+    return {
+      ref: a.ref,
+      zone: a.zone,
+      title: a.title,
+      detail: a.detail?.trim() || null,
+      room: a.room?.trim() || null,
+      quantity: a.quantity,
+      unit: a.unit?.trim() || null,
+      visibility: a.visibility,
+      blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,
+      linkedTo,
+      sourceNoteId: noteId,
+      sortOrder,
+    };
+  });
+
+  // 2) aggiornamenti: solo righe esistenti e non toccate, solo campi forniti
+  const updates: PlannedUpdate[] = [];
+  let skippedTouched = 0;
+  for (const u of ai.update) {
+    const row = byId.get(u.id);
+    if (!row) continue;
+    if (row.touched) {
+      skippedTouched++;
+      continue;
+    }
+    const patch: PlannedUpdate["patch"] = {};
+    if (u.title && u.title.trim()) patch.title = u.title.trim();
+    if (u.detail && u.detail.trim()) patch.detail = u.detail.trim();
+    if (u.room && u.room.trim()) patch.room = u.room.trim();
+    if (u.quantity !== null) patch.quantity = u.quantity;
+    if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
+    if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
+  }
+
+  return { inserts, updates, skippedTouched };
+}

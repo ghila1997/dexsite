@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { idbNoteStore } from "./idb-store";
 import { pickMimeType } from "./mime";
+import { requestProcessing } from "@/modules/documento/process-client";
 import { createFlusher, type PendingNote } from "./queue";
 import { uploadVoiceNote } from "./upload";
 
@@ -47,7 +48,10 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
   const sync = useCallback(async () => {
     const result = await flush();
     await refreshPending();
-    if (result.sent.length > 0) router.refresh();
+    if (result.sent.length > 0) {
+      router.refresh();
+      void requestProcessing(result.sent).then(() => router.refresh());
+    }
   }, [flush, refreshPending, router]);
 
   // Al caricamento e quando torna la rete: invia cio' che e' rimasto in coda.
@@ -55,7 +59,10 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
     const run = () => {
       void flush().then(async (result) => {
         await refreshPending();
-        if (result.sent.length > 0) router.refresh();
+        if (result.sent.length > 0) {
+          router.refresh();
+          void requestProcessing(result.sent).then(() => router.refresh());
+        }
       });
     };
     run();

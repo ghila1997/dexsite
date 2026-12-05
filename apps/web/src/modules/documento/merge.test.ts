@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { parseAiOutput, planMerge } from "./merge";
+import type { DocItem } from "./types";
+
+function item(over: Partial<DocItem> & { id: string }): DocItem {
+  return {
+    zone: "items",
+    title: "Voce",
+    detail: null,
+    room: null,
+    quantity: null,
+    unit: null,
+    visibility: "pdf",
+    excluded: false,
+    touched: false,
+    done: false,
+    blocksPrice: false,
+    linkedItemId: null,
+    sortOrder: 1000,
+    ...over,
+  };
+}
+
+const emptyAdd = {
+  ref: "a1",
+  zone: "items",
+  title: "Imbiancatura",
+  detail: null,
+  room: null,
+  quantity: null,
+  unit: null,
+  visibility: "pdf",
+  blocks_price: false,
+  linked_to: null,
+};
+
+describe("parseAiOutput", () => {
+  it("accetta un output valido", () => {
+    const out = parseAiOutput({ add: [emptyAdd], update: [] });
+    expect(out.add).toHaveLength(1);
+  });
+  it("rifiuta una zona inesistente", () => {
+    expect(() => parseAiOutput({ add: [{ ...emptyAdd, zone: "prezzi" }], update: [] })).toThrow();
+  });
+  it("rifiuta un output che non e' un oggetto con add e update", () => {
+    expect(() => parseAiOutput({ foo: 1 })).toThrow();
+    expect(() => parseAiOutput("testo")).toThrow();
+  });
+  it("ignora campi extra come i prezzi: non passano mai", () => {
+    const out = parseAiOutput({ add: [{ ...emptyAdd, price: 99 }], update: [] });
+    expect(out.add[0]).not.toHaveProperty("price");
+  });
+});
+
+describe("planMerge", () => {
+  it("aggiunge righe nuove in fondo alla loro zona, con l'origine del vocale", () => {
+    const existing = [item({ id: "e1", zone: "items", sortOrder: 2000 })];
+    const plan = planMerge(existing, parseAiOutput({ add: [{ ...emptyAdd, ref: "n1", title: "Soffitto" }], update: [] }), "note-1");
+    expect(plan.inserts).toHaveLength(1);
+    expect(plan.inserts[0]).toMatchObject({ title: "Soffitto", sourceNoteId: "note-1" });
+    expect(plan.inserts[0].sortOrder).toBeGreaterThan(2000);
+  });
+
+  it("non duplica una riga gia' presente (stessa zona, titolo e ambiente)", () => {
+    const existing = [item({ id: "e1", title: "Imbiancatura  pareti", room: "Salotto" })];
+    const plan = planMerge(
+      existing,
+      parseAiOutput({ add: [{ ...emptyAdd, title: "imbiancatura pareti", room: "salotto" }], update: [] }),
+      "n",
+    );
+    expect(plan.inserts).toHaveLength(0);
+  });
+
+  it("aggiorna una riga non toccata, solo con i campi non nulli", () => {
+    const existing = [item({ id: "e1", title: "Pareti", quantity: 30, unit: "mq", room: "Salotto" })];
+    const plan = planMerge(
+      existing,
+      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 40, unit: null }] }),
+      "n",
+    );
+    expect(plan.updates).toEqual([{ id: "e1", patch: { quantity: 40 } }]);
+  });
+
+  it("non sovrascrive mai una riga toccata a mano", () => {
+    const existing = [item({ id: "e1", quantity: 30, touched: true })];
+    const plan = planMerge(
+      existing,
+      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 99, unit: null }] }),
+      "n",
+    );
+    expect(plan.updates).toEqual([]);
+    expect(plan.skippedTouched).toBe(1);
+  });
+
+  it("ignora gli aggiornamenti a righe che non esistono", () => {
+    const plan = planMerge([], parseAiOutput({ add: [], update: [{ id: "fantasma", title: "x", detail: null, room: null, quantity: null, unit: null }] }), "n");
+    expect(plan.updates).toEqual([]);
+  });
+
+  it("risolve il collegamento di un'attivita' a una voce esistente o nuova", () => {
+    const existing = [item({ id: "e1", title: "Tinteggiatura" })];
+    const plan = planMerge(
+      existing,
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "v2", title: "Ripristino crepe" },
+          { ...emptyAdd, ref: "t1", zone: "tasks", title: "Confermare il colore", blocks_price: true, linked_to: "e1" },
+          { ...emptyAdd, ref: "t2", zone: "tasks", title: "Chiedere misura crepe", blocks_price: true, linked_to: "new:v2" },
+        ],
+        update: [],
+      }),
+      "n",
+    );
+    const t1 = plan.inserts.find((i) => i.title === "Confermare il colore");
+    const t2 = plan.inserts.find((i) => i.title === "Chiedere misura crepe");
+    expect(t1?.linkedTo).toEqual({ kind: "existing", id: "e1" });
+    expect(t2?.linkedTo).toEqual({ kind: "new", ref: "v2" });
+  });
+
+  it("un collegamento a qualcosa che non esiste viene scartato", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, zone: "tasks", title: "Richiamare", blocks_price: true, linked_to: "boh" }], update: [] }),
+      "n",
+    );
+    expect(plan.inserts[0].linkedTo).toBeNull();
+    expect(plan.inserts[0].blocksPrice).toBe(false);
+  });
+
+  it("blocks_price vale solo per le attivita'", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, zone: "items", blocks_price: true }], update: [] }), "n");
+    expect(plan.inserts[0].blocksPrice).toBe(false);
+  });
+
+  it("scarta le righe senza titolo e limita il numero di righe per vocale", () => {
+    const many = Array.from({ length: 80 }, (_, i) => ({ ...emptyAdd, ref: `r${i}`, title: `Voce ${i}` }));
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "   " }, ...many], update: [] }), "n");
+    expect(plan.inserts.length).toBe(40);
+    expect(plan.inserts.every((i) => i.title.trim().length > 0)).toBe(true);
+  });
+});

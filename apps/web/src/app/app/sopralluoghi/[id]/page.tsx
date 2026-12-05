@@ -4,6 +4,10 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { InspectionControls } from "@/modules/audio/inspection-controls";
+import { AutoRefresh } from "@/modules/documento/auto-refresh";
+import { DocumentView } from "@/modules/documento/document-view";
+import { NoteStatus } from "@/modules/documento/note-status";
+import { rowToDocItem } from "@/modules/documento/server";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -41,9 +45,17 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const { data: notes } = await supabase
     .from("voice_notes")
-    .select("id, storage_path, duration_ms, created_at")
+    .select("id, storage_path, duration_ms, created_at, status, error, transcript")
     .eq("inspection_id", id)
     .order("created_at", { ascending: true });
+
+  const { data: itemRows } = await supabase
+    .from("inspection_items")
+    .select("*")
+    .eq("inspection_id", id)
+    .order("sort_order", { ascending: true });
+  const items = (itemRows ?? []).map(rowToDocItem);
+  const processing = (notes ?? []).some((n) => ["pending", "transcribing", "extracting"].includes(n.status));
 
   // Link firmati a scadenza breve: il bucket e' privato.
   const paths = (notes ?? []).map((n) => n.storage_path);
@@ -68,6 +80,9 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
       <InspectionControls ownerId={user.id} inspectionId={inspection.id} status={inspection.status as "open" | "closed"} />
 
+      <AutoRefresh active={processing} />
+      <DocumentView inspectionId={inspection.id} items={items} />
+
       <h2>Vocali ({notes?.length ?? 0})</h2>
       {!notes || notes.length === 0 ? (
         <p className="muted">Nessun vocale ancora.</p>
@@ -82,6 +97,13 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
                   {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
                 </span>
                 {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
+                <NoteStatus id={n.id} status={n.status} error={n.error} />
+                {n.transcript && (
+                  <details>
+                    <summary>Trascrizione</summary>
+                    <p className="muted">{n.transcript}</p>
+                  </details>
+                )}
               </li>
             );
           })}

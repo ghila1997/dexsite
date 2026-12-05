@@ -1,0 +1,135 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { transcribeUrl } from "@/lib/deepgram";
+import type { ServerEnv } from "@/lib/env-server";
+import { extractDocument } from "@/lib/openai";
+import type { Database } from "@/lib/supabase/database.types";
+import type { MergePlan } from "./merge";
+import { buildMessages } from "./prompt";
+import type { ProcessDeps } from "./process";
+import type { DocItem, Visibility, Zone } from "./types";
+
+type Row = Database["public"]["Tables"]["inspection_items"]["Row"];
+
+/** Un vocale rimasto in "transcribing/extracting" da piu' di cosi' e' considerato bloccato e si puo' riprendere. */
+const STALE_MS = 5 * 60 * 1000;
+
+export function rowToDocItem(r: Row): DocItem {
+  return {
+    id: r.id,
+    zone: r.zone as Zone,
+    title: r.title,
+    detail: r.detail,
+    room: r.room,
+    quantity: r.quantity,
+    unit: r.unit,
+    visibility: r.visibility as Visibility,
+    excluded: r.excluded,
+    touched: r.touched,
+    done: r.done,
+    blocksPrice: r.blocks_price,
+    linkedItemId: r.linked_item_id,
+    sortOrder: r.sort_order,
+  };
+}
+
+/** Collega la logica di elaborazione al database (con i permessi dell'utente: la RLS protegge) e ai provider. */
+export function buildProcessDeps(supabase: SupabaseClient<Database>, env: ServerEnv): ProcessDeps {
+  async function loadItems(inspectionId: string): Promise<DocItem[]> {
+    const { data, error } = await supabase
+      .from("inspection_items")
+      .select("*")
+      .eq("inspection_id", inspectionId)
+      .order("sort_order", { ascending: true });
+    if (error) throw new Error("Lettura del documento non riuscita");
+    return (data ?? []).map(rowToDocItem);
+  }
+
+  return {
+    async claim(noteId) {
+      const stale = new Date(Date.now() - STALE_MS).toISOString();
+      const { data, error } = await supabase
+        .from("voice_notes")
+        .update({ status: "transcribing", claimed_at: new Date().toISOString(), error: null })
+        .eq("id", noteId)
+        .or(`status.in.(pending,error),and(status.in.(transcribing,extracting),claimed_at.lt.${stale})`)
+        .select("id, inspection_id, storage_path, transcript");
+      if (error) throw new Error("Presa in carico del vocale non riuscita");
+      const row = data?.[0];
+      if (!row) return null;
+      return {
+        id: row.id,
+        inspectionId: row.inspection_id,
+        storagePath: row.storage_path,
+        transcript: row.transcript,
+      };
+    },
+
+    async setStatus(noteId, status, error) {
+      await supabase
+        .from("voice_notes")
+        .update({
+          status,
+          error: error ?? null,
+          claimed_at: status === "extracting" ? new Date().toISOString() : undefined,
+          processed_at: status === "done" ? new Date().toISOString() : null,
+        })
+        .eq("id", noteId);
+    },
+
+    async saveTranscript(noteId, transcript) {
+      const { error } = await supabase.from("voice_notes").update({ transcript }).eq("id", noteId);
+      if (error) throw new Error("Salvataggio della trascrizione non riuscito");
+    },
+
+    async signedUrl(storagePath) {
+      const { data, error } = await supabase.storage.from("audio").createSignedUrl(storagePath, 300);
+      if (error || !data) throw new Error("Audio non raggiungibile");
+      return data.signedUrl;
+    },
+
+    transcribe: (url) => transcribeUrl(env, url),
+    loadItems,
+    extract: (transcript, items) => extractDocument(env, buildMessages(transcript, items)),
+
+    async apply(note, plan: MergePlan) {
+      // 1) righe nuove (i collegamenti a righe nuove si risolvono dopo, quando conosciamo gli id)
+      const idByRef = new Map<string, string>();
+      if (plan.inserts.length > 0) {
+        const { data, error } = await supabase
+          .from("inspection_items")
+          .insert(
+            plan.inserts.map((i) => ({
+              inspection_id: note.inspectionId,
+              zone: i.zone,
+              title: i.title,
+              detail: i.detail,
+              room: i.room,
+              quantity: i.quantity,
+              unit: i.unit,
+              visibility: i.visibility,
+              blocks_price: i.blocksPrice,
+              linked_item_id: i.linkedTo?.kind === "existing" ? i.linkedTo.id : null,
+              source_note_id: i.sourceNoteId,
+              sort_order: i.sortOrder,
+            })),
+          )
+          .select("id");
+        if (error || !data || data.length !== plan.inserts.length) throw new Error("Aggiornamento del documento non riuscito");
+        plan.inserts.forEach((i, index) => idByRef.set(i.ref, data[index].id));
+
+        for (const i of plan.inserts) {
+          if (i.linkedTo?.kind !== "new") continue;
+          const targetId = idByRef.get(i.linkedTo.ref);
+          const ownId = idByRef.get(i.ref);
+          if (!targetId || !ownId) continue;
+          await supabase.from("inspection_items").update({ linked_item_id: targetId }).eq("id", ownId);
+        }
+      }
+
+      // 2) modifiche: la condizione touched=false protegge anche se l'utente ha toccato la riga un attimo fa
+      for (const u of plan.updates) {
+        await supabase.from("inspection_items").update(u.patch).eq("id", u.id).eq("touched", false);
+      }
+    },
+  };
+}
