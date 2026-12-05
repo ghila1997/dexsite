@@ -15,7 +15,8 @@ Estrai TUTTO ciò che viene detto, senza tralasciare nulla: ogni lavoro da fare 
 
 Regole:
 - Non inventare mai prezzi, costi o importi. L'unico campo di prezzo è spoken_price: compilalo solo se l'artigiano dice esplicitamente un prezzo per quella voce, in euro e così come detto; altrimenti null. Non calcolare, stimare o convertire prezzi.
-- catalog_item_id: se una voce di "items" corrisponde chiaramente a una voce del "Listino", metti il suo id e usa il nome del listino come titolo. Se hai dubbi o la zona non è "items", null.
+- catalog_item_id: se una voce di "items" corrisponde chiaramente a una voce del "Listino" (per nome o per uno dei suoi sinonimi), metti il suo id e usa il nome del listino come titolo.
+- catalog_guess_id: se una voce di "items" POTREBBE corrispondere a una voce del listino ma non ne sei sicuro, metti qui l'id e lascia catalog_item_id a null: l'artigiano confermerà. Se non c'è niente di simile, entrambi null. Non forzare mai un abbinamento. Se la frase si può leggere in più modi (quante voci sono, quale variante), non abbinare con certezza: usa catalog_guess_id.
 - Non inventare nulla che non sia stato detto. Se un'informazione manca, lascia il campo a null.
 - Granularità: una riga per ogni combinazione distinta di cosa, variante e ambiente, con la quantità dentro la riga. Non creare una riga per ogni singolo pezzo: "3 prese uguali in cucina" è una riga con quantità 3. Separa invece le varianti diverse: "1 presa schuko e 2 bipasso" sono due righe (quantità 1 e 2, titoli "Presa schuko" e "Presa bipasso"). Il prezzo non c'entra: la separazione serve a non perdere informazioni.
 - Conserva nel campo detail le specifiche che non distinguono una riga dall'altra (marca, colore, modello, note di posa). Non perdere mai un dettaglio detto dall'artigiano.
@@ -61,7 +62,7 @@ export function buildMessages(transcript: string, items: DocItem[], catalog: Cat
     catalog.length > 0
       ? `Listino (id | nome | unità):\n${catalog
           .slice(0, 300)
-          .map((c) => `- ${c.id} | ${c.name} | ${c.unit ?? "-"}`)
+          .map((c) => `- ${c.id} | ${c.name} | ${c.unit ?? "-"}${c.synonyms.length ? ` | detta anche: ${c.synonyms.join(", ")}` : ""}`)
           .join("\n")}`
       : "Listino: vuoto";
   const roomLine = rooms.length > 0 ? `Ambienti già presenti: ${rooms.join(", ")}` : "Ambienti già presenti: nessuno";
@@ -86,7 +87,7 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ref", "zone", "title", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "spoken_price"],
+        required: ["ref", "zone", "title", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "catalog_guess_id", "spoken_price"],
         properties: {
           ref: { type: "string" },
           zone: { type: "string", enum: ["context", "items", "tasks"] },
@@ -99,6 +100,7 @@ export const AI_RESPONSE_SCHEMA = {
           blocks_price: { type: "boolean" },
           linked_to: { type: ["string", "null"] },
           catalog_item_id: { type: ["string", "null"] },
+          catalog_guess_id: { type: ["string", "null"] },
           spoken_price: { type: ["number", "null"] },
         },
       },

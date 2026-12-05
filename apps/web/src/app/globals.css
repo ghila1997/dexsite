@@ -325,3 +325,23 @@ details summary {
   color: var(--foreground);
   border: 1px solid #9ca3af;
 }
+
+.guess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--accent);
+  border-radius: 0.4rem;
+}
+
+.guess button {
+  padding: 0.3rem 0.8rem;
+}
+
+.starter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

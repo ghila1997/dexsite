@@ -17,7 +17,8 @@ export type Database = {
           material_cost: number | null;
           name: string;
           owner_id: string;
-          price: number;
+          price: number | null;
+          synonyms: string[];
           unit: string | null;
           updated_at: string;
         };
@@ -29,7 +30,8 @@ export type Database = {
           material_cost?: number | null;
           name: string;
           owner_id?: string;
-          price: number;
+          price?: number | null;
+          synonyms?: string[];
           unit?: string | null;
           updated_at?: string;
         };
@@ -40,7 +42,8 @@ export type Database = {
           material_cost?: number | null;
           name?: string;
           owner_id?: string;
-          price?: number;
+          price?: number | null;
+          synonyms?: string[];
           unit?: string | null;
           updated_at?: string;
         };
@@ -80,6 +83,7 @@ export type Database = {
       inspection_items: {
         Row: {
           blocks_price: boolean;
+          catalog_guess_id: string | null;
           catalog_item_id: string | null;
           labor_hours: number | null;
           material_cost: number | null;
@@ -107,6 +111,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           blocks_price?: boolean;
+          catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
           labor_hours?: number | null;
           material_cost?: number | null;
@@ -133,6 +138,7 @@ export type Database = {
         };
         Update: {
           blocks_price?: boolean;
+          catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
           labor_hours?: number | null;
           material_cost?: number | null;
@@ -158,6 +164,13 @@ export type Database = {
           zone?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "inspection_items_catalog_guess_id_owner_id_fkey";
+            columns: ["catalog_guess_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_items";
+            referencedColumns: ["id", "owner_id"];
+          },
           {
             foreignKeyName: "inspection_items_catalog_item_id_owner_id_fkey";
             columns: ["catalog_item_id", "owner_id"];

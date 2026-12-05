@@ -28,6 +28,8 @@ export type DocItem = {
   sortOrder: number;
   /** Voce di listino da cui sono stati copiati i valori (se abbinata). */
   catalogItemId: string | null;
+  /** Abbinamento incerto proposto dall'AI, da confermare. */
+  catalogGuessId: string | null;
   unitPrice: number | null;
   materialCost: number | null;
   laborHours: number | null;

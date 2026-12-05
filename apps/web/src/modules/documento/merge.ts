@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
+import { findExactMatch } from "@/modules/listino/synonyms";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -17,6 +18,7 @@ const addSchema = z.object({
   blocks_price: z.boolean(),
   linked_to: nullableText,
   catalog_item_id: nullableText,
+  catalog_guess_id: nullableText,
   spoken_price: z.number().nonnegative().nullable(),
 });
 
@@ -58,6 +60,7 @@ export type PlannedInsert = {
   sourceNoteId: string;
   sortOrder: number;
   catalogItemId: string | null;
+  catalogGuessId: string | null;
   unitPrice: number | null;
   materialCost: number | null;
   laborHours: number | null;
@@ -128,7 +131,13 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     const sortOrder = (nextSort.get(a.zone) ?? 0) + SORT_STEP;
     nextSort.set(a.zone, sortOrder);
     // Abbinata al listino: i valori si COPIANO (se il listino cambia, il documento no).
-    const entry = a.zone === "items" && a.catalog_item_id ? catalogById.get(a.catalog_item_id) : undefined;
+    // 1) abbinamento certo dell'AI, 2) altrimenti nome o sinonimo identico (deciso dal codice).
+    const entry =
+      a.zone !== "items"
+        ? undefined
+        : ((a.catalog_item_id ? catalogById.get(a.catalog_item_id) : undefined) ?? findExactMatch(catalog, a.title));
+    // Suggerimento incerto: solo se non c'e' gia' un abbinamento certo e la voce esiste.
+    const guess = !entry && a.zone === "items" && a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined;
     return {
       ref: a.ref,
       zone: a.zone,
@@ -143,6 +152,7 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
       sourceNoteId: noteId,
       sortOrder,
       catalogItemId: entry?.id ?? null,
+      catalogGuessId: guess?.id ?? null,
       unitPrice: entry?.price ?? null,
       materialCost: entry?.materialCost ?? null,
       laborHours: entry?.laborHours ?? null,

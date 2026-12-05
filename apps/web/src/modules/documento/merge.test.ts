@@ -17,7 +17,7 @@ function item(over: Partial<DocItem> & { id: string }): DocItem {
     blocksPrice: false,
     linkedItemId: null,
     sortOrder: 1000,
-    catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
+    catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
     ...over,
   };
 }
@@ -34,6 +34,7 @@ const emptyAdd = {
   blocks_price: false,
   linked_to: null,
   catalog_item_id: null,
+  catalog_guess_id: null,
   spoken_price: null,
 };
 
@@ -169,7 +170,8 @@ describe("planMerge", () => {
 });
 
 const catalog = [
-  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, laborHours: 0.5 },
+  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, laborHours: 0.5, synonyms: [] },
+  { id: "cat-2", name: "Faretto a incasso", unit: "pz", price: 40, materialCost: null, laborHours: null, synonyms: ["faretto"] },
 ];
 
 describe("planMerge con listino e prezzi detti", () => {
@@ -200,5 +202,24 @@ describe("planMerge con listino e prezzi detti", () => {
   });
   it("prezzi negativi rifiutati", () => {
     expect(() => parseAiOutput({ add: [{ ...emptyAdd, spoken_price: -5 }], update: [] })).toThrow();
+  });
+});
+
+describe("planMerge: abbinamento esatto e suggerimenti", () => {
+  it("nome o sinonimo identico: abbinato dal codice anche se l'AI non l'ha fatto", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Faretto" }], update: [] }), "n", catalog);
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-2", unitPrice: 40, catalogGuessId: null });
+  });
+  it("suggerimento incerto valido: resta un suggerimento, nessun prezzo copiato", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Faretti LED", catalog_guess_id: "cat-2" }], update: [] }), "n", catalog);
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: null, catalogGuessId: "cat-2", unitPrice: null });
+  });
+  it("suggerimento verso una voce inesistente: scartato", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, catalog_guess_id: "boh" }], update: [] }), "n", catalog);
+    expect(plan.inserts[0].catalogGuessId).toBeNull();
+  });
+  it("se abbinata con certezza, nessun suggerimento", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, catalog_item_id: "cat-1", catalog_guess_id: "cat-2" }], update: [] }), "n", catalog);
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-1", catalogGuessId: null });
   });
 });

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures, summarize } from "@/modules/prezzi/calc";
+import { withSynonym } from "@/modules/listino/synonyms";
 import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
@@ -68,22 +69,30 @@ export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props
     router.refresh();
   }
 
-  /** Abbina una riga a una voce del listino: i valori si copiano (se il listino cambia, la riga no). */
+  /**
+   * Abbina una riga a una voce del listino: i valori si copiano (se il listino cambia, la riga no);
+   * un valore che manca nel listino non cancella quello gia' sulla riga. Il nome detto diventa sinonimo,
+   * cosi' la prossima volta l'abbinamento e' automatico.
+   */
   async function linkCatalog(item: DocItem, entryId: string) {
     const entry = catalog.find((c) => c.id === entryId);
     if (!entry) return;
+    const synonyms = withSynonym(entry, item.title);
+    if (synonyms) {
+      await createClient().from("catalog_items").update({ synonyms }).eq("id", entry.id);
+    }
     await update(item.id, {
       catalog_item_id: entry.id,
-      unit_price: entry.price,
-      material_cost: entry.materialCost,
-      labor_hours: entry.laborHours,
+      catalog_guess_id: null,
+      unit_price: entry.price ?? item.unitPrice,
+      material_cost: entry.materialCost ?? item.materialCost,
+      labor_hours: entry.laborHours ?? item.laborHours,
       unit: item.unit ?? entry.unit,
     });
   }
 
   async function saveToCatalog(item: DocItem) {
     setError(null);
-    if (item.unitPrice === null) return setError("Per salvare nel listino metti prima un prezzo alla riga.");
     const supabase = createClient();
     const { data, error: err } = await supabase
       .from("catalog_items")
@@ -350,6 +359,7 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
   const figures = rowFigures(item, null);
+  const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
 
   return (
     <li className={item.excluded ? "card excluded" : "card"}>
@@ -378,12 +388,27 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
         )}
         {item.spokenPrice !== null && <span className="chip warn">detto: {formatEuro(item.spokenPrice)}</span>}
         {item.catalogItemId && <span className="chip">listino</span>}
+        {item.zone === "items" && !item.catalogItemId && !guess && catalog.length > 0 && <span className="chip">non in listino</span>}
         {item.visibility === "internal" && <span className="chip">interna</span>}
         {item.excluded && <span className="chip">esclusa</span>}
         {item.blocksPrice && <span className="chip warn">blocca il prezzo{linkedTitle ? `: ${linkedTitle}` : ""}</span>}
         {item.touched && <span className="chip">modificata</span>}
       </div>
       {item.detail && <span className="muted">{item.detail}</span>}
+      {guess && (
+        <div className="guess">
+          <span>
+            Forse: <strong>{guess.name}</strong>
+            {guess.price !== null ? ` (${formatEuro(guess.price)}${guess.unit ? "/" + guess.unit : ""})` : ""}?
+          </span>
+          <button type="button" className="secondary" onClick={() => void onLinkCatalog(guess.id)}>
+            Sì
+          </button>
+          <button type="button" className="secondary" onClick={() => void onUpdate(item.id, { catalog_guess_id: null }, false)}>
+            No
+          </button>
+        </div>
+      )}
       <div className="actions">
         <button type="button" className="secondary" onClick={() => setEditing(true)}>
           Modifica
@@ -416,13 +441,13 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
                 <option value="">Dal listino…</option>
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {formatEuro(c.price)}
+                    {c.name} · {c.price !== null ? formatEuro(c.price) : "da prezzare"}
                     {c.unit ? `/${c.unit}` : ""}
                   </option>
                 ))}
               </select>
             )}
-            {!item.catalogItemId && item.unitPrice !== null && (
+            {!item.catalogItemId && (
               <button type="button" className="secondary" onClick={() => void onSaveToCatalog()}>
                 Salva nel listino
               </button>

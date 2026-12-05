@@ -17,7 +17,7 @@ const existing: DocItem = {
   blocksPrice: false,
   linkedItemId: null,
   sortOrder: 1000,
-  catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
+  catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
 };
 
 describe("buildMessages", () => {
@@ -55,13 +55,15 @@ describe("buildMessages", () => {
     expect(system).toMatch(/non (inventar|forzar)/i);
   });
   it("passa il listino con gli id, e chiede di abbinare solo se chiaro", () => {
-    const withCatalog = buildMessages("tre prese schuko", [], [{ id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: null, laborHours: null }]);
+    const withCatalog = buildMessages("tre prese schuko", [], [{ id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: null, laborHours: null, synonyms: ["presa tedesca"] }]);
     const u = withCatalog.find((m) => m.role === "user")?.content ?? "";
     const sys = withCatalog.find((m) => m.role === "system")?.content ?? "";
     expect(u).toContain("cat-1");
     expect(u).toContain("Presa schuko");
     expect(u).not.toContain("55");
     expect(sys).toMatch(/catalog_item_id/);
+    expect(sys).toMatch(/catalog_guess_id/);
+    expect(u).toContain("presa tedesca");
   });
   it("il prezzo detto si riporta solo se detto esplicitamente", () => {
     expect(system).toMatch(/spoken_price/);

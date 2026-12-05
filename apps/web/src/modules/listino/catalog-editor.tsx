@@ -4,9 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
+import { STARTER_TRADES, starterEntriesFor } from "./starter";
 import type { CatalogEntry } from "./types";
 
-type Values = { name: string; unit: string | null; price: number; material_cost: number | null; labor_hours: number | null };
+type Values = {
+  name: string;
+  unit: string | null;
+  price: number | null;
+  material_cost: number | null;
+  labor_hours: number | null;
+  synonyms: string[];
+};
 
 /** Legge e valida il form di una voce. Restituisce i valori o un messaggio d'errore. */
 function readForm(form: HTMLFormElement): Values | string {
@@ -14,11 +22,17 @@ function readForm(form: HTMLFormElement): Values | string {
   const name = String(f.get("name") ?? "").trim();
   if (!name) return "Il nome è obbligatorio.";
   const price = parseDecimal(String(f.get("price") ?? ""));
-  if (price === null || price === undefined) return "Il prezzo è obbligatorio e deve essere un numero (es. 55 o 12,50).";
   const material = parseDecimal(String(f.get("material_cost") ?? ""));
   const hours = parseDecimal(String(f.get("labor_hours") ?? ""));
-  if (material === undefined || hours === undefined) return "Costo materiale e ore devono essere numeri.";
-  return { name, unit: String(f.get("unit") ?? "").trim() || null, price, material_cost: material, labor_hours: hours };
+  if (price === undefined || material === undefined || hours === undefined) {
+    return "Prezzo, costo materiale e ore devono essere numeri (es. 55 o 12,50).";
+  }
+  const synonyms = String(f.get("synonyms") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  return { name, unit: String(f.get("unit") ?? "").trim() || null, price, material_cost: material, labor_hours: hours, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
@@ -35,7 +49,7 @@ function EntryFields({ entry }: { entry?: CatalogEntry }) {
       <div className="row">
         <label>
           Prezzo (€)
-          <input name="price" inputMode="decimal" defaultValue={entry?.price ?? ""} />
+          <input name="price" inputMode="decimal" defaultValue={entry?.price ?? ""} placeholder="anche dopo" />
         </label>
         <label>
           Unità
@@ -52,6 +66,10 @@ function EntryFields({ entry }: { entry?: CatalogEntry }) {
           <input name="labor_hours" inputMode="decimal" defaultValue={entry?.laborHours ?? ""} />
         </label>
       </div>
+      <label>
+        Detta anche (separati da virgola)
+        <input name="synonyms" defaultValue={entry?.synonyms.join(", ") ?? ""} placeholder="es. faretto, spot" />
+      </label>
     </>
   );
 }
@@ -59,6 +77,7 @@ function EntryFields({ entry }: { entry?: CatalogEntry }) {
 export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -97,6 +116,26 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
     router.refresh();
   }
 
+  async function addStarter(tradeId: string) {
+    setError(null);
+    setNotice(null);
+    const toAdd = starterEntriesFor(
+      tradeId,
+      entries.map((e) => e.name),
+    );
+    if (toAdd.length === 0) return setNotice("Hai già tutte le voci di questo elenco.");
+    setBusy(true);
+    const { error: err } = await createClient()
+      .from("catalog_items")
+      .insert(toAdd.map((e) => ({ name: e.name, unit: e.unit, synonyms: e.synonyms, price: null })));
+    setBusy(false);
+    if (err) return setError("Non riesco ad aggiungere l'elenco. Riprova.");
+    setNotice(`Aggiunte ${toAdd.length} voci senza prezzo: togli quelle che non usi e metti i tuoi prezzi.`);
+    router.refresh();
+  }
+
+  const unpriced = entries.filter((e) => e.price === null).length;
+
   return (
     <section className="stack">
       <h2>Voci</h2>
@@ -105,6 +144,20 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
           {error}
         </p>
       )}
+      {notice && <p role="status">{notice}</p>}
+
+      <div className="card stack">
+        <strong>{entries.length === 0 ? "Parti da un elenco tipo" : "Aggiungi un elenco tipo"}</strong>
+        <span className="muted">Voci comuni del mestiere, senza prezzi. È solo un punto di partenza: tieni quelle che usi.</span>
+        <div className="starter">
+          {STARTER_TRADES.map((t) => (
+            <button key={t.id} type="button" className="secondary" disabled={busy} onClick={() => void addStarter(t.id)}>
+              {t.label} ({t.entries.length})
+            </button>
+          ))}
+        </div>
+      </div>
+
       <form className="form card" onSubmit={addEntry} noValidate>
         <strong>Nuova voce</strong>
         <EntryFields />
@@ -112,6 +165,12 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
           Aggiungi al listino
         </button>
       </form>
+
+      {unpriced > 0 && (
+        <p className="muted">
+          {unpriced} {unpriced === 1 ? "voce" : "voci"} da prezzare.
+        </p>
+      )}
 
       {entries.length === 0 ? (
         <p className="muted">Il listino è vuoto. Puoi anche riempirlo dal sopralluogo con &quot;Salva nel listino&quot;.</p>
@@ -134,8 +193,8 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
               <li key={entry.id} className="card">
                 <div className="row">
                   <strong>{entry.name}</strong>
-                  <strong className="push">
-                    {formatEuro(entry.price)}
+                  <strong className={entry.price === null ? "push error" : "push"}>
+                    {entry.price !== null ? formatEuro(entry.price) : "da prezzare"}
                     {entry.unit ? ` / ${entry.unit}` : ""}
                   </strong>
                 </div>
@@ -146,6 +205,7 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
                     {entry.laborHours !== null ? `${entry.laborHours} h` : ""}
                   </span>
                 )}
+                {entry.synonyms.length > 0 && <span className="muted">detta anche: {entry.synonyms.join(", ")}</span>}
                 <div className="actions">
                   <button type="button" className="secondary" onClick={() => setEditingId(entry.id)}>
                     Modifica

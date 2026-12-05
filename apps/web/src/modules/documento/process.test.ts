@@ -23,6 +23,7 @@ const aiAdd = {
       blocks_price: false,
       linked_to: null,
       catalog_item_id: null,
+      catalog_guess_id: null,
       spoken_price: null,
     },
   ],
@@ -97,7 +98,7 @@ describe("processVoiceNote", () => {
     const before: DocItem = {
       id: "e1", zone: "items", title: "Pareti", detail: null, room: null, quantity: 30, unit: "mq",
       visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1000,
-      catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
+      catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
     };
     const loadItems = vi
       .fn<() => Promise<DocItem[]>>()
