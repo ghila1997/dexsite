@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { STARTER_TRADES, starterEntriesFor } from "./starter";
 import type { CatalogEntry } from "./types";
 
 type Values = {
@@ -77,7 +76,6 @@ function EntryFields({ entry }: { entry?: CatalogEntry }) {
 export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -116,24 +114,6 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
     router.refresh();
   }
 
-  async function addStarter(tradeId: string) {
-    setError(null);
-    setNotice(null);
-    const toAdd = starterEntriesFor(
-      tradeId,
-      entries.map((e) => e.name),
-    );
-    if (toAdd.length === 0) return setNotice("Hai già tutte le voci di questo elenco.");
-    setBusy(true);
-    const { error: err } = await createClient()
-      .from("catalog_items")
-      .insert(toAdd.map((e) => ({ name: e.name, unit: e.unit, synonyms: e.synonyms, price: null })));
-    setBusy(false);
-    if (err) return setError("Non riesco ad aggiungere l'elenco. Riprova.");
-    setNotice(`Aggiunte ${toAdd.length} voci senza prezzo: togli quelle che non usi e metti i tuoi prezzi.`);
-    router.refresh();
-  }
-
   const unpriced = entries.filter((e) => e.price === null).length;
 
   return (
@@ -144,19 +124,6 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
           {error}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
-
-      <div className="card stack">
-        <strong>{entries.length === 0 ? "Parti da un elenco tipo" : "Aggiungi un elenco tipo"}</strong>
-        <span className="muted">Voci comuni del mestiere, senza prezzi. È solo un punto di partenza: tieni quelle che usi.</span>
-        <div className="starter">
-          {STARTER_TRADES.map((t) => (
-            <button key={t.id} type="button" className="secondary" disabled={busy} onClick={() => void addStarter(t.id)}>
-              {t.label} ({t.entries.length})
-            </button>
-          ))}
-        </div>
-      </div>
 
       <form className="form card" onSubmit={addEntry} noValidate>
         <strong>Nuova voce</strong>

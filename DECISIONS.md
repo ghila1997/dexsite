@@ -230,3 +230,15 @@
 **Alternative considerate**: vocabolario chiuso per mestiere (forza voci fuori standard su voci simili con prezzi sbagliati, e un listino generico non coincide con quello di nessuno); AI completamente libera (nomi incoerenti, doppioni, prezzi sempre a mano); elenchi per tutti i mestieri subito (contenuto non verificato).
 
 **Conseguenze**: prima del lancio commerciale servono elenchi per i 5-6 mestieri principali, ciascuno rivisto da un artigiano. Qualità dell'abbinamento da misurare con l'uso.
+
+---
+
+## 2026-12-05 — Niente elenchi tipo: il listino parte vuoto
+
+**Contesto**: gli elenchi tipo per mestiere (elettricista, imbianchino) andavano comunque prezzati voce per voce e riempivano il listino di voci non usate.
+
+**Decisione**: elenchi tipo rimossi dal codice e dall'interfaccia. Il listino parte vuoto e si riempie dall'uso ("Salva nel listino" dal sopralluogo) o a mano. Sostituisce la parte sugli elenchi tipo della voce "Listino come vocabolario: abbinamento prudente, sinonimi, elenchi tipo", incluso il punto sugli elenchi per i mestieri principali prima del lancio. Restano abbinamento prudente e sinonimi imparati.
+
+**Alternative considerate**: tenerli come pulsante facoltativo (scartato dall'utente); aggiungere al listino ogni voce detta in automatico (riempie il listino di voci una tantum, errori di trascrizione e doppioni).
+
+**Conseguenze**: i primi sopralluoghi hanno meno abbinamenti automatici. Proposta aperta: salvataggio nel listino al momento in cui si prezza una riga, con spunta attiva di default.
