@@ -26,7 +26,7 @@
 - Job asincroni: Deepgram trascrive, OpenAI popola le tre zone (Contesto, Voci con ambiente/quantità/unità/note, Attività collegabili alle voci). Merge non distruttivo: le righe toccate a mano non si sovrascrivono. Voci escluse, misure sull'ambiente, nota "PDF / interna", spostamento tra zone, campi del Contesto compilabili con un tap.
 - **Finito quando**: parlo un vocale e dopo poco vedo il documento aggiornato, correggo e riordino righe, parlo un secondo vocale e le mie modifiche restano (aha moment)
 
-## Tappa 5 — Listino semplice e prezzi sulle righe
+## Tappa 5 — Listino semplice e prezzi sulle righe ✅ (2026-12-05)
 
 - Voce di listino: nome, unità, prezzo di vendita; facoltativi costo materiale e ore per unità. Un solo costo orario (nel profilo). Sulle righe: prezzo unitario, costo materiale, ore, copiati dal listino quando si abbina (non cambiano se poi cambia il listino). "Salva nel listino" da una riga; l'AI abbina le voci al listino quando le riconosce. Il prezzo detto a voce si salva come suggerimento, mai applicato da solo. Totale, costi e margine visibili solo all'utente.
 - **Finito quando**: dopo un vocale le voci note compaiono già con il prezzo del listino, e vedo totale e margine del sopralluogo

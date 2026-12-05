@@ -218,3 +218,15 @@
 **Alternative considerate**: il piano completo (raddoppia i tempi prima del primo preventivo inviato).
 
 **Conseguenze**: alcune richieste future (imbianchino a mq, promemoria) richiederanno tappe aggiuntive. Misura del successo: tempo dal sopralluogo al preventivo inviato.
+
+---
+
+## 2026-12-05 — Listino come vocabolario: abbinamento prudente, sinonimi, elenchi tipo
+
+**Contesto**: due strade: lasciare l'AI libera di creare le voci, oppure predefinire le voci per mestiere e farle solo applicare.
+
+**Decisione**: il listino dell'utente è il vocabolario; l'AI crea righe libere solo quando non c'è corrispondenza. Abbinamento in tre livelli: certo (AI), identico per nome o sinonimo (codice), incerto come suggerimento da confermare. Mai abbinamenti forzati. I sinonimi si imparano dalle correzioni dell'utente. Elenchi tipo senza prezzi come punto di partenza facoltativo, preparati un mestiere alla volta e solo dopo la revisione di qualcuno del mestiere (per ora elettricista e imbianchino, scritti da conoscenze generali). Il prezzo nel listino diventa facoltativo ("da prezzare").
+
+**Alternative considerate**: vocabolario chiuso per mestiere (forza voci fuori standard su voci simili con prezzi sbagliati, e un listino generico non coincide con quello di nessuno); AI completamente libera (nomi incoerenti, doppioni, prezzi sempre a mano); elenchi per tutti i mestieri subito (contenuto non verificato).
+
+**Conseguenze**: prima del lancio commerciale servono elenchi per i 5-6 mestieri principali, ciascuno rivisto da un artigiano. Qualità dell'abbinamento da misurare con l'uso.

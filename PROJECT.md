@@ -31,7 +31,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | attivo | [README](docs/documento/README.md) |
 | Estrazione | Trascrizione (Deepgram) + estrazione AI (OpenAI) che alimenta il documento con merge non distruttivo | attivo | [README](docs/documento/README.md) |
 | Attività | Terza zona del documento, collegabile a una voce (`blocca il prezzo`); mancano scadenze e promemoria | parziale | [README](docs/documento/README.md) |
-| Listino | Voci ricorrenti (nome interno, descrizione per il cliente, unità, prezzo, sinonimi) che cresce da solo; abbina le voci estratte e propone i prezzi (l'AI non li inventa); alimenta le parole chiave della trascrizione | pianificato | — |
+| Listino | Voci personali (nome, unità, prezzo facoltativo, costo materiale e ore, sinonimi), costo orario, elenchi tipo; abbina le voci estratte (certo, identico o "Forse…?") e copia i prezzi sulle righe; riepilogo totale/costi/margine | attivo | [README](docs/listino/README.md) |
 | Preventivo | Chiusura: prezzi per riga, gruppi facoltativi (stanza o altro) con totale calcolato e sovrascrivibile, scelta di cosa vede il cliente, avviso voci non prezzabili, IVA, sconto, condizioni; voci escluse fuori dal totale | pianificato | — |
 | Export e invio | PDF (con sezione "non compreso"), invio mail con tracciamento apertura (best effort) | pianificato | — |
 | Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
