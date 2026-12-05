@@ -1,3 +1,4 @@
+import { roomsOf } from "./group";
 import { ZONE_LABELS, type DocItem } from "./types";
 
 export type ChatMessage = { role: "system" | "user"; content: string };
@@ -14,7 +15,9 @@ Estrai TUTTO ciò che viene detto, senza tralasciare nulla: ogni lavoro da fare 
 Regole:
 - Non inventare mai prezzi, costi o importi: non esistono campi per i prezzi. Se l'artigiano dice un prezzo, non riportarlo.
 - Non inventare nulla che non sia stato detto. Se un'informazione manca, lascia il campo a null.
-- Conserva nel campo detail le specifiche e le varianti che non stanno nel titolo (tipo, modello, materiale, colore, marca): per esempio "3 prese, di cui 1 per asciugacapelli e 2 bipasso" diventa titolo "Prese elettriche", quantità 3, detail "1 per asciugacapelli e 2 bipasso". Non perdere mai un dettaglio detto dall'artigiano.
+- Granularità: una riga per ogni combinazione distinta di cosa, variante e ambiente, con la quantità dentro la riga. Non creare una riga per ogni singolo pezzo: "3 prese uguali in cucina" è una riga con quantità 3. Separa invece le varianti diverse: "1 presa schuko e 2 bipasso" sono due righe (quantità 1 e 2, titoli "Presa schuko" e "Presa bipasso"). Il prezzo non c'entra: la separazione serve a non perdere informazioni.
+- Conserva nel campo detail le specifiche che non distinguono una riga dall'altra (marca, colore, modello, note di posa). Non perdere mai un dettaglio detto dall'artigiano.
+- Ambiente (room): usa il nome dell'ambiente esattamente come compare in "Ambienti già presenti" quando si tratta dello stesso. Se l'artigiano sta parlando di una stanza e non la ripete, resta in quella stanza finché non cambia. L'ambiente è facoltativo: se non viene detto, room è null. Non inventare ambienti e non forzare le righe in stanze (molti lavori si descrivono per lavorazione o a corpo, senza stanze).
 - Le quantità sono numeri (es. 30, non "trenta"); l'unità va nel campo unit.
 - Per modificare una riga esistente usa update con il suo id e compila solo i campi cambiati (gli altri null). Le righe segnate come "toccata a mano" sono dell'utente: non modificarle. Se serve un'informazione nuova che le riguarda, aggiungi una riga nuova.
 - Non aggiungere righe già presenti nel documento.
@@ -50,11 +53,14 @@ export function buildMessages(transcript: string, items: DocItem[]): ChatMessage
           })
           .join("\n\n");
 
+  const rooms = roomsOf(items);
+  const roomLine = rooms.length > 0 ? `Ambienti già presenti: ${rooms.join(", ")}` : "Ambienti già presenti: nessuno";
+
   return [
     { role: "system", content: SYSTEM },
     {
       role: "user",
-      content: `Documento attuale:\n${document}\n\nTrascrizione del nuovo vocale:\n<trascrizione>\n${safeTranscript}\n</trascrizione>`,
+      content: `Documento attuale:\n${document}\n\n${roomLine}\n\nTrascrizione del nuovo vocale:\n<trascrizione>\n${safeTranscript}\n</trascrizione>`,
     },
   ];
 }

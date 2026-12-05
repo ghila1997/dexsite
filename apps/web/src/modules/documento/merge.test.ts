@@ -71,6 +71,31 @@ describe("planMerge", () => {
     expect(plan.inserts).toHaveLength(0);
   });
 
+  it("riusa il nome dell'ambiente gia' presente invece di crearne uno scritto diversamente", () => {
+    const existing = [item({ id: "e1", room: "Camera da letto" })];
+    const plan = planMerge(
+      existing,
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Luci", room: "camera da letto " }], update: [] }),
+      "n",
+    );
+    expect(plan.inserts[0].room).toBe("Camera da letto");
+  });
+
+  it("anche tra le righe nuove dello stesso vocale gli ambienti restano coerenti", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "a", title: "Prese", room: "Cucina" },
+          { ...emptyAdd, ref: "b", title: "Luci", room: "cucina" },
+        ],
+        update: [],
+      }),
+      "n",
+    );
+    expect(plan.inserts.map((i) => i.room)).toEqual(["Cucina", "Cucina"]);
+  });
+
   it("aggiorna una riga non toccata, solo con i campi non nulli", () => {
     const existing = [item({ id: "e1", title: "Pareti", quantity: 30, unit: "mq", room: "Salotto" })];
     const plan = planMerge(

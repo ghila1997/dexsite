@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
+import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
@@ -14,6 +15,9 @@ type Props = { inspectionId: string; items: DocItem[] };
 export function DocumentView({ inspectionId, items }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
+  const [groupBy, setGroupBy] = useState<"none" | "room">("none");
+  const grouped = groupBy === "room";
 
   async function update(id: string, patch: ItemUpdate, touched = true) {
     setError(null);
@@ -26,7 +30,12 @@ export function DocumentView({ inspectionId, items }: Props) {
   }
 
   async function reorder(zone: Zone, id: string, direction: "up" | "down") {
-    const rows = items.filter((i) => i.zone === zone);
+    const target = items.find((i) => i.id === id);
+    let rows = items.filter((i) => i.zone === zone);
+    // Con il raggruppamento attivo si riordina dentro il gruppo, non tra gruppi diversi.
+    if (zone === "items" && grouped && target && shouldGroup(rows)) {
+      rows = rows.filter((i) => roomKey(i.room) === roomKey(target.room));
+    }
     const moves = moveItem(rows, id, direction);
     if (moves.length === 0) return;
     setError(null);
@@ -59,21 +68,40 @@ export function DocumentView({ inspectionId, items }: Props) {
       )}
       {ZONES.map((zone) => {
         const rows = items.filter((i) => i.zone === zone).sort((a, b) => a.sortOrder - b.sortOrder);
+        const renderRow = (item: DocItem) => (
+          <ItemRow
+            key={item.id}
+            item={item}
+            voci={items.filter((i) => i.zone === "items")}
+            onUpdate={update}
+            onMove={(dir) => reorder(zone, item.id, dir)}
+          />
+        );
         return (
           <div key={zone} className="stack">
-            <h2>{ZONE_LABELS[zone]}</h2>
+            <div className="row">
+              <h2>{ZONE_LABELS[zone]}</h2>
+              {zone === "items" && rows.length > 0 && (
+                <label className="inline-label">
+                  Raggruppa per
+                  <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as "none" | "room")}>
+                    <option value="none">nessuno</option>
+                    <option value="room">ambiente</option>
+                  </select>
+                </label>
+              )}
+            </div>
             {rows.length === 0 && <p className="muted">Nessuna riga.</p>}
-            <ul className="list">
-              {rows.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  voci={items.filter((i) => i.zone === "items")}
-                  onUpdate={update}
-                  onMove={(dir) => reorder(zone, item.id, dir)}
-                />
-              ))}
-            </ul>
+            {zone === "items" && grouped && shouldGroup(rows) ? (
+              groupByRoom(rows).map((g) => (
+                <div key={g.key || "generale"} className="stack">
+                  <h3 className="room-title">{g.label}</h3>
+                  <ul className="list">{g.items.map(renderRow)}</ul>
+                </div>
+              ))
+            ) : (
+              <ul className="list">{rows.map(renderRow)}</ul>
+            )}
             <AddRow zone={zone} onAdd={add} />
           </div>
         );
@@ -158,7 +186,7 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
           {item.zone === "items" && (
             <>
               <label>
-                Ambiente
+                Stanza o gruppo (facoltativo)
                 <input name="room" defaultValue={item.room ?? ""} />
               </label>
               <div className="row">

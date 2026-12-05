@@ -27,12 +27,12 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | attivo | [README](docs/clienti/README.md) |
 | Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto rimandate | attivo | [README](docs/sopralluogo/README.md) |
 | Storage | Salvataggio file audio (attivo, vedi Sopralluogo) e foto (rimandate) | parziale | [README](docs/sopralluogo/README.md) |
-| Job asincroni | Coda e stato di trascrizione/AI | pianificato | — |
-| Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | pianificato | — |
-| Estrazione | Trascrizione + estrazione AI che alimenta il documento con merge non distruttivo | pianificato | — |
-| Attività | Terza zona del documento: mail, telefonate, conferme; collegabili a una voce (`blocca il prezzo`), con promemoria | pianificato | — |
-| Listino | Prezzi e voci ricorrenti; propone i prezzi in chiusura (l'AI non li inventa) | pianificato | — |
-| Preventivo | Chiusura: avviso voci non prezzabili, prezzi, ordine, IVA, sconto, condizioni; voci escluse fuori dal totale | pianificato | — |
+| Job asincroni | Stato di elaborazione per vocale su `voice_notes` e rotta server con presa in carico atomica e ripresa (nessuna coda dedicata) | attivo | [README](docs/documento/README.md) |
+| Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | attivo | [README](docs/documento/README.md) |
+| Estrazione | Trascrizione (Deepgram) + estrazione AI (OpenAI) che alimenta il documento con merge non distruttivo | attivo | [README](docs/documento/README.md) |
+| Attività | Terza zona del documento, collegabile a una voce (`blocca il prezzo`); mancano scadenze e promemoria | parziale | [README](docs/documento/README.md) |
+| Listino | Voci ricorrenti (nome interno, descrizione per il cliente, unità, prezzo, sinonimi) che cresce da solo; abbina le voci estratte e propone i prezzi (l'AI non li inventa); alimenta le parole chiave della trascrizione | pianificato | — |
+| Preventivo | Chiusura: prezzi per riga, gruppi facoltativi (stanza o altro) con totale calcolato e sovrascrivibile, scelta di cosa vede il cliente, avviso voci non prezzabili, IVA, sconto, condizioni; voci escluse fuori dal totale | pianificato | — |
 | Export e invio | PDF (con sezione "non compreso"), invio mail con tracciamento apertura (best effort) | pianificato | — |
 | Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
 

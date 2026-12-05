@@ -41,6 +41,18 @@ describe("buildMessages", () => {
     expect(system).toMatch(/detail/);
     expect(system).toMatch(/specifiche|varianti/i);
   });
+  it("elenca gli ambienti gia' presenti perche' vengano riusati", () => {
+    expect(user).toMatch(/ambienti gi[àa] presenti/i);
+    expect(user).toContain("Salotto");
+  });
+  it("regola sulla granularita': varianti distinte separate, quantita' dentro la riga", () => {
+    expect(system).toMatch(/variant/i);
+    expect(system).toMatch(/non .*(singol|pezz)/i);
+  });
+  it("l'ambiente e' facoltativo: non va inventato ne' forzato", () => {
+    expect(system).toMatch(/facoltativ/i);
+    expect(system).toMatch(/non (inventar|forzar)/i);
+  });
   it("senza righe esistenti lo dice", () => {
     const empty = buildMessages("Ciao", []).find((m) => m.role === "user")?.content ?? "";
     expect(empty).toMatch(/vuoto|nessuna/i);

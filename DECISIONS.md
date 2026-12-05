@@ -158,3 +158,51 @@
 **Alternative considerate**: chiavi esterne semplici (permettono di agganciarsi a righe altrui); cancellazione subito (richiede di rimuovere anche i file su Storage).
 
 **Conseguenze**: la cancellazione di clienti, vocali e sopralluoghi va progettata insieme alla pulizia dei file. Il test SQL `supabase/tests/rls_inspections.sql` va lanciato a mano a ogni modifica delle regole. Un vocale rifiutato in modo permanente resta in coda: serve un limite di tentativi.
+
+---
+
+## 2026-12-05 — Elaborazione dei vocali con rotta server e stato nel database
+
+**Contesto**: dopo ogni vocale servono trascrizione e estrazione, che richiedono secondi e dipendono da provider esterni.
+
+**Decisione**: rotta `POST /api/voice-notes/[id]/process` (massimo 60 s) chiamata dal browser, che esegue trascrizione (Deepgram `nova-3`, italiano) ed estrazione (OpenAI `gpt-5.4-mini`, JSON a schema rigido) con i permessi dell'utente. Lo stato (`pending`, `transcribing`, `extracting`, `done`, `error`) sta su `voice_notes`, con presa in carico atomica, ripresa dopo errore e recupero dopo 5 minuti. Chiavi solo lato server. Nessuna coda dedicata.
+
+**Alternative considerate**: coda di job con worker (più infrastruttura, non giustificata a questa scala); elaborazione nel browser (esporrebbe le chiavi). Altri modelli OpenAI: `gpt-5.5` più lento (8,6 s contro 1,9 s) per qualità simile; `gpt-4.1-mini` troppo povero nel primo test.
+
+**Conseguenze**: se il telefono resta senza rete dopo l'invio, il vocale resta in attesa e riparte alla riapertura. Nessun tetto di costo per utente. Il modello si cambia con la variabile `OPENAI_MODEL`.
+
+---
+
+## 2026-12-05 — Modello a computo: voci neutre, prezzi dal listino
+
+**Contesto**: l'AI non può sapere come ogni artigiano prezza (a punto, per variante, a corpo). Forzare la granularità in estrazione sbaglierebbe per qualcuno.
+
+**Decisione**: l'estrazione produce voci neutre e granulari (cosa + variante + ambiente + quantità + unità), senza prezzi. Il prezzo viene dal listino dell'utente (prezzo unitario × quantità) o a mano; la granularità "giusta" la dà il listino. Il listino anticipa la chiusura nella roadmap perché alimenta nomi coerenti, parole chiave per la trascrizione, abbinamento e prezzi, e cresce da solo ("salva nel listino" quando si prezza una riga libera). Alternativa scartata ora: modello a due livelli in tabelle separate, da riconsiderare solo se l'uso vero lo richiede.
+
+**Alternative considerate**: una riga per prodotto prezzato (dipende dall'abitudine di ognuno); una riga sola con varianti nel testo (si perde informazione, si divide a mano).
+
+**Conseguenze**: più righe da rivedere sul telefono (da verificare con l'uso); servono nomi coerenti per evitare duplicati. Il prezzo non esiste nello schema dell'AI: non può inventarlo.
+
+---
+
+## 2026-12-05 — Raggruppamento facoltativo e prezzo per gruppo
+
+**Contesto**: l'artigiano raggruppa per stanza e mostra al cliente il prezzo della stanza, con le sottovoci elencate senza prezzo, ma inserisce i prezzi singoli per fare il conto. Altri lavori non hanno stanze.
+
+**Decisione**: l'ambiente è un testo facoltativo sulla riga (mai inventato né forzato dall'AI). Le Voci si raggruppano per ambiente solo se almeno una riga ne ha uno, con interruttore; le righe senza ambiente stanno in "Generale". In chiusura il gruppo (stanza o altro) avrà un totale calcolato dalle righe, sovrascrivibile, e una scelta su cosa vede il cliente (solo totale e sottovoci senza prezzo, oppure prezzi delle righe).
+
+**Alternative considerate**: tabella degli ambienti subito (prematuro: la migrazione dal testo sarà semplice quando serve); raggruppamento obbligatorio per stanza.
+
+**Conseguenze**: se serviranno misure per ambiente o gruppi non basati sulle stanze, si introduce una tabella dei gruppi con una nuova voce. Da definire: se il totale del gruppo si arrotonda a mano di solito.
+
+---
+
+## 2026-12-05 — Dati strutturati sulle righe, viste scelte dall'utente
+
+**Contesto**: ogni artigiano organizza il preventivo a modo suo (a punto, stanza per stanza con sottovoci, per lavorazione). Raggruppare in automatico per stanza imporrebbe un modo di lavorare.
+
+**Decisione**: le righe sono atomiche e portano attributi facoltativi (ambiente da un elenco del sopralluogo con misure facoltative, categoria/lavorazione, tipo manodopera/materiale/a corpo). Il raggruppamento e la presentazione al cliente sono viste scelte dall'utente (predefinito: nessun raggruppamento), con preset per mestiere e "ricorda la mia scelta" al posto di un pannello di impostazioni lungo. L'AI compila gli attributi solo se detti, non raggruppa mai. Le zone (Contesto, Voci, Attività) restano fisse perché sono il significato della riga. Sostituisce la parte "Le Voci si raggruppano per ambiente solo se almeno una riga ne ha uno" della voce "Raggruppamento facoltativo e prezzo per gruppo".
+
+**Alternative considerate**: raggruppamento automatico per ambiente (impone un modo di lavorare); attributi personalizzati generici creati dall'utente (costosi da costruire e da tenere coerenti; si aggiungono attributi specifici solo quando servono).
+
+**Conseguenze**: le impostazioni del gruppo (solo totale, arrotondamento) si legano al gruppo della vista scelta e restano salvate se si cambia vista. Ogni nuova opzione va tenuta al minimo: raddoppia i casi da provare.

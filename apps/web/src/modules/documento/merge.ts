@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
 const nullableText = z.string().nullable();
@@ -84,6 +85,7 @@ function rowKey(zone: string, title: string, room: string | null): string {
  */
 export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): MergePlan {
   const byId = new Map(existing.map((i) => [i.id, i]));
+  const rooms = knownRooms(existing);
   const seen = new Set(existing.map((i) => rowKey(i.zone, i.title, i.room)));
   const nextSort = new Map<Zone, number>();
   for (const zone of ["context", "items", "tasks"] as const) {
@@ -97,10 +99,11 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): Me
     if (accepted.length >= MAX_ADDS_PER_NOTE) break;
     const title = add.title.trim();
     if (!title) continue;
-    const key = rowKey(add.zone, title, add.room);
+    const room = canonicalRoom(rooms, add.room);
+    const key = rowKey(add.zone, title, room);
     if (seen.has(key)) continue;
     seen.add(key);
-    accepted.push({ ...add, title });
+    accepted.push({ ...add, title, room });
   }
   const newRefs = new Set(accepted.map((a) => a.ref));
 
@@ -143,7 +146,7 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): Me
     const patch: PlannedUpdate["patch"] = {};
     if (u.title && u.title.trim()) patch.title = u.title.trim();
     if (u.detail && u.detail.trim()) patch.detail = u.detail.trim();
-    if (u.room && u.room.trim()) patch.room = u.room.trim();
+    if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
     if (u.quantity !== null) patch.quantity = u.quantity;
     if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
