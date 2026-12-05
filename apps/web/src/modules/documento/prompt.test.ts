@@ -17,6 +17,7 @@ const existing: DocItem = {
   blocksPrice: false,
   linkedItemId: null,
   sortOrder: 1000,
+  catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
 };
 
 describe("buildMessages", () => {
@@ -52,6 +53,19 @@ describe("buildMessages", () => {
   it("l'ambiente e' facoltativo: non va inventato ne' forzato", () => {
     expect(system).toMatch(/facoltativ/i);
     expect(system).toMatch(/non (inventar|forzar)/i);
+  });
+  it("passa il listino con gli id, e chiede di abbinare solo se chiaro", () => {
+    const withCatalog = buildMessages("tre prese schuko", [], [{ id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: null, laborHours: null }]);
+    const u = withCatalog.find((m) => m.role === "user")?.content ?? "";
+    const sys = withCatalog.find((m) => m.role === "system")?.content ?? "";
+    expect(u).toContain("cat-1");
+    expect(u).toContain("Presa schuko");
+    expect(u).not.toContain("55");
+    expect(sys).toMatch(/catalog_item_id/);
+  });
+  it("il prezzo detto si riporta solo se detto esplicitamente", () => {
+    expect(system).toMatch(/spoken_price/);
+    expect(system).toMatch(/esplicitamente/i);
   });
   it("senza righe esistenti lo dice", () => {
     const empty = buildMessages("Ciao", []).find((m) => m.role === "user")?.content ?? "";

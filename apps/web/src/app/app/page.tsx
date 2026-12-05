@@ -36,6 +36,9 @@ async function Account() {
       <Link className="button" href="/app/clienti">
         Clienti e sopralluoghi
       </Link>
+      <Link className="button secondary-link" href="/app/listino">
+        Listino e costo orario
+      </Link>
       <LogoutButton />
     </>
   );

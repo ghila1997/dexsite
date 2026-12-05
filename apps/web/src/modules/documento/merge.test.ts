@@ -17,6 +17,7 @@ function item(over: Partial<DocItem> & { id: string }): DocItem {
     blocksPrice: false,
     linkedItemId: null,
     sortOrder: 1000,
+    catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
     ...over,
   };
 }
@@ -32,6 +33,8 @@ const emptyAdd = {
   visibility: "pdf",
   blocks_price: false,
   linked_to: null,
+  catalog_item_id: null,
+  spoken_price: null,
 };
 
 describe("parseAiOutput", () => {
@@ -100,7 +103,7 @@ describe("planMerge", () => {
     const existing = [item({ id: "e1", title: "Pareti", quantity: 30, unit: "mq", room: "Salotto" })];
     const plan = planMerge(
       existing,
-      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 40, unit: null }] }),
+      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 40, unit: null, spoken_price: null }] }),
       "n",
     );
     expect(plan.updates).toEqual([{ id: "e1", patch: { quantity: 40 } }]);
@@ -110,7 +113,7 @@ describe("planMerge", () => {
     const existing = [item({ id: "e1", quantity: 30, touched: true })];
     const plan = planMerge(
       existing,
-      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 99, unit: null }] }),
+      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: 99, unit: null, spoken_price: null }] }),
       "n",
     );
     expect(plan.updates).toEqual([]);
@@ -118,7 +121,7 @@ describe("planMerge", () => {
   });
 
   it("ignora gli aggiornamenti a righe che non esistono", () => {
-    const plan = planMerge([], parseAiOutput({ add: [], update: [{ id: "fantasma", title: "x", detail: null, room: null, quantity: null, unit: null }] }), "n");
+    const plan = planMerge([], parseAiOutput({ add: [], update: [{ id: "fantasma", title: "x", detail: null, room: null, quantity: null, unit: null, spoken_price: null }] }), "n");
     expect(plan.updates).toEqual([]);
   });
 
@@ -162,5 +165,40 @@ describe("planMerge", () => {
     const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "   " }, ...many], update: [] }), "n");
     expect(plan.inserts.length).toBe(40);
     expect(plan.inserts.every((i) => i.title.trim().length > 0)).toBe(true);
+  });
+});
+
+const catalog = [
+  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, laborHours: 0.5 },
+];
+
+describe("planMerge con listino e prezzi detti", () => {
+  it("abbinata al listino: copia prezzo, costo e ore", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Presa schuko", quantity: 2, unit: null, catalog_item_id: "cat-1" }], update: [] }),
+      "n",
+      catalog,
+    );
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-1", unitPrice: 55, materialCost: 8, laborHours: 0.5, unit: "pz" });
+  });
+  it("una voce di listino inesistente viene ignorata", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, catalog_item_id: "fantasma" }], update: [] }), "n", catalog);
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: null, unitPrice: null });
+  });
+  it("il prezzo detto a voce si conserva come suggerimento, non come prezzo", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, spoken_price: 200 }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ spokenPrice: 200, unitPrice: null });
+  });
+  it("un prezzo detto dopo aggiorna il suggerimento di una riga non toccata", () => {
+    const plan = planMerge(
+      [item({ id: "e1" })],
+      parseAiOutput({ add: [], update: [{ id: "e1", title: null, detail: null, room: null, quantity: null, unit: null, spoken_price: 150 }] }),
+      "n",
+    );
+    expect(plan.updates).toEqual([{ id: "e1", patch: { spokenPrice: 150 } }]);
+  });
+  it("prezzi negativi rifiutati", () => {
+    expect(() => parseAiOutput({ add: [{ ...emptyAdd, spoken_price: -5 }], update: [] })).toThrow();
   });
 });

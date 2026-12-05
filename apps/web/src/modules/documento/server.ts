@@ -3,6 +3,7 @@ import { transcribeUrl } from "@/lib/deepgram";
 import type { ServerEnv } from "@/lib/env-server";
 import { extractDocument } from "@/lib/openai";
 import type { Database } from "@/lib/supabase/database.types";
+import type { CatalogEntry } from "@/modules/listino/types";
 import type { MergePlan } from "./merge";
 import { buildMessages } from "./prompt";
 import type { ProcessDeps } from "./process";
@@ -29,6 +30,24 @@ export function rowToDocItem(r: Row): DocItem {
     blocksPrice: r.blocks_price,
     linkedItemId: r.linked_item_id,
     sortOrder: r.sort_order,
+    catalogItemId: r.catalog_item_id,
+    unitPrice: r.unit_price,
+    materialCost: r.material_cost,
+    laborHours: r.labor_hours,
+    spokenPrice: r.spoken_price,
+  };
+}
+
+type CatalogRow = Database["public"]["Tables"]["catalog_items"]["Row"];
+
+export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
+  return {
+    id: r.id,
+    name: r.name,
+    unit: r.unit,
+    price: r.price,
+    materialCost: r.material_cost,
+    laborHours: r.labor_hours,
   };
 }
 
@@ -89,7 +108,14 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
 
     transcribe: (url) => transcribeUrl(env, url),
     loadItems,
-    extract: (transcript, items) => extractDocument(env, buildMessages(transcript, items)),
+
+    async loadCatalog() {
+      const { data, error } = await supabase.from("catalog_items").select("*").order("name").limit(300);
+      if (error) throw new Error("Lettura del listino non riuscita");
+      return (data ?? []).map(rowToCatalogEntry);
+    },
+
+    extract: (transcript, items, catalog) => extractDocument(env, buildMessages(transcript, items, catalog)),
 
     async apply(note, plan: MergePlan) {
       // 1) righe nuove (i collegamenti a righe nuove si risolvono dopo, quando conosciamo gli id)
@@ -111,6 +137,11 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               linked_item_id: i.linkedTo?.kind === "existing" ? i.linkedTo.id : null,
               source_note_id: i.sourceNoteId,
               sort_order: i.sortOrder,
+              catalog_item_id: i.catalogItemId,
+              unit_price: i.unitPrice,
+              material_cost: i.materialCost,
+              labor_hours: i.laborHours,
+              spoken_price: i.spokenPrice,
             })),
           )
           .select("id");
@@ -128,7 +159,9 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
 
       // 2) modifiche: la condizione touched=false protegge anche se l'utente ha toccato la riga un attimo fa
       for (const u of plan.updates) {
-        await supabase.from("inspection_items").update(u.patch).eq("id", u.id).eq("touched", false);
+        const { spokenPrice, ...rest } = u.patch;
+        const patch = spokenPrice !== undefined ? { ...rest, spoken_price: spokenPrice } : rest;
+        await supabase.from("inspection_items").update(patch).eq("id", u.id).eq("touched", false);
       }
     },
   };

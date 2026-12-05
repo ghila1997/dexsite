@@ -1,3 +1,4 @@
+import type { CatalogEntry } from "@/modules/listino/types";
 import { roomsOf } from "./group";
 import { ZONE_LABELS, type DocItem } from "./types";
 
@@ -13,7 +14,8 @@ Il tuo compito: aggiornare il documento con quanto detto nel vocale, restituendo
 Estrai TUTTO ciò che viene detto, senza tralasciare nulla: ogni lavoro da fare diventa una riga in "items" (con ambiente, quantità e unità se citati), ogni informazione generale (tempi, accessi, vincoli, richieste del cliente) una riga in "context", ogni cosa che l'artigiano deve fare o chiedere una riga in "tasks". Un solo vocale produce di solito più righe, in più zone.
 
 Regole:
-- Non inventare mai prezzi, costi o importi: non esistono campi per i prezzi. Se l'artigiano dice un prezzo, non riportarlo.
+- Non inventare mai prezzi, costi o importi. L'unico campo di prezzo è spoken_price: compilalo solo se l'artigiano dice esplicitamente un prezzo per quella voce, in euro e così come detto; altrimenti null. Non calcolare, stimare o convertire prezzi.
+- catalog_item_id: se una voce di "items" corrisponde chiaramente a una voce del "Listino", metti il suo id e usa il nome del listino come titolo. Se hai dubbi o la zona non è "items", null.
 - Non inventare nulla che non sia stato detto. Se un'informazione manca, lascia il campo a null.
 - Granularità: una riga per ogni combinazione distinta di cosa, variante e ambiente, con la quantità dentro la riga. Non creare una riga per ogni singolo pezzo: "3 prese uguali in cucina" è una riga con quantità 3. Separa invece le varianti diverse: "1 presa schuko e 2 bipasso" sono due righe (quantità 1 e 2, titoli "Presa schuko" e "Presa bipasso"). Il prezzo non c'entra: la separazione serve a non perdere informazioni.
 - Conserva nel campo detail le specifiche che non distinguono una riga dall'altra (marca, colore, modello, note di posa). Non perdere mai un dettaglio detto dall'artigiano.
@@ -41,7 +43,7 @@ function describe(item: DocItem): string {
   return "- " + parts.filter(Boolean).join(" | ");
 }
 
-export function buildMessages(transcript: string, items: DocItem[]): ChatMessage[] {
+export function buildMessages(transcript: string, items: DocItem[], catalog: CatalogEntry[] = []): ChatMessage[] {
   const safeTranscript = transcript.replace(/<\/?trascrizione>/gi, "");
   const document =
     items.length === 0
@@ -54,13 +56,21 @@ export function buildMessages(transcript: string, items: DocItem[]): ChatMessage
           .join("\n\n");
 
   const rooms = roomsOf(items);
+  // Solo id, nome e unita': i prezzi del listino non servono all'AI e non devono influenzarla.
+  const catalogBlock =
+    catalog.length > 0
+      ? `Listino (id | nome | unità):\n${catalog
+          .slice(0, 300)
+          .map((c) => `- ${c.id} | ${c.name} | ${c.unit ?? "-"}`)
+          .join("\n")}`
+      : "Listino: vuoto";
   const roomLine = rooms.length > 0 ? `Ambienti già presenti: ${rooms.join(", ")}` : "Ambienti già presenti: nessuno";
 
   return [
     { role: "system", content: SYSTEM },
     {
       role: "user",
-      content: `Documento attuale:\n${document}\n\n${roomLine}\n\nTrascrizione del nuovo vocale:\n<trascrizione>\n${safeTranscript}\n</trascrizione>`,
+      content: `Documento attuale:\n${document}\n\n${roomLine}\n\n${catalogBlock}\n\nTrascrizione del nuovo vocale:\n<trascrizione>\n${safeTranscript}\n</trascrizione>`,
     },
   ];
 }
@@ -76,7 +86,7 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ref", "zone", "title", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to"],
+        required: ["ref", "zone", "title", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "spoken_price"],
         properties: {
           ref: { type: "string" },
           zone: { type: "string", enum: ["context", "items", "tasks"] },
@@ -88,6 +98,8 @@ export const AI_RESPONSE_SCHEMA = {
           visibility: { type: "string", enum: ["pdf", "internal"] },
           blocks_price: { type: "boolean" },
           linked_to: { type: ["string", "null"] },
+          catalog_item_id: { type: ["string", "null"] },
+          spoken_price: { type: ["number", "null"] },
         },
       },
     },
@@ -96,7 +108,7 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "title", "detail", "room", "quantity", "unit"],
+        required: ["id", "title", "detail", "room", "quantity", "unit", "spoken_price"],
         properties: {
           id: { type: "string" },
           title: { type: ["string", "null"] },
@@ -104,6 +116,7 @@ export const AI_RESPONSE_SCHEMA = {
           room: { type: ["string", "null"] },
           quantity: { type: ["number", "null"] },
           unit: { type: ["string", "null"] },
+          spoken_price: { type: ["number", "null"] },
         },
       },
     },

@@ -26,4 +26,11 @@ export type DocItem = {
   blocksPrice: boolean;
   linkedItemId: string | null;
   sortOrder: number;
+  /** Voce di listino da cui sono stati copiati i valori (se abbinata). */
+  catalogItemId: string | null;
+  unitPrice: number | null;
+  materialCost: number | null;
+  laborHours: number | null;
+  /** Prezzo detto a voce: solo un suggerimento. */
+  spokenPrice: number | null;
 };

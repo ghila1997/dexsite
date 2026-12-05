@@ -206,3 +206,15 @@
 **Alternative considerate**: raggruppamento automatico per ambiente (impone un modo di lavorare); attributi personalizzati generici creati dall'utente (costosi da costruire e da tenere coerenti; si aggiungono attributi specifici solo quando servono).
 
 **Conseguenze**: le impostazioni del gruppo (solo totale, arrotondamento) si legano al gruppo della vista scelta e restano salvate se si cambia vista. Ogni nuova opzione va tenuta al minimo: raddoppia i casi da provare.
+
+---
+
+## 2026-12-05 — Semplicità: solo il minimo per arrivare al preventivo inviato
+
+**Contesto**: la roadmap era cresciuta (foto, misure, categorie, date, IVA per tipo, versioni, listino a tre livelli). L'utente chiede un prodotto semplice e pulito.
+
+**Decisione**: quattro tappe: listino semplice con prezzi sulle righe, preventivo, PDF e condivisione, billing. Listino ridotto a nome, unità, prezzo, e facoltativi costo materiale e ore per unità; un solo costo orario. Il resto è rimandato finché l'uso vero non lo chiede. I prezzi detti a voce si salvano come suggerimento sulla riga, mai applicati da soli (aggiorna la regola "l'AI non riporta prezzi": l'AI continua a non inventarne, ma conserva quelli detti dall'artigiano).
+
+**Alternative considerate**: il piano completo (raddoppia i tempi prima del primo preventivo inviato).
+
+**Conseguenze**: alcune richieste future (imbianchino a mq, promemoria) richiederanno tappe aggiuntive. Misura del successo: tempo dal sopralluogo al preventivo inviato.

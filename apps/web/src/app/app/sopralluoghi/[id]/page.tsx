@@ -7,7 +7,7 @@ import { InspectionControls } from "@/modules/audio/inspection-controls";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { DocumentView } from "@/modules/documento/document-view";
 import { NoteStatus } from "@/modules/documento/note-status";
-import { rowToDocItem } from "@/modules/documento/server";
+import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -55,6 +55,12 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     .eq("inspection_id", id)
     .order("sort_order", { ascending: true });
   const items = (itemRows ?? []).map(rowToDocItem);
+
+  const [{ data: catalogRows }, { data: profile }] = await Promise.all([
+    supabase.from("catalog_items").select("*").order("name"),
+    supabase.from("profiles").select("hourly_cost").maybeSingle(),
+  ]);
+  const catalog = (catalogRows ?? []).map(rowToCatalogEntry);
   const processing = (notes ?? []).some((n) => ["pending", "transcribing", "extracting"].includes(n.status));
 
   // Link firmati a scadenza breve: il bucket e' privato.
@@ -81,7 +87,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       <InspectionControls ownerId={user.id} inspectionId={inspection.id} status={inspection.status as "open" | "closed"} />
 
       <AutoRefresh active={processing} />
-      <DocumentView inspectionId={inspection.id} items={items} />
+      <DocumentView inspectionId={inspection.id} items={items} catalog={catalog} hourlyCost={profile?.hourly_cost ?? null} />
 
       <h2>Vocali ({notes?.length ?? 0})</h2>
       {!notes || notes.length === 0 ? (

@@ -9,6 +9,43 @@ export type Database = {
   };
   public: {
     Tables: {
+      catalog_items: {
+        Row: {
+          created_at: string;
+          id: string;
+          labor_hours: number | null;
+          material_cost: number | null;
+          name: string;
+          owner_id: string;
+          price: number;
+          unit: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          labor_hours?: number | null;
+          material_cost?: number | null;
+          name: string;
+          owner_id?: string;
+          price: number;
+          unit?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          labor_hours?: number | null;
+          material_cost?: number | null;
+          name?: string;
+          owner_id?: string;
+          price?: number;
+          unit?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       clients: {
         Row: {
           created_at: string;
@@ -43,6 +80,11 @@ export type Database = {
       inspection_items: {
         Row: {
           blocks_price: boolean;
+          catalog_item_id: string | null;
+          labor_hours: number | null;
+          material_cost: number | null;
+          spoken_price: number | null;
+          unit_price: number | null;
           created_at: string;
           detail: string | null;
           done: boolean;
@@ -65,6 +107,11 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           blocks_price?: boolean;
+          catalog_item_id?: string | null;
+          labor_hours?: number | null;
+          material_cost?: number | null;
+          spoken_price?: number | null;
+          unit_price?: number | null;
           created_at?: string;
           detail?: string | null;
           done?: boolean;
@@ -86,6 +133,11 @@ export type Database = {
         };
         Update: {
           blocks_price?: boolean;
+          catalog_item_id?: string | null;
+          labor_hours?: number | null;
+          material_cost?: number | null;
+          spoken_price?: number | null;
+          unit_price?: number | null;
           created_at?: string;
           detail?: string | null;
           done?: boolean;
@@ -106,6 +158,13 @@ export type Database = {
           zone?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "inspection_items_catalog_item_id_owner_id_fkey";
+            columns: ["catalog_item_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_items";
+            referencedColumns: ["id", "owner_id"];
+          },
           {
             foreignKeyName: "inspection_items_inspection_id_owner_id_fkey";
             columns: ["inspection_id", "owner_id"];
@@ -169,17 +228,20 @@ export type Database = {
         Row: {
           business_name: string | null;
           created_at: string;
+          hourly_cost: number | null;
           owner_id: string;
         };
         ComputedFields: never;
         Insert: {
           business_name?: string | null;
           created_at?: string;
+          hourly_cost?: number | null;
           owner_id?: string;
         };
         Update: {
           business_name?: string | null;
           created_at?: string;
+          hourly_cost?: number | null;
           owner_id?: string;
         };
         Relationships: [];

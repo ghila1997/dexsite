@@ -22,6 +22,8 @@ const aiAdd = {
       visibility: "pdf",
       blocks_price: false,
       linked_to: null,
+      catalog_item_id: null,
+      spoken_price: null,
     },
   ],
   update: [],
@@ -36,6 +38,7 @@ function makeDeps(over: Partial<ProcessDeps> = {}): ProcessDeps & { statuses: st
     signedUrl: vi.fn(async () => "https://signed"),
     transcribe: vi.fn(async () => "Pareti del salotto trenta metri quadri"),
     loadItems: vi.fn(async () => [] as DocItem[]),
+    loadCatalog: vi.fn(async () => []),
     extract: vi.fn(async () => aiAdd),
     apply: vi.fn(async () => {}),
     ...over,
@@ -81,7 +84,7 @@ describe("processVoiceNote", () => {
     const deps = makeDeps({ claim: vi.fn(async () => ({ ...note, transcript: "gia' trascritto" })) });
     await processVoiceNote("n1", deps);
     expect(deps.transcribe).not.toHaveBeenCalled();
-    expect(deps.extract).toHaveBeenCalledWith("gia' trascritto", expect.anything());
+    expect(deps.extract).toHaveBeenCalledWith("gia' trascritto", expect.anything(), expect.anything());
   });
 
   it("output dell'AI non valido: stato 'error', niente modifiche al documento", async () => {
@@ -94,6 +97,7 @@ describe("processVoiceNote", () => {
     const before: DocItem = {
       id: "e1", zone: "items", title: "Pareti", detail: null, room: null, quantity: 30, unit: "mq",
       visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1000,
+      catalogItemId: null, unitPrice: null, materialCost: null, laborHours: null, spokenPrice: null,
     };
     const loadItems = vi
       .fn<() => Promise<DocItem[]>>()
@@ -103,7 +107,7 @@ describe("processVoiceNote", () => {
       loadItems,
       extract: vi.fn(async () => ({
         add: [],
-        update: [{ id: "e1", title: null, detail: null, room: null, quantity: 99, unit: null }],
+        update: [{ id: "e1", title: null, detail: null, room: null, quantity: 99, unit: null, spoken_price: null }],
       })),
     });
     await processVoiceNote("n1", deps);

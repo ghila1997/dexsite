@@ -1,18 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
+import type { CatalogEntry } from "@/modules/listino/types";
+import { rowFigures, summarize } from "@/modules/prezzi/calc";
+import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
 
-type Props = { inspectionId: string; items: DocItem[] };
+type Props = {
+  inspectionId: string;
+  items: DocItem[];
+  catalog: CatalogEntry[];
+  hourlyCost: number | null;
+};
 
-export function DocumentView({ inspectionId, items }: Props) {
+export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -59,6 +68,41 @@ export function DocumentView({ inspectionId, items }: Props) {
     router.refresh();
   }
 
+  /** Abbina una riga a una voce del listino: i valori si copiano (se il listino cambia, la riga no). */
+  async function linkCatalog(item: DocItem, entryId: string) {
+    const entry = catalog.find((c) => c.id === entryId);
+    if (!entry) return;
+    await update(item.id, {
+      catalog_item_id: entry.id,
+      unit_price: entry.price,
+      material_cost: entry.materialCost,
+      labor_hours: entry.laborHours,
+      unit: item.unit ?? entry.unit,
+    });
+  }
+
+  async function saveToCatalog(item: DocItem) {
+    setError(null);
+    if (item.unitPrice === null) return setError("Per salvare nel listino metti prima un prezzo alla riga.");
+    const supabase = createClient();
+    const { data, error: err } = await supabase
+      .from("catalog_items")
+      .insert({
+        name: item.title,
+        unit: item.unit,
+        price: item.unitPrice,
+        material_cost: item.materialCost,
+        labor_hours: item.laborHours,
+      })
+      .select("id")
+      .single();
+    if (err?.code === "23505") {
+      return setError(`Nel listino c'è già una voce "${item.title}": abbinala dal menu "Dal listino".`);
+    }
+    if (err || !data) return setError("Non riesco a salvare nel listino. Riprova.");
+    await update(item.id, { catalog_item_id: data.id });
+  }
+
   return (
     <section className="stack" aria-label="Documento del sopralluogo">
       {error && (
@@ -73,8 +117,11 @@ export function DocumentView({ inspectionId, items }: Props) {
             key={item.id}
             item={item}
             voci={items.filter((i) => i.zone === "items")}
+            catalog={catalog}
             onUpdate={update}
             onMove={(dir) => reorder(zone, item.id, dir)}
+            onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
+            onSaveToCatalog={() => saveToCatalog(item)}
           />
         );
         return (
@@ -91,6 +138,7 @@ export function DocumentView({ inspectionId, items }: Props) {
                 </label>
               )}
             </div>
+            {zone === "items" && rows.length > 0 && <Totals items={items} hourlyCost={hourlyCost} />}
             {rows.length === 0 && <p className="muted">Nessuna riga.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
@@ -107,6 +155,43 @@ export function DocumentView({ inspectionId, items }: Props) {
         );
       })}
     </section>
+  );
+}
+
+/** Totale, costi e margine: solo per l'artigiano, mai nel preventivo. */
+function Totals({ items, hourlyCost }: { items: DocItem[]; hourlyCost: number | null }) {
+  const s = summarize(items, hourlyCost);
+  return (
+    <div className="totals card">
+      <div className="row">
+        <span>Totale</span>
+        <strong className="push">{formatEuro(s.revenue)}</strong>
+      </div>
+      <div className="row muted">
+        <span>
+          Costi (materiali {formatEuro(s.materials)}, manodopera {formatEuro(s.labor)})
+        </span>
+        <span className="push">{formatEuro(s.cost)}</span>
+      </div>
+      <div className="row">
+        <span>Margine</span>
+        <strong className="push">
+          {formatEuro(s.margin)}
+          {s.marginPct !== null ? ` · ${formatPct(s.marginPct)}` : ""}
+        </strong>
+      </div>
+      {s.unpriced > 0 && (
+        <span className="muted">
+          {s.unpriced} {s.unpriced === 1 ? "voce" : "voci"} senza prezzo
+        </span>
+      )}
+      {s.missingHourlyCost && (
+        <span className="error">
+          Manca il costo orario: la manodopera non è conteggiata. <Link href="/app/listino">Impostalo nel listino</Link>
+        </span>
+      )}
+      <span className="muted">Visibile solo a te.</span>
+    </div>
   );
 }
 
@@ -132,18 +217,14 @@ function AddRow({ zone, onAdd }: { zone: Zone; onAdd: (zone: Zone, title: string
 type RowProps = {
   item: DocItem;
   voci: DocItem[];
+  catalog: CatalogEntry[];
   onUpdate: (id: string, patch: ItemUpdate, touched?: boolean) => Promise<void>;
   onMove: (direction: "up" | "down") => void;
+  onLinkCatalog: (entryId: string) => Promise<void>;
+  onSaveToCatalog: () => Promise<void>;
 };
 
-function parseQuantity(text: string): number | null | undefined {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
+function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -153,8 +234,13 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
     const f = new FormData(e.currentTarget);
     const title = String(f.get("title") ?? "").trim();
     if (!title) return setError("Il titolo non può essere vuoto.");
-    const quantity = parseQuantity(String(f.get("quantity") ?? ""));
-    if (quantity === undefined) return setError("La quantità deve essere un numero.");
+    const quantity = parseDecimal(String(f.get("quantity") ?? ""));
+    const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
+    const materialCost = parseDecimal(String(f.get("material_cost") ?? ""));
+    const laborHours = parseDecimal(String(f.get("labor_hours") ?? ""));
+    if ([quantity, unitPrice, materialCost, laborHours].includes(undefined)) {
+      return setError("Quantità, prezzo, costo e ore devono essere numeri (es. 12,50).");
+    }
     const linked = String(f.get("linked") ?? "") || null;
     const blocks = f.get("blocks") === "on";
     if (blocks && !linked) return setError("Per bloccare il prezzo scegli a quale voce collegare l'attività.");
@@ -162,10 +248,17 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
     await onUpdate(item.id, {
       title,
       detail: String(f.get("detail") ?? "").trim() || null,
-      room: String(f.get("room") ?? "").trim() || null,
-      quantity,
-      unit: String(f.get("unit") ?? "").trim() || null,
       visibility: f.get("visibility") === "internal" ? "internal" : "pdf",
+      ...(item.zone === "items"
+        ? {
+            room: String(f.get("room") ?? "").trim() || null,
+            quantity: quantity ?? null,
+            unit: String(f.get("unit") ?? "").trim() || null,
+            unit_price: unitPrice ?? null,
+            material_cost: materialCost ?? null,
+            labor_hours: laborHours ?? null,
+          }
+        : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
     });
     setEditing(false);
@@ -197,6 +290,20 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
                 <label>
                   Unità
                   <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
+                </label>
+              </div>
+              <label>
+                Prezzo per unità (€)
+                <input name="unit_price" inputMode="decimal" defaultValue={item.unitPrice ?? ""} placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : ""} />
+              </label>
+              <div className="row">
+                <label>
+                  Costo materiale per unità (€)
+                  <input name="material_cost" inputMode="decimal" defaultValue={item.materialCost ?? ""} />
+                </label>
+                <label>
+                  Ore per unità
+                  <input name="labor_hours" inputMode="decimal" defaultValue={item.laborHours ?? ""} />
                 </label>
               </div>
             </>
@@ -242,6 +349,7 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
   }
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
+  const figures = rowFigures(item, null);
 
   return (
     <li className={item.excluded ? "card excluded" : "card"}>
@@ -256,6 +364,7 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
           />
         )}
         <strong className={item.done ? "done" : undefined}>{item.title}</strong>
+        {item.zone === "items" && figures.revenue !== null && <strong className="push">{formatEuro(figures.revenue)}</strong>}
       </div>
       <div className="chips">
         {item.room && <span className="chip">{item.room}</span>}
@@ -264,6 +373,11 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
             {item.quantity} {item.unit ?? ""}
           </span>
         )}
+        {item.zone === "items" && item.unitPrice !== null && item.quantity !== null && (
+          <span className="chip">{formatEuro(item.unitPrice)} cad.</span>
+        )}
+        {item.spokenPrice !== null && <span className="chip warn">detto: {formatEuro(item.spokenPrice)}</span>}
+        {item.catalogItemId && <span className="chip">listino</span>}
         {item.visibility === "internal" && <span className="chip">interna</span>}
         {item.excluded && <span className="chip">esclusa</span>}
         {item.blocksPrice && <span className="chip warn">blocca il prezzo{linkedTitle ? `: ${linkedTitle}` : ""}</span>}
@@ -293,9 +407,27 @@ function ItemRow({ item, voci, onUpdate, onMove }: RowProps) {
           ))}
         </select>
         {item.zone === "items" && (
-          <button type="button" className="secondary" onClick={() => void onUpdate(item.id, { excluded: !item.excluded })}>
-            {item.excluded ? "Includi" : "Escludi"}
-          </button>
+          <>
+            <button type="button" className="secondary" onClick={() => void onUpdate(item.id, { excluded: !item.excluded })}>
+              {item.excluded ? "Includi" : "Escludi"}
+            </button>
+            {catalog.length > 0 && (
+              <select aria-label="Abbina a una voce del listino" value="" onChange={(e) => e.target.value && void onLinkCatalog(e.target.value)}>
+                <option value="">Dal listino…</option>
+                {catalog.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {formatEuro(c.price)}
+                    {c.unit ? `/${c.unit}` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+            {!item.catalogItemId && item.unitPrice !== null && (
+              <button type="button" className="secondary" onClick={() => void onSaveToCatalog()}>
+                Salva nel listino
+              </button>
+            )}
+          </>
         )}
       </div>
     </li>

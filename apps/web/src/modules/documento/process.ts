@@ -1,4 +1,5 @@
 import { parseAiOutput, planMerge, type MergePlan } from "./merge";
+import type { CatalogEntry } from "@/modules/listino/types";
 import type { DocItem } from "./types";
 
 export type ClaimedNote = {
@@ -20,7 +21,8 @@ export type ProcessDeps = {
   signedUrl(storagePath: string): Promise<string>;
   transcribe(audioUrl: string): Promise<string>;
   loadItems(inspectionId: string): Promise<DocItem[]>;
-  extract(transcript: string, items: DocItem[]): Promise<unknown>;
+  loadCatalog(): Promise<CatalogEntry[]>;
+  extract(transcript: string, items: DocItem[], catalog: CatalogEntry[]): Promise<unknown>;
   apply(note: ClaimedNote, plan: MergePlan): Promise<void>;
 };
 
@@ -53,12 +55,13 @@ export async function processVoiceNote(noteId: string, deps: ProcessDeps): Promi
 
     await deps.setStatus(note.id, "extracting");
     const before = await deps.loadItems(note.inspectionId);
-    const raw = await deps.extract(transcript, before);
+    const catalog = await deps.loadCatalog();
+    const raw = await deps.extract(transcript, before, catalog);
     const ai = parseAiOutput(raw);
 
     // L'AI ci mette secondi: nel frattempo l'utente puo' aver toccato delle righe.
     const fresh = await deps.loadItems(note.inspectionId);
-    const plan = planMerge(fresh, ai, note.id);
+    const plan = planMerge(fresh, ai, note.id, catalog);
     await deps.apply(note, plan);
 
     await deps.setStatus(note.id, "done");

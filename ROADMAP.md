@@ -26,48 +26,29 @@
 - Job asincroni: Deepgram trascrive, OpenAI popola le tre zone (Contesto, Voci con ambiente/quantità/unità/note, Attività collegabili alle voci). Merge non distruttivo: le righe toccate a mano non si sovrascrivono. Voci escluse, misure sull'ambiente, nota "PDF / interna", spostamento tra zone, campi del Contesto compilabili con un tap.
 - **Finito quando**: parlo un vocale e dopo poco vedo il documento aggiornato, correggo e riordino righe, parlo un secondo vocale e le mie modifiche restano (aha moment)
 
-## Tappa 5 — Attributi delle righe e viste
+## Tappa 5 — Listino semplice e prezzi sulle righe
 
-- Ambienti del sopralluogo come elenco (con misure facoltative: lunghezza, larghezza, altezza, calcolo dei mq fatto dal codice), categoria/lavorazione e tipo (manodopera, materiale, a corpo) come attributi facoltativi delle righe. Il raggruppamento è una vista scelta dall'utente (nessuno, ambiente, categoria; predefinito nessuno); spostamento di più righe insieme; gruppo corrente facoltativo sul registratore. L'AI compila gli attributi solo se detti, non raggruppa mai.
-- **Finito quando**: la stessa lista di righe si vede piatta, per ambiente o per categoria, e le misure di un ambiente danno i mq di pareti e soffitto
+- Voce di listino: nome, unità, prezzo di vendita; facoltativi costo materiale e ore per unità. Un solo costo orario (nel profilo). Sulle righe: prezzo unitario, costo materiale, ore, copiati dal listino quando si abbina (non cambiano se poi cambia il listino). "Salva nel listino" da una riga; l'AI abbina le voci al listino quando le riconosce. Il prezzo detto a voce si salva come suggerimento, mai applicato da solo. Totale, costi e margine visibili solo all'utente.
+- **Finito quando**: dopo un vocale le voci note compaiono già con il prezzo del listino, e vedo totale e margine del sopralluogo
 
-## Tappa 6 — Prezzi detti e date
+## Tappa 6 — Preventivo
 
-- I prezzi detti a voce si salvano come "prezzo suggerito" sulla riga (mai applicati da soli). Le date delle attività ("venerdì") diventano date vere calcolate dal codice rispetto al sopralluogo, con promemoria nell'app.
-- **Finito quando**: "chiedere il colore venerdì" compare con la data giusta tra le cose da fare
+- Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
+- **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
-## Tappa 7 — Foto
+## Tappa 7 — PDF e condivisione
 
-- Foto del sopralluogo con ambiente facoltativo, stesso schema dei vocali (bucket privato, coda offline, RLS).
-- **Finito quando**: in modo aereo scatto foto e vocali, e al ritorno della rete li ritrovo nel sopralluogo
+- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail).
+- **Finito quando**: il cliente di prova riceve il PDF su WhatsApp e per mail
 
-## Tappa 8 — Qualità dell'estrazione
-
-- Insieme di prova con 10-15 trascrizioni vere, ognuna con le righe attese, e un comando che misura righe giuste, quantità, attributi, nessun prezzo inventato. Glossario di mestiere e parole chiave per Deepgram.
-- **Finito quando**: ogni modifica al prompt o al modello si giudica con un numero
-
-## Tappa 9 — Listino, costi e "Come lavoro"
-
-- Materiali propri (costo, unità, fornitore), voci di listino (descrizione per il cliente, unità, categoria, tempo, materiali usati, prezzo fisso o ricarico) con tre livelli di dettaglio a scelta, costo orario e tariffa oraria, ricarico e IVA predefiniti, testi standard. Il listino cresce da solo ("salva nel listino") e si importa da CSV. Preset per mestiere e "ricorda la mia scelta". Dettagli da confermare nel design della tappa.
-- **Finito quando**: una voce del listino calcola da sola costo, prezzo e margine, e dopo un vocale le voci riconosciute compaiono già abbinate
-
-## Tappa 10 — Chiusura: prezzi e preventivo
-
-- Prezzi per riga (dal listino, dal suggerito o a mano) copiati nel preventivo (non cambiano se poi cambia il listino); per ogni gruppo della vista scelta: solo totale con sottovoci senza prezzo, oppure prezzi delle righe; arrotondamento del totale del gruppo; vista Conti (costi, margine, lista materiali da comprare); IVA per tipo di voce; compreso/escluso/imprevisti; versioni del preventivo.
-- **Finito quando**: chiudo il sopralluogo e arrivo a un preventivo completo con totali corretti e vedo il mio margine
-
-## Tappa 11 — PDF e condivisione
-
-- PDF secondo la vista scelta, condiviso dal menu "Condividi" del telefono (WhatsApp, mail); invio mail con tracciamento apertura facoltativo; promemoria delle attività.
-- **Finito quando**: il cliente di prova riceve il preventivo su WhatsApp e per mail
-
-## Tappa 12 — Billing
+## Tappa 8 — Billing
 
 - Stripe Checkout flat + webhook.
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
 ## Esplicitamente rimandato
 
+- Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): foto del sopralluogo, misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario, insieme di prova per l'estrazione
 - App nativa (Capacitor): solo se la PWA mostra limiti (es. sincronizzazione offline in background su iOS)
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics

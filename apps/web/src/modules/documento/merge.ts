@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CatalogEntry } from "@/modules/listino/types";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -15,6 +16,8 @@ const addSchema = z.object({
   visibility: z.enum(["pdf", "internal"]),
   blocks_price: z.boolean(),
   linked_to: nullableText,
+  catalog_item_id: nullableText,
+  spoken_price: z.number().nonnegative().nullable(),
 });
 
 const updateSchema = z.object({
@@ -24,6 +27,7 @@ const updateSchema = z.object({
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
+  spoken_price: z.number().nonnegative().nullable(),
 });
 
 /** Output atteso dall'AI. I campi non previsti (es. prezzi) vengono scartati. */
@@ -53,11 +57,16 @@ export type PlannedInsert = {
   linkedTo: LinkTarget | null;
   sourceNoteId: string;
   sortOrder: number;
+  catalogItemId: string | null;
+  unitPrice: number | null;
+  materialCost: number | null;
+  laborHours: number | null;
+  spokenPrice: number | null;
 };
 
 export type PlannedUpdate = {
   id: string;
-  patch: { title?: string; detail?: string; room?: string; quantity?: number; unit?: string };
+  patch: { title?: string; detail?: string; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
 };
 
 export type MergePlan = {
@@ -83,8 +92,9 @@ function rowKey(zone: string, title: string, room: string | null): string {
  * il lavoro dell'utente: le righe toccate a mano non si aggiornano, i duplicati non si
  * aggiungono, i collegamenti sconosciuti si scartano. Non esistono cancellazioni.
  */
-export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): MergePlan {
+export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, catalog: CatalogEntry[] = []): MergePlan {
   const byId = new Map(existing.map((i) => [i.id, i]));
+  const catalogById = new Map(catalog.map((c) => [c.id, c]));
   const rooms = knownRooms(existing);
   const seen = new Set(existing.map((i) => rowKey(i.zone, i.title, i.room)));
   const nextSort = new Map<Zone, number>();
@@ -117,6 +127,8 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): Me
     }
     const sortOrder = (nextSort.get(a.zone) ?? 0) + SORT_STEP;
     nextSort.set(a.zone, sortOrder);
+    // Abbinata al listino: i valori si COPIANO (se il listino cambia, il documento no).
+    const entry = a.zone === "items" && a.catalog_item_id ? catalogById.get(a.catalog_item_id) : undefined;
     return {
       ref: a.ref,
       zone: a.zone,
@@ -124,12 +136,17 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): Me
       detail: a.detail?.trim() || null,
       room: a.room?.trim() || null,
       quantity: a.quantity,
-      unit: a.unit?.trim() || null,
+      unit: a.unit?.trim() || entry?.unit || null,
       visibility: a.visibility,
       blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,
       linkedTo,
       sourceNoteId: noteId,
       sortOrder,
+      catalogItemId: entry?.id ?? null,
+      unitPrice: entry?.price ?? null,
+      materialCost: entry?.materialCost ?? null,
+      laborHours: entry?.laborHours ?? null,
+      spokenPrice: a.spoken_price,
     };
   });
 
@@ -149,6 +166,7 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string): Me
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
     if (u.quantity !== null) patch.quantity = u.quantity;
     if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
+    if (u.spoken_price !== null) patch.spokenPrice = u.spoken_price;
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
   }
 
