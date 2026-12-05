@@ -37,6 +37,10 @@ describe("buildMessages", () => {
     expect(user).toContain("Imbiancatura pareti");
     expect(user).toMatch(/toccata a mano/i);
   });
+  it("chiede di conservare le specifiche nel campo detail", () => {
+    expect(system).toMatch(/detail/);
+    expect(system).toMatch(/specifiche|varianti/i);
+  });
   it("senza righe esistenti lo dice", () => {
     const empty = buildMessages("Ciao", []).find((m) => m.role === "user")?.content ?? "";
     expect(empty).toMatch(/vuoto|nessuna/i);

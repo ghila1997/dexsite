@@ -14,6 +14,7 @@ Estrai TUTTO ciò che viene detto, senza tralasciare nulla: ogni lavoro da fare 
 Regole:
 - Non inventare mai prezzi, costi o importi: non esistono campi per i prezzi. Se l'artigiano dice un prezzo, non riportarlo.
 - Non inventare nulla che non sia stato detto. Se un'informazione manca, lascia il campo a null.
+- Conserva nel campo detail le specifiche e le varianti che non stanno nel titolo (tipo, modello, materiale, colore, marca): per esempio "3 prese, di cui 1 per asciugacapelli e 2 bipasso" diventa titolo "Prese elettriche", quantità 3, detail "1 per asciugacapelli e 2 bipasso". Non perdere mai un dettaglio detto dall'artigiano.
 - Le quantità sono numeri (es. 30, non "trenta"); l'unità va nel campo unit.
 - Per modificare una riga esistente usa update con il suo id e compila solo i campi cambiati (gli altri null). Le righe segnate come "toccata a mano" sono dell'utente: non modificarle. Se serve un'informazione nuova che le riguarda, aggiungi una riga nuova.
 - Non aggiungere righe già presenti nel documento.
