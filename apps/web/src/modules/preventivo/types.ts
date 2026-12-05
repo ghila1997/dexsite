@@ -1,0 +1,75 @@
+export const VAT_RATES = [22, 10, 4, 0] as const;
+export type VatRate = (typeof VAT_RATES)[number];
+
+export type GroupMode = "none" | "room";
+
+/** Impostazioni di un gruppo della vista scelta. Chiave: nome dell'ambiente normalizzato (o ALL_KEY). */
+export type GroupSettings = Record<string, { totalOnly: boolean }>;
+
+/** Impostazioni del preventivo di un sopralluogo (tabella `quotes`). */
+export type QuoteSettings = {
+  groupMode: GroupMode;
+  vatRate: VatRate;
+  /** Sconto in euro, prima dell'IVA. */
+  discount: number | null;
+  includedNotes: string | null;
+  excludedNotes: string | null;
+  conditions: string | null;
+  groupSettings: GroupSettings;
+};
+
+export const DEFAULT_SETTINGS: QuoteSettings = {
+  groupMode: "none",
+  vatRate: 22,
+  discount: null,
+  includedNotes: null,
+  excludedNotes: null,
+  conditions: null,
+  groupSettings: {},
+};
+
+/** Una riga come la vede il cliente. */
+export type ClientLine = {
+  id: string;
+  title: string;
+  detail: string | null;
+  quantity: number | null;
+  unit: string | null;
+  unitPrice: number | null;
+  /** Importo della riga (quantita' x prezzo); null se manca il prezzo. */
+  amount: number | null;
+  /** false nei gruppi "solo totale": la riga si elenca senza prezzo. */
+  showPrice: boolean;
+};
+
+export type ClientGroup = {
+  key: string;
+  /** null senza raggruppamento. */
+  label: string | null;
+  totalOnly: boolean;
+  lines: ClientLine[];
+  total: number;
+};
+
+export type QuoteWarnings = {
+  empty: boolean;
+  unpriced: { id: string; title: string }[];
+  blockingTasks: { id: string; title: string; itemTitle: string }[];
+  /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
+  internalPriced: { id: string; title: string }[];
+  discountTooHigh: boolean;
+};
+
+/** Il preventivo come lo vedra' il cliente (usato anche dal PDF). */
+export type ClientQuote = {
+  groups: ClientGroup[];
+  /** Titoli delle voci escluse, da mostrare in "Non compreso". */
+  notIncluded: string[];
+  subtotal: number;
+  discount: number;
+  taxable: number;
+  vatRate: VatRate;
+  vat: number;
+  total: number;
+  warnings: QuoteWarnings;
+};

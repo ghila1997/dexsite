@@ -339,3 +339,85 @@ details summary {
 .guess button {
   padding: 0.3rem 0.8rem;
 }
+
+/* ===== Preventivo ===== */
+textarea {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #9ca3af;
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  width: 100%;
+  resize: vertical;
+}
+
+.form.quote-form {
+  max-width: none;
+}
+
+.warnings {
+  border-color: #dc2626;
+}
+
+.warn-list,
+.plain-list {
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.warn-list a {
+  color: var(--accent);
+}
+
+.quote-preview {
+  gap: 1.1rem;
+}
+
+.quote-lines {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.quote-line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quote-subtotal {
+  border-top: 1px dashed #9ca3af;
+  padding-top: 0.35rem;
+}
+
+.quote-totals {
+  gap: 0.3rem;
+  border-top: 1px solid var(--foreground);
+  padding-top: 0.6rem;
+}
+
+.quote-grand {
+  font-size: 1.15rem;
+}
+
+.quote-notes {
+  gap: 0.3rem;
+}
+
+.quote-notes h3 {
+  font-size: 0.95rem;
+}
+
+.pre {
+  white-space: pre-wrap;
+}

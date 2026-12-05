@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import type { DocItem } from "@/modules/documento/types";
+import { buildClientQuote, parseGroupSettings, ALL_KEY } from "./build";
+import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
+
+let seq = 0;
+function item(p: Partial<DocItem>): DocItem {
+  seq++;
+  return {
+    id: `id-${seq}`,
+    zone: "items",
+    title: `Voce ${seq}`,
+    detail: null,
+    room: null,
+    quantity: null,
+    unit: null,
+    visibility: "pdf",
+    excluded: false,
+    touched: false,
+    done: false,
+    blocksPrice: false,
+    linkedItemId: null,
+    sortOrder: seq,
+    catalogItemId: null,
+    catalogGuessId: null,
+    unitPrice: null,
+    materialCost: null,
+    laborHours: null,
+    spokenPrice: null,
+    ...p,
+  };
+}
+
+const settings = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, ...p });
+
+describe("buildClientQuote: cosa vede il cliente", () => {
+  it("solo le Voci: Contesto e Attivita' restano fuori", () => {
+    const q = buildClientQuote(
+      [item({ zone: "context", title: "Cliente vuole finire per Natale" }), item({ zone: "tasks", title: "Richiamare" }), item({ title: "Presa", unitPrice: 50 })],
+      settings(),
+    );
+    const titles = q.groups.flatMap((g) => g.lines.map((l) => l.title));
+    expect(titles).toEqual(["Presa"]);
+  });
+
+  it("una riga interna non compare mai, neanche tra i non compresi, e non entra nel totale", () => {
+    const q = buildClientQuote(
+      [
+        item({ title: "Presa", unitPrice: 50 }),
+        item({ title: "Ricarico segreto", unitPrice: 100, visibility: "internal" }),
+        item({ title: "Nota interna esclusa", visibility: "internal", excluded: true }),
+      ],
+      settings(),
+    );
+    const json = JSON.stringify(q.groups) + JSON.stringify(q.notIncluded);
+    expect(json).not.toContain("Ricarico segreto");
+    expect(json).not.toContain("Nota interna esclusa");
+    expect(q.subtotal).toBe(50);
+    expect(q.warnings.internalPriced.map((w) => w.title)).toEqual(["Ricarico segreto"]);
+  });
+
+  it("voci escluse: fuori dal totale e nella sezione Non compreso", () => {
+    const q = buildClientQuote([item({ title: "Presa", unitPrice: 50 }), item({ title: "Tinteggiatura", unitPrice: 300, excluded: true })], settings());
+    expect(q.subtotal).toBe(50);
+    expect(q.notIncluded).toEqual(["Tinteggiatura"]);
+    expect(q.groups.flatMap((g) => g.lines).map((l) => l.title)).toEqual(["Presa"]);
+  });
+
+  it("senza quantita' vale 1; senza prezzo resta fuori dal totale ma e' segnalata", () => {
+    const q = buildClientQuote(
+      [item({ title: "A corpo", unitPrice: 200 }), item({ title: "Prese", quantity: 3, unitPrice: 50 }), item({ id: "np", title: "Da prezzare" })],
+      settings(),
+    );
+    expect(q.subtotal).toBe(350);
+    expect(q.warnings.unpriced).toEqual([{ id: "np", title: "Da prezzare" }]);
+    const np = q.groups[0].lines.find((l) => l.title === "Da prezzare");
+    expect(np?.amount).toBeNull();
+  });
+
+  it("l'ordine delle righe segue sort_order", () => {
+    const q = buildClientQuote([item({ title: "B", sortOrder: 20 }), item({ title: "A", sortOrder: 10 })], settings());
+    expect(q.groups[0].lines.map((l) => l.title)).toEqual(["A", "B"]);
+  });
+});
+
+describe("conti: sconto e IVA", () => {
+  it("IVA calcolata una volta sul totale, non riga per riga", () => {
+    const rows = [1, 2, 3].map(() => item({ unitPrice: 33.33 }));
+    const q = buildClientQuote(rows, settings({ vatRate: 10 }));
+    expect(q.subtotal).toBe(99.99);
+    expect(q.taxable).toBe(99.99);
+    expect(q.vat).toBe(10); // 9,999 -> 10,00
+    expect(q.total).toBe(109.99);
+  });
+
+  it("lo sconto si toglie prima dell'IVA", () => {
+    const q = buildClientQuote([item({ unitPrice: 1000 })], settings({ vatRate: 22, discount: 50 }));
+    expect(q.discount).toBe(50);
+    expect(q.taxable).toBe(950);
+    expect(q.vat).toBe(209);
+    expect(q.total).toBe(1159);
+  });
+
+  it("sconto piu' grande dell'imponibile: limitato e segnalato", () => {
+    const q = buildClientQuote([item({ unitPrice: 100 })], settings({ discount: 150 }));
+    expect(q.discount).toBe(100);
+    expect(q.taxable).toBe(0);
+    expect(q.total).toBe(0);
+    expect(q.warnings.discountTooHigh).toBe(true);
+  });
+
+  it("IVA 0", () => {
+    const q = buildClientQuote([item({ unitPrice: 100 })], settings({ vatRate: 0 }));
+    expect(q.vat).toBe(0);
+    expect(q.total).toBe(100);
+  });
+});
+
+describe("gruppi", () => {
+  it("senza raggruppamento: un solo gruppo senza titolo", () => {
+    const q = buildClientQuote([item({ room: "Cucina", unitPrice: 10 }), item({ room: "Bagno", unitPrice: 20 })], settings());
+    expect(q.groups).toHaveLength(1);
+    expect(q.groups[0].label).toBeNull();
+    expect(q.groups[0].key).toBe(ALL_KEY);
+    expect(q.groups[0].total).toBe(30);
+  });
+
+  it("per ambiente: 'Cucina' e ' cucina ' sono lo stesso gruppo; Generale in fondo", () => {
+    const q = buildClientQuote(
+      [item({ room: null, unitPrice: 5 }), item({ room: "Cucina", unitPrice: 10 }), item({ room: " cucina ", unitPrice: 20 }), item({ room: "Bagno", unitPrice: 7 })],
+      settings({ groupMode: "room" }),
+    );
+    expect(q.groups.map((g) => g.label)).toEqual(["Cucina", "Bagno", "Generale"]);
+    expect(q.groups[0].total).toBe(30);
+    expect(q.groups[0].key).toBe("cucina");
+  });
+
+  it("solo totale: le righe non mostrano il prezzo, il gruppo si'", () => {
+    const q = buildClientQuote(
+      [item({ room: "Cucina", quantity: 3, unitPrice: 10 }), item({ room: "Bagno", unitPrice: 7 })],
+      settings({ groupMode: "room", groupSettings: { cucina: { totalOnly: true } } }),
+    );
+    const cucina = q.groups.find((g) => g.key === "cucina")!;
+    expect(cucina.totalOnly).toBe(true);
+    expect(cucina.lines[0].showPrice).toBe(false);
+    expect(cucina.lines[0].quantity).toBe(3);
+    expect(cucina.total).toBe(30);
+    expect(q.groups.find((g) => g.key === "bagno")!.lines[0].showPrice).toBe(true);
+  });
+
+  it("solo totale anche senza raggruppamento (preventivo a corpo)", () => {
+    const q = buildClientQuote([item({ unitPrice: 10 })], settings({ groupSettings: { [ALL_KEY]: { totalOnly: true } } }));
+    expect(q.groups[0].lines[0].showPrice).toBe(false);
+  });
+
+  it("un gruppo con sole voci escluse non compare", () => {
+    const q = buildClientQuote([item({ room: "Cucina", unitPrice: 10 }), item({ room: "Bagno", excluded: true })], settings({ groupMode: "room" }));
+    expect(q.groups.map((g) => g.label)).toEqual(["Cucina"]);
+  });
+});
+
+describe("avvisi", () => {
+  it("preventivo vuoto", () => {
+    expect(buildClientQuote([], settings()).warnings.empty).toBe(true);
+    expect(buildClientQuote([item({ excluded: true })], settings()).warnings.empty).toBe(true);
+  });
+
+  it("attivita' che bloccano il prezzo ancora da fare", () => {
+    const voce = item({ id: "v1", title: "Pittura soggiorno", unitPrice: 300 });
+    const q = buildClientQuote(
+      [
+        voce,
+        item({ zone: "tasks", title: "Conferma colore", blocksPrice: true, linkedItemId: "v1" }),
+        item({ zone: "tasks", title: "Fatta", blocksPrice: true, linkedItemId: "v1", done: true }),
+      ],
+      settings(),
+    );
+    expect(q.warnings.blockingTasks).toEqual([{ id: expect.any(String), title: "Conferma colore", itemTitle: "Pittura soggiorno" }]);
+  });
+});
+
+describe("parseGroupSettings", () => {
+  it("valore non valido -> nessuna impostazione, senza errori", () => {
+    expect(parseGroupSettings(null)).toEqual({});
+    expect(parseGroupSettings("x")).toEqual({});
+    expect(parseGroupSettings([1, 2])).toEqual({});
+  });
+  it("tiene le voci valide e scarta le altre", () => {
+    expect(parseGroupSettings({ cucina: { totalOnly: true }, bagno: { totalOnly: "si" }, x: 3 })).toEqual({ cucina: { totalOnly: true } });
+  });
+});

@@ -86,6 +86,10 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
       <InspectionControls ownerId={user.id} inspectionId={inspection.id} status={inspection.status as "open" | "closed"} />
 
+      <Link href={`/app/sopralluoghi/${inspection.id}/preventivo`} className="button">
+        Preventivo →
+      </Link>
+
       <AutoRefresh active={processing} />
       <DocumentView inspectionId={inspection.id} items={items} catalog={catalog} hourlyCost={profile?.hourly_cost ?? null} />
 

@@ -241,6 +241,8 @@ export type Database = {
         Row: {
           business_name: string | null;
           created_at: string;
+          default_conditions: string | null;
+          default_vat_rate: number;
           hourly_cost: number | null;
           owner_id: string;
         };
@@ -248,16 +250,74 @@ export type Database = {
         Insert: {
           business_name?: string | null;
           created_at?: string;
+          default_conditions?: string | null;
+          default_vat_rate?: number;
           hourly_cost?: number | null;
           owner_id?: string;
         };
         Update: {
           business_name?: string | null;
           created_at?: string;
+          default_conditions?: string | null;
+          default_vat_rate?: number;
           hourly_cost?: number | null;
           owner_id?: string;
         };
         Relationships: [];
+      };
+      quotes: {
+        Row: {
+          conditions: string | null;
+          created_at: string;
+          discount: number | null;
+          excluded_notes: string | null;
+          group_mode: string;
+          group_settings: NonNullable<Json>;
+          id: string;
+          included_notes: string | null;
+          inspection_id: string;
+          owner_id: string;
+          updated_at: string;
+          vat_rate: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          conditions?: string | null;
+          created_at?: string;
+          discount?: number | null;
+          excluded_notes?: string | null;
+          group_mode?: string;
+          group_settings?: NonNullable<Json>;
+          id?: string;
+          included_notes?: string | null;
+          inspection_id: string;
+          owner_id?: string;
+          updated_at?: string;
+          vat_rate?: number;
+        };
+        Update: {
+          conditions?: string | null;
+          created_at?: string;
+          discount?: number | null;
+          excluded_notes?: string | null;
+          group_mode?: string;
+          group_settings?: NonNullable<Json>;
+          id?: string;
+          included_notes?: string | null;
+          inspection_id?: string;
+          owner_id?: string;
+          updated_at?: string;
+          vat_rate?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "quotes_inspection_id_owner_id_fkey";
+            columns: ["inspection_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "inspections";
+            referencedColumns: ["id", "owner_id"];
+          },
+        ];
       };
       sites: {
         Row: {

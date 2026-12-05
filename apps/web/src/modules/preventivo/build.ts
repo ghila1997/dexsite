@@ -1,0 +1,96 @@
+import { z } from "zod";
+import { groupByRoom } from "@/modules/documento/group";
+import type { DocItem } from "@/modules/documento/types";
+import { rowFigures } from "@/modules/prezzi/calc";
+import type { ClientGroup, ClientLine, ClientQuote, GroupSettings, QuoteSettings } from "./types";
+
+/** Chiave del gruppo unico quando non si raggruppa. */
+export const ALL_KEY = "*";
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+const groupSettingSchema = z.object({ totalOnly: z.boolean() });
+
+/** Legge `quotes.group_settings` senza mai fallire: le voci non valide si scartano. */
+export function parseGroupSettings(raw: unknown): GroupSettings {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: GroupSettings = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const parsed = groupSettingSchema.safeParse(value);
+    if (parsed.success) out[key] = { totalOnly: parsed.data.totalOnly };
+  }
+  return out;
+}
+
+function toLine(row: DocItem, showPrice: boolean): ClientLine {
+  return {
+    id: row.id,
+    title: row.title,
+    detail: row.detail,
+    quantity: row.quantity,
+    unit: row.unit,
+    unitPrice: row.unitPrice,
+    amount: rowFigures(row, null).revenue,
+    showPrice,
+  };
+}
+
+/**
+ * Il preventivo come lo vedra' il cliente, calcolato dalle righe del documento.
+ * Entrano solo le Voci non interne; le escluse vanno in "Non compreso". Prezzi IVA esclusa:
+ * imponibile = somma delle righe prezzate - sconto; IVA arrotondata una sola volta sul totale.
+ */
+export function buildClientQuote(items: DocItem[], settings: QuoteSettings): ClientQuote {
+  const sorted = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+  const voci = sorted.filter((i) => i.zone === "items");
+  const visible = voci.filter((i) => i.visibility === "pdf");
+  const included = visible.filter((i) => !i.excluded);
+
+  const rawGroups =
+    settings.groupMode === "room"
+      ? groupByRoom(included).map((g) => ({ key: g.key, label: g.label as string | null, rows: g.items }))
+      : included.length > 0
+        ? [{ key: ALL_KEY, label: null, rows: included }]
+        : [];
+
+  const groups: ClientGroup[] = rawGroups.map((g) => {
+    const totalOnly = settings.groupSettings[g.key]?.totalOnly ?? false;
+    const lines = g.rows.map((r) => toLine(r, !totalOnly));
+    const total = round2(lines.reduce((s, l) => s + (l.amount ?? 0), 0));
+    return { key: g.key, label: g.label, totalOnly, lines, total };
+  });
+
+  const subtotal = round2(groups.reduce((s, g) => s + g.total, 0));
+  const wanted = settings.discount ?? 0;
+  const discount = round2(Math.min(wanted, subtotal));
+  const taxable = round2(subtotal - discount);
+  const vat = round2((taxable * settings.vatRate) / 100);
+  const total = round2(taxable + vat);
+
+  const titleById = new Map(voci.map((v) => [v.id, v.title]));
+  const blockingTasks = sorted
+    .filter((t) => t.zone === "tasks" && t.blocksPrice && !t.done && t.linkedItemId && titleById.has(t.linkedItemId))
+    .map((t) => ({ id: t.id, title: t.title, itemTitle: titleById.get(t.linkedItemId!)! }));
+
+  return {
+    groups,
+    notIncluded: visible.filter((i) => i.excluded).map((i) => i.title),
+    subtotal,
+    discount,
+    taxable,
+    vatRate: settings.vatRate,
+    vat,
+    total,
+    warnings: {
+      empty: included.length === 0,
+      unpriced: included.filter((i) => i.unitPrice === null).map((i) => ({ id: i.id, title: i.title })),
+      blockingTasks,
+      internalPriced: voci
+        .filter((i) => i.visibility === "internal" && !i.excluded && i.unitPrice !== null)
+        .map((i) => ({ id: i.id, title: i.title })),
+      discountTooHigh: wanted > subtotal,
+    },
+  };
+}

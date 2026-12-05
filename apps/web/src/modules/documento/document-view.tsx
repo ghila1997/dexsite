@@ -362,7 +362,7 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
 
   return (
-    <li className={item.excluded ? "card excluded" : "card"}>
+    <li id={`item-${item.id}`} className={item.excluded ? "card excluded" : "card"}>
       <div className="row">
         {item.zone === "tasks" && (
           <input
