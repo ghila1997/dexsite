@@ -223,3 +223,30 @@ describe("planMerge: abbinamento esatto e suggerimenti", () => {
     expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-1", catalogGuessId: null });
   });
 });
+
+describe("planMerge: il tempo va solo sulla Manodopera", () => {
+  const labor = item({ id: "lab", title: "Manodopera", unit: "giornate" });
+  const ai = (addUnit: string) =>
+    parseAiOutput({
+      add: [{ ...emptyAdd, title: "Sistemazione macchia soffitto", quantity: 4, unit: addUnit }],
+      update: [{ id: "lab", title: null, detail: null, room: null, quantity: 4, unit: "ore", spoken_price: null }],
+    });
+
+  it("se l'AI aggiorna la Manodopera, la nuova voce non porta le stesse ore (niente doppio conteggio)", () => {
+    const plan = planMerge([labor], ai("ore"), "n");
+    expect(plan.updates).toEqual([{ id: "lab", patch: { quantity: 4, unit: "ore" } }]);
+    expect(plan.inserts[0]).toMatchObject({ title: "Sistemazione macchia soffitto", quantity: null, unit: null });
+  });
+  it("vale anche per le giornate", () => {
+    const plan = planMerge([labor], ai("giorni"), "n");
+    expect(plan.inserts[0]).toMatchObject({ quantity: null, unit: null });
+  });
+  it("le voci con altre unita' restano intatte", () => {
+    const plan = planMerge([labor], ai("mq"), "n");
+    expect(plan.inserts[0]).toMatchObject({ quantity: 4, unit: "mq" });
+  });
+  it("senza aggiornamento della Manodopera, una voce a ore resta com'e'", () => {
+    const plan = planMerge([labor], parseAiOutput({ add: [{ ...emptyAdd, quantity: 4, unit: "ore" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ quantity: 4, unit: "ore" });
+  });
+});

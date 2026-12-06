@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
+import { laborKind, laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -178,6 +179,21 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
     if (u.spoken_price !== null) patch.spokenPrice = u.spoken_price;
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
+  }
+
+  // 3) il tempo del lavoro va solo sulla Manodopera: se in questo vocale l'AI ha scritto ore o giornate su una
+  //    riga di manodopera esistente, le voci nuove non le ripetono (altrimenti il tempo si paga due volte).
+  const laborUpdated = updates.some((u) => {
+    const row = byId.get(u.id);
+    return row?.zone === "items" && (laborKind(row) !== null || laborUnitOf(u.patch.unit) !== null) && u.patch.quantity !== undefined;
+  });
+  if (laborUpdated) {
+    for (const ins of inserts) {
+      if (ins.zone === "items" && ins.materialCost === null && laborUnitOf(ins.unit)) {
+        ins.quantity = null;
+        ins.unit = null;
+      }
+    }
   }
 
   return { inserts, updates, skippedTouched };
