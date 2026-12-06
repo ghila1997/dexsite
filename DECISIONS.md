@@ -426,3 +426,7 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 - Il cerchio con le iniziali in Home porta a "Tu": La tua impresa (dati e logo), Prezzi (tariffe spostate dal Listino, più IVA e condizioni predefinite), Aspetto, Esci. Le statistiche restano in Home, col riquadro del mese sempre visibile anche vuoto.
 - Dati dell'impresa e logo nel profilo, perché servono all'intestazione del PDF (tappa 7). Logo in un bucket privato con policy per cartella del proprietario.
 - "Aiuto e feedback" non c'è: manca un contatto vero da mostrare.
+
+## 2026-12-07 — In Home l'ingranaggio, non le iniziali
+
+Sostituisce il punto "cerchio con le iniziali" di "Pagina Tu al posto delle Impostazioni": su richiesta dell'utente in alto nella Home torna l'ingranaggio, che apre la stessa pagina "Tu". Le iniziali restano dentro "Tu" (o il logo, se caricato).

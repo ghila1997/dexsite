@@ -6,7 +6,6 @@ import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
-import { initials } from "@/modules/tu/business";
 import { computeStats, type Job } from "@/modules/stato/overview";
 import { NewInspectionButton, type PickClient } from "@/modules/stato/new-inspection-sheet";
 import { loadOverview } from "@/modules/stato/server";
@@ -77,8 +76,8 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <span className="muted">{greeting(now)}</span>
           <h1>{profile?.business_name || "Cantiere"}</h1>
         </div>
-        <Link href="/app/tu" className="avatar push" aria-label="Tu: impresa, prezzi, aspetto">
-          {initials(profile?.business_name, user.email)}
+        <Link href="/app/tu" className="cb push" aria-label="Impostazioni: impresa, prezzi, aspetto">
+          <Icon name="settings" />
         </Link>
       </header>
 

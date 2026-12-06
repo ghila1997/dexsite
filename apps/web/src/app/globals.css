@@ -1054,16 +1054,20 @@ audio {
   z-index: 20;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(12px + var(--safe-b));
-  width: calc(100% - 24px);
+  bottom: calc(10px + var(--safe-b));
+  width: calc(100% - 28px);
   max-width: 26rem;
   display: flex;
   justify-content: space-between;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 999px;
-  background: var(--tile);
-  box-shadow: 0 0 0 1px var(--line);
+  padding: 8px 6px 6px;
+  border-radius: 28px;
+  /* Vetro: si intravede la pagina che scorre sotto. */
+  background: color-mix(in srgb, var(--tile) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent),
+    0 10px 30px var(--backdrop);
 }
 
 .nav-btn {
@@ -1071,18 +1075,45 @@ audio {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 7px 0 5px;
-  border-radius: 999px;
+  gap: 3px;
+  padding: 0;
   color: var(--ink2);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* La capsula sta solo dietro l'icona: la voce attiva si vede senza un blocco pieno. */
+.nav-ico {
+  width: 56px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s ease, color 0.2s ease, width 0.2s ease;
+}
+
+.nav-btn:active .nav-ico {
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
 }
 
 .nav-btn.on {
-  background: var(--acc-fill);
-  color: var(--on-acc);
+  color: var(--acc);
+  font-weight: 800;
+}
+
+.nav-btn.on .nav-ico {
+  width: 60px;
+  background: color-mix(in srgb, var(--acc-fill) 22%, transparent);
+  color: var(--acc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-ico {
+    transition: none;
+  }
 }
 
 /* ===== Impostazioni → Aspetto ===== */

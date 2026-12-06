@@ -21,7 +21,9 @@ export function BottomNav({ active }: { active: Section | null }) {
         const on = it.key === active;
         return (
           <Link key={it.key} href={it.href} className={on ? "nav-btn on" : "nav-btn"} aria-current={on ? "page" : undefined}>
-            <Icon name={it.icon} size={22} />
+            <span className="nav-ico">
+              <Icon name={it.icon} size={22} />
+            </span>
             <span>{it.label}</span>
           </Link>
         );
