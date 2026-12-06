@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
+import { sameUnit } from "@/modules/listino/units";
 import { laborKind, laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
@@ -133,12 +134,16 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     nextSort.set(a.zone, sortOrder);
     // Abbinata al listino: i valori si COPIANO (se il listino cambia, il documento no).
     // 1) abbinamento certo dell'AI, 2) altrimenti nome o sinonimo identico (deciso dal codice).
-    const entry =
+    const found =
       a.zone !== "items"
         ? undefined
         : ((a.catalog_item_id ? catalogById.get(a.catalog_item_id) : undefined) ?? findExactMatch(catalog, a.title));
+    // Unita' diverse (es. "50 mq" con una voce al litro): mai abbinamento certo, solo un suggerimento da confermare,
+    // altrimenti il prezzo verrebbe calcolato sull'unita' sbagliata.
+    const entry = found && sameUnit(a.unit, found.unit) ? found : undefined;
     // Suggerimento incerto: solo se non c'e' gia' un abbinamento certo e la voce esiste.
-    const guess = !entry && a.zone === "items" && a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined;
+    const guess =
+      !entry && a.zone === "items" ? (found ?? (a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined)) : undefined;
     return {
       ref: a.ref,
       zone: a.zone,
@@ -187,9 +192,13 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     const row = byId.get(u.id);
     return row?.zone === "items" && (laborKind(row) !== null || laborUnitOf(u.patch.unit) !== null) && u.patch.quantity !== undefined;
   });
-  if (laborUpdated) {
+  // Stessa cosa se il vocale crea una riga "Manodopera" (tempo per tutto il lavoro): le altre righe nuove non lo ripetono.
+  const laborInsert = inserts.find(
+    (i) => i.zone === "items" && i.materialCost === null && laborUnitOf(i.unit) && i.title.trim().toLowerCase().startsWith("manodopera"),
+  );
+  if (laborUpdated || laborInsert) {
     for (const ins of inserts) {
-      if (ins.zone === "items" && ins.materialCost === null && laborUnitOf(ins.unit)) {
+      if (ins !== laborInsert && ins.zone === "items" && ins.materialCost === null && laborUnitOf(ins.unit)) {
         ins.quantity = null;
         ins.unit = null;
       }

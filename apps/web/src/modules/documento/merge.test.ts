@@ -250,3 +250,61 @@ describe("planMerge: il tempo va solo sulla Manodopera", () => {
     expect(plan.inserts[0]).toMatchObject({ quantity: 4, unit: "ore" });
   });
 });
+
+describe("planMerge: unita' diverse dal listino", () => {
+  const pittura = { id: "cat-p", name: "Pittura lavabile", unit: "l", price: null, materialCost: 10, laborHours: null, synonyms: [] };
+  it("50 mq abbinati dall'AI a una voce al litro: solo suggerimento, nessun valore copiato", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggiatura pareti", quantity: 50, unit: "mq", catalog_item_id: "cat-p" }], update: [] }),
+      "n",
+      [pittura],
+    );
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: null, catalogGuessId: "cat-p", materialCost: null, unitPrice: null, unit: "mq" });
+  });
+  it("stessa unita' scritta diversamente: abbinamento certo", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Pittura lavabile", quantity: 5, unit: "litri", catalog_item_id: "cat-p" }], update: [] }),
+      "n",
+      [pittura],
+    );
+    expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-p", materialCost: 10 });
+  });
+});
+
+describe("planMerge: una riga Manodopera nuova non si somma alle ore delle altre", () => {
+  it("rubinetto 2 ore + scarico 2 ore + Manodopera 2 ore 'in tutto': restano solo le 2 ore della Manodopera", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "r1", title: "Sostituzione rubinetto", quantity: 2, unit: "ore" },
+          { ...emptyAdd, ref: "r2", title: "Sistemazione scarico", quantity: 2, unit: "ore" },
+          { ...emptyAdd, ref: "r3", title: "Manodopera", quantity: 2, unit: "ore" },
+        ],
+        update: [],
+      }),
+      "n",
+    );
+    expect(plan.inserts.map((i) => [i.title, i.quantity, i.unit])).toEqual([
+      ["Sostituzione rubinetto", null, null],
+      ["Sistemazione scarico", null, null],
+      ["Manodopera", 2, "ore"],
+    ]);
+  });
+  it("senza riga Manodopera, due lavori a ore restano ciascuno con le sue ore", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "r1", title: "Riparazione porta", quantity: 1.5, unit: "ore" },
+          { ...emptyAdd, ref: "r2", title: "Montaggio lampadario", quantity: 2, unit: "ore" },
+        ],
+        update: [],
+      }),
+      "n",
+    );
+    expect(plan.inserts.map((i) => i.quantity)).toEqual([1.5, 2]);
+  });
+});

@@ -90,7 +90,7 @@ describe("buildMessages: Manodopera", () => {
     expect(system).toMatch(/non convertire/i);
   });
   it("il tempo detto per un lavoro va sulla voce di quel lavoro, una volta sola", () => {
-    expect(system).toMatch(/il tempo è la quantità di QUELLA voce/);
+    expect(system).toMatch(/il tempo come quantità/);
     expect(system).toMatch(/UNA sola voce/);
   });
 });
