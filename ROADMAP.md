@@ -34,6 +34,7 @@
 ## Tappa 6 — Preventivo
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
+- Prezzi (decisione 2026-12-06): ricarico materiali in % per preventivo (vuoto = materiale al costo) sulle righe con prezzo d'acquisto; righe a prezzo scritto a mano fisse; prezzi congelati all'invio. Tariffa oraria al cliente nel profilo e voce "Manodopera" (ore × tariffa) presente in ogni nuovo sopralluogo, rinominabile ed eliminabile. Costo orario facoltativo con spiegazione di come calcolarlo, senza avvisi se manca.
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 7 — PDF e condivisione

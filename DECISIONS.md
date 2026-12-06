@@ -242,3 +242,22 @@
 **Alternative considerate**: tenerli come pulsante facoltativo (scartato dall'utente); aggiungere al listino ogni voce detta in automatico (riempie il listino di voci una tantum, errori di trascrizione e doppioni).
 
 **Conseguenze**: i primi sopralluoghi hanno meno abbinamenti automatici. Proposta aperta: salvataggio nel listino al momento in cui si prezza una riga, con spunta attiva di default.
+
+---
+
+## 2026-12-06 — Prezzi: costo d'acquisto nel listino, ricarico sul preventivo, voce Manodopera
+
+**Contesto**: l'artigiano conosce quanto paga il materiale, raramente un "prezzo di vendita di listino" o il proprio costo orario. Il ricarico lo decide lavoro per lavoro (cliente, dimensione, concorrenza), e molti non ricaricano affatto il materiale e guadagnano solo sulla lavorazione.
+
+**Decisione**:
+- Listino: il dato principale è il **prezzo d'acquisto** (la colonna `material_cost` già esistente). Il prezzo di vendita resta facoltativo, per chi ragiona già "al mq" o "a corpo".
+- Preventivo (tappa 6): un **ricarico materiali in percentuale per preventivo**; vuoto vale 0%, cioè materiale al costo. Le righe con prezzo d'acquisto e senza prezzo proprio si calcolano come acquisto × (1 + ricarico); se il ricarico cambia, nella bozza si ricalcolano. Una riga con prezzo scritto a mano (o di vendita dal listino) è fissa e non segue il ricarico. All'invio i prezzi si congelano.
+- **Tariffa oraria al cliente** nel profilo, facoltativa. Ogni nuovo sopralluogo ha una voce **"Manodopera"** (unità ore, prezzo = tariffa, ore vuote), rinominabile, escludibile ed eliminabile come le altre; se eliminata non ricompare. Se nel vocale si dicono le ore, l'AI le scrive su quella voce; i giorni non vengono convertiti in ore. Una voce a ore senza ore resta fuori dal totale con un avviso.
+- Il **costo orario** resta facoltativo e serve solo al margine, con una spiegazione (ⓘ) su come calcolarlo; senza costo orario il riepilogo non mostra avvisi.
+- Il cliente vede solo il prezzo finale di ogni riga, mai acquisto e ricarico.
+
+Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al preventivo inviato" (un solo costo orario, prezzo di vendita come dato principale del listino).
+
+**Alternative considerate**: prezzo di vendita calcolato nel listino con ricarico generale, ricarico per voce e prezzi bloccati (potente ma pesante da compilare, e il ricarico non dipende dalla voce ma dal lavoro); tariffa al cliente come voce del listino invece che nel profilo (un concetto in meno, ma meno immediato da trovare); ricarichi separati per materiale e manodopera sulla stessa voce (raddoppia i campi).
+
+**Conseguenze**: tappa 5 quasi invariata (cambiano etichette e avviso del costo orario); il grosso entra nella tappa 6. Le "ore per unità" nel listino perdono importanza: da valutare se nasconderle dall'interfaccia.
