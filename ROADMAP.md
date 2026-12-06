@@ -34,13 +34,18 @@
 ## Tappa 6 — Preventivo
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
-- Prezzi (decisione 2026-12-06): ricarico materiali in % per preventivo (vuoto = materiale al costo) sulle righe con prezzo d'acquisto; righe a prezzo scritto a mano fisse; prezzi congelati all'invio. Tariffa oraria al cliente nel profilo e voce "Manodopera" (ore × tariffa) presente in ogni nuovo sopralluogo, rinominabile ed eliminabile. Costo orario facoltativo con spiegazione di come calcolarlo, senza avvisi se manca.
+- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffa per preventivo (copiata dal profilo); tariffa al cliente unica, a ora o a giornata a scelta; voce "Manodopera" in ogni nuovo sopralluogo, rinominabile ed eliminabile; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Ore per unità tolte dal modulo del listino.
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 7 — PDF e condivisione
 
 - PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail).
 - **Finito quando**: il cliente di prova riceve il PDF su WhatsApp e per mail
+
+## Dopo la tappa 7 — Suggerimento delle ore
+
+- "Resa" facoltativa sulla voce di listino (quanto fai in un'ora o in una giornata); il preventivo propone le ore della Manodopera dalle voci più una % di preparazione e pulizia scelta dall'utente. Solo suggerimento, mai applicato da solo.
+- **Finito quando**: da un sopralluogo con voci a resa nota il preventivo propone le ore e un tocco le applica
 
 ## Tappa 8 — Billing
 

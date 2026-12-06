@@ -261,3 +261,21 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: prezzo di vendita calcolato nel listino con ricarico generale, ricarico per voce e prezzi bloccati (potente ma pesante da compilare, e il ricarico non dipende dalla voce ma dal lavoro); tariffa al cliente come voce del listino invece che nel profilo (un concetto in meno, ma meno immediato da trovare); ricarichi separati per materiale e manodopera sulla stessa voce (raddoppia i campi).
 
 **Conseguenze**: tappa 5 quasi invariata (cambiano etichette e avviso del costo orario); il grosso entra nella tappa 6. Le "ore per unità" nel listino perdono importanza: da valutare se nasconderle dall'interfaccia.
+
+---
+
+## 2026-12-06 — Manodopera: una tariffa a ora o a giornata, prezzi calcolati vivi, arrotondamento a scelta
+
+**Contesto**: dettagli emersi nel design della parte prezzi della tappa 6. Gli artigiani stimano il lavoro "a occhio" e pensano in giornate (imbianchini, muratori) oppure in ore (elettricisti, idraulici); le stime dimenticano il lavoro nascosto (preparazione, asciugature, pulizia).
+
+**Decisione** (completa "Prezzi: costo d'acquisto nel listino, ricarico sul preventivo, voce Manodopera"):
+- **Una sola tariffa al cliente**, con unità scelta una volta nel profilo: **ora o giornata**. La voce Manodopera nasce in quell'unità. L'AI converte solo l'aritmetica sicura ("tre giorni in due" = 6 giornate); un'unità diversa da quella del profilo finisce nella nota, la quantità la mette l'artigiano.
+- **Tariffa e ricarico vivono nel preventivo**: la tariffa si copia dal profilo quando il preventivo nasce e si può cambiare per quel lavoro; cambiare il profilo non sposta i preventivi già creati.
+- **Prezzo effettivo** di una riga, in ordine: prezzo scritto (a mano o di vendita dal listino), fisso; tariffa per le voci nell'unità della manodopera senza costo d'acquisto; acquisto × (1 + ricarico); altrimenti senza prezzo. Svuotare il prezzo scritto riporta al calcolo. I prezzi calcolati restano vivi fino all'invio (tappa 7).
+- **Arrotondamento dei prezzi calcolati** a scelta per preventivo: centesimo (predefinito), 10 centesimi, euro; al valore più vicino, sul prezzo unitario.
+- Il prezzo calcolato conta **solo il materiale**: la manodopera passa dalla voce Manodopera, per non contarla due volte.
+- Le **ore per unità** escono dal modulo del listino (i valori salvati restano). Torneranno come "resa" in un suggerimento delle ore (dopo la tappa 7). Il confronto stima/realtà va in `notes/`.
+
+**Alternative considerate**: due tariffe insieme, oraria e giornaliera (non tornano tra loro e raddoppiano i casi); tariffa solo nel profilo (cambiarla sposterebbe i preventivi vecchi); stima dei tempi fatta dall'AI (numeri plausibili ma non dell'artigiano: i tempi sono prezzi travestiti); prezzi calcolati copiati sulla riga al momento (non seguirebbero il ricarico scelto dopo).
+
+**Conseguenze**: una voce nell'unità della manodopera senza quantità resta fuori dal totale con un avviso (prima valeva 1). Scheda e preventivo usano la stessa funzione di prezzo.
