@@ -32,7 +32,6 @@ export type DocItem = {
   catalogGuessId: string | null;
   unitPrice: number | null;
   materialCost: number | null;
-  laborHours: number | null;
   /** Prezzo detto a voce: solo un suggerimento. */
   spokenPrice: number | null;
 };

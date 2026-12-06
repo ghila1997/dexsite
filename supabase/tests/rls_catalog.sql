@@ -17,8 +17,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
-  insert into public.catalog_items (name, unit, price, material_cost, labor_hours)
-    values ('Presa schuko', 'pz', 55, 8, 0.5) returning id into cat_a;
+  insert into public.catalog_items (name, unit, price, material_cost)
+    values ('Presa schuko', 'pz', 55, 8) returning id into cat_a;
   begin
     insert into public.catalog_items (name, price) values ('  presa SCHUKO ', 10);
     raise exception 'doppione nel listino accettato';

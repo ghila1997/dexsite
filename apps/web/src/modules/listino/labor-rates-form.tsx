@@ -16,7 +16,7 @@ const show = (n: number | null) => (n !== null ? String(n).replace(".", ",") : "
  * Manodopera nel profilo: due tariffe al cliente indipendenti (a ora e a giornata) e, facoltativo, quanto costa
  * un'ora all'artigiano. Le tariffe si copiano nei nuovi preventivi; il costo serve solo per il margine.
  */
-export function HourlyCostForm({ ownerId, initial }: Props) {
+export function LaborRatesForm({ ownerId, initial }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -53,8 +53,8 @@ export function HourlyCostForm({ ownerId, initial }: Props) {
         </label>
       </div>
       <span className="muted">
-        Quanto fai pagare, tutte e due facoltative. Se dici &quot;4 ore&quot; si usa la tariffa a ora, se dici &quot;3 giornate&quot; quella a
-        giornata: niente conversioni. Ogni nuovo sopralluogo ha già una voce &quot;Manodopera&quot;.
+        Quanto fai pagare, tutte e due facoltative. Una voce a ore prende la tariffa a ora, una a giornate quella a giornata:
+        niente conversioni. Si copiano in ogni nuovo preventivo, dove puoi cambiarle per quel lavoro.
       </span>
 
       <label htmlFor="hourly-cost">Quanto ti costa un&apos;ora (€, facoltativo)</label>

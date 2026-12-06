@@ -313,3 +313,22 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: tenere la Manodopera automatica mettendo la descrizione nel suo dettaglio (righe anonime, e il problema si ripresenta per ogni lavoretto).
 
 **Conseguenze**: resta possibile pagare due volte lo stesso lavoro se una voce ha un prezzo a misura dal listino (che comprende il lavoro) e si dice anche il tempo totale; l'artigiano lo vede ed esclude una riga. Un avviso si aggiunge se il caso capita davvero.
+
+---
+
+## 2026-12-06 — Revisione della tappa 6: un solo calcolo dei totali, niente conti all'AI, merge senza toppe
+
+**Contesto**: dopo una giornata di cambi di strada sulla parte prezzi, una revisione ha trovato: scheda e preventivo con totali diversi (la scheda contava le voci interne e ignorava lo sconto); una regola nel merge che toglieva tempi veri dalle righe nuove; un'istruzione all'AI cresciuta a toppe e contraddittoria ("non convertire mai" contro "tre giorni in due = 6"), con esempi uguali alle frasi usate per provarla; colonne e codice delle versioni scartate (`labor_unit`, ore per unità, "Aggiorna anche nel listino"). Nei commit d42c0d5 e 0763269 c'erano anche scelte senza una voce qui: abbinamento certo al listino solo con la stessa unità, settimane non convertite, regola anti-doppione ristretta.
+
+**Decisione** (sostituisce le parti indicate delle voci "Manodopera: una tariffa a ora o a giornata, prezzi calcolati vivi, arrotondamento a scelta", "Niente voce Manodopera automatica: il tempo va sulla riga del lavoro" e "Semplicità: solo il minimo per arrivare al preventivo inviato"):
+- **Un solo calcolo dei totali**: la scheda del sopralluogo mostra gli stessi numeri del preventivo (imponibile dopo lo sconto, costi e margine delle sole voci che vanno al cliente). Prima che il preventivo esista, la scheda usa le impostazioni con cui nascerà.
+- **L'AI non fa conti sul tempo**: quando serve un conto (persone, settimane, mesi) lascia la quantità vuota, mette l'unità e scrive nel dettaglio le parole dette; la riga resta fuori dal totale con l'avviso "mancano le giornate". Sostituisce "l'AI converte solo l'aritmetica sicura (tre giorni in due = 6 giornate)": un numero vuoto si vede, uno sbagliato no.
+- **Il merge non tocca mai quantità e unità** dette dall'AI: tolta la regola che cancellava un tempo ripetuto (sostituisce l'ultimo punto della voce "Niente voce Manodopera automatica…"). Un tempo contato due volte l'artigiano lo vede ed esclude una riga.
+- **Abbinamento al listino solo con la stessa unità** (scritta anche in modo diverso: mq = m2): con unità diverse resta un "Forse…?", e se l'artigiano conferma vede un avviso sulle unità.
+- **Istruzione all'AI riscritta** secondo la guida di OpenAI: ruolo `developer` per la parte fissa, sezioni con titoli, il motivo delle regole, ordine esplicito delle regole sul tempo, esempi diversi dalle frasi di prova (un test lo controlla), descrizioni dei campi nello schema.
+- **Prova con l'AI vera** fissa nel repo (`npm run eval:ai`, fuori da `npm test` e dalla CI). Toglie "insieme di prova per l'estrazione" dai rimandati della roadmap: a ogni cambio dell'istruzione si misura invece di provare a mano.
+- **Tolti**: "Aggiorna anche nel listino" sulla riga (un campo vuoto poteva svuotare il prezzo di vendita del listino; il listino si cambia dalla sua pagina); le ore per unità dai conti e dal codice; le colonne `labor_unit` e `labor_hours` (nessun dato presente).
+
+**Alternative considerate**: tenere la regola anti-doppione con controlli più fini (resta fragile: dipende dal titolo "Manodopera" e dai numeri uguali); un secondo campo "tempo" sulla riga accanto alla quantità (risolverebbe pezzi + tempo, ma aggiunge un campo a schermo e nei conti per un caso raro); far fare all'AI i conti con le persone (sbaglia in silenzio, misurato 3 volte su 3).
+
+**Conseguenze**: "due giorni in due" o "una settimana" chiedono all'artigiano di scrivere il numero. Con l'AI vera, sulle 12 frasi di prova, 34 risposte giuste su 36 (2026-12-06); restano incerti "due lampadari, circa tre ore" (a volte una riga Manodopera a parte) e l'attività che blocca il prezzo (a volte manca). La migrazione che toglie le colonne va applicata dopo il deploy del codice nuovo.

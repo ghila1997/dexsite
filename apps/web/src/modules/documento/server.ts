@@ -34,7 +34,6 @@ export function rowToDocItem(r: Row): DocItem {
     catalogGuessId: r.catalog_guess_id,
     unitPrice: r.unit_price,
     materialCost: r.material_cost,
-    laborHours: r.labor_hours,
     spokenPrice: r.spoken_price,
   };
 }
@@ -48,7 +47,6 @@ export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
     unit: r.unit,
     price: r.price,
     materialCost: r.material_cost,
-    laborHours: r.labor_hours,
     synonyms: r.synonyms,
   };
 }
@@ -143,7 +141,6 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               catalog_guess_id: i.catalogGuessId,
               unit_price: i.unitPrice,
               material_cost: i.materialCost,
-              labor_hours: i.laborHours,
               spoken_price: i.spokenPrice,
             })),
           )

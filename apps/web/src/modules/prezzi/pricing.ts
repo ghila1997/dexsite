@@ -1,3 +1,5 @@
+import { normalizeUnit } from "@/modules/listino/units";
+
 /**
  * Prezzo effettivo di una riga (decisioni 2026-12-06).
  * Ordine: prezzo scritto (fisso) -> tariffa a ora o a giornata secondo l'unita' della riga (senza costo d'acquisto)
@@ -25,22 +27,16 @@ export type PriceSource = "written" | "rate" | "markup";
 
 export type PricedInput = { unit: string | null; unitPrice: number | null; materialCost: number | null };
 
-const UNIT_WORDS: Record<LaborUnit, readonly string[]> = {
-  hour: ["h", "ora", "ore"],
-  day: ["gg", "giorno", "giorni", "giornata", "giornate"],
-};
-
 /** Per i testi: "mancano le ore", "mancano le giornate". */
 export const LABOR_UNIT_LABEL: Record<LaborUnit, string> = { hour: "ore", day: "giornate" };
 /** Per i testi: "35 €/ora", "250 €/giorno". */
 export const LABOR_UNIT_PER: Record<LaborUnit, string> = { hour: "ora", day: "giorno" };
 
-/** "ore", "Ore ", "h" -> hour; "giornate", "gg" -> day; altro -> null. */
+/** "ore", "Ore ", "h" -> hour; "giornate", "gg" -> day; altro -> null. Le varianti scritte stanno in `normalizeUnit`. */
 export function laborUnitOf(unit: string | null | undefined): LaborUnit | null {
-  if (!unit) return null;
-  const u = unit.trim().toLowerCase();
-  if (UNIT_WORDS.hour.includes(u)) return "hour";
-  if (UNIT_WORDS.day.includes(u)) return "day";
+  const u = normalizeUnit(unit);
+  if (u === "ore") return "hour";
+  if (u === "giornate") return "day";
   return null;
 }
 
@@ -59,10 +55,18 @@ export function toRounding(v: unknown): Rounding {
 
 const STEP: Record<Rounding, number> = { cent: 100, ten_cents: 10, euro: 1 };
 
-/** Arrotonda al valore piu' vicino; l'EPSILON evita 1.005 -> 1.00 per la virgola mobile. */
+/**
+ * Arrotonda al valore piu' vicino. `toPrecision(12)` toglie l'errore della virgola mobile prima di arrotondare
+ * (1.005 * 100 = 100.49999... diventa 100.5), a qualunque grandezza del prezzo.
+ */
 export function applyRounding(n: number, rounding: Rounding): number {
   const k = STEP[rounding];
-  return Math.round((n + Number.EPSILON) * k) / k;
+  return Math.round(Number((n * k).toPrecision(12))) / k;
+}
+
+/** Importi in euro: due decimali. */
+export function round2(n: number): number {
+  return applyRounding(n, "cent");
 }
 
 export function effectivePrice(row: PricedInput, ctx: PricingContext): { price: number | null; source: PriceSource | null } {

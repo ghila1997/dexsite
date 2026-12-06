@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { rowToCatalogEntry } from "@/modules/documento/server";
 import { CatalogEditor } from "@/modules/listino/catalog-editor";
-import { HourlyCostForm } from "@/modules/listino/hourly-cost-form";
+import { LaborRatesForm } from "@/modules/listino/labor-rates-form";
 
 export const metadata = { title: "Listino · Cantiere" };
 
@@ -36,7 +36,7 @@ async function ListinoContent() {
 
   return (
     <>
-      <HourlyCostForm
+      <LaborRatesForm
         ownerId={user.id}
         initial={{ hourlyRate: profile?.hourly_rate ?? null, dailyRate: profile?.daily_rate ?? null, cost: profile?.hourly_cost ?? null }}
       />

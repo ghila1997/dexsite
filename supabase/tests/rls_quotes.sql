@@ -20,7 +20,14 @@ begin
   insert into public.clients (name) values ('Cliente A') returning id into ca;
   insert into public.sites (client_id, address) values (ca, 'Via A') returning id into sa;
   insert into public.inspections (site_id) values (sa) returning id into ia;
-  insert into public.quotes (inspection_id, vat_rate, conditions) values (ia, 10, 'Pagamento a 30 giorni') returning id into qa;
+  -- come la pagina del preventivo: nasce con le tariffe copiate dal profilo
+  insert into public.quotes (inspection_id, vat_rate, conditions, hourly_rate, daily_rate)
+    values (ia, 10, 'Pagamento a 30 giorni', 40, 250) returning id into qa;
+  begin
+    insert into public.quotes (inspection_id, material_markup) values (ia, 10);
+    raise exception 'insert del ricarico concesso (nasce vuoto e si cambia dopo)';
+  exception when insufficient_privilege then null;
+  end;
 
   -- un solo preventivo per sopralluogo: il secondo inserimento non fa nulla
   insert into public.quotes (inspection_id) values (ia) on conflict (inspection_id) do nothing;
@@ -66,17 +73,9 @@ begin
     raise exception 'ricarico negativo accettato';
   exception when check_violation then null;
   end;
-  update public.quotes set labor_unit = 'day' where id = qa;
-  get diagnostics n = row_count;
-  if n <> 1 then raise exception 'A non riesce a cambiare l''unita'' della manodopera del preventivo'; end if;
-  begin
-    update public.quotes set labor_unit = 'mese' where id = qa;
-    raise exception 'unita'' della manodopera non prevista accettata';
-  exception when check_violation then null;
-  end;
   update public.profiles set hourly_rate = 40, daily_rate = 250 where owner_id = a;
   get diagnostics n = row_count;
-  if n <> 1 then raise exception 'A non riesce a salvare tariffa e unita'''; end if;
+  if n <> 1 then raise exception 'A non riesce a salvare le tariffe'; end if;
 
   update public.profiles set default_vat_rate = 10, default_conditions = 'Validita'' 30 giorni' where owner_id = a;
   get diagnostics n = row_count;

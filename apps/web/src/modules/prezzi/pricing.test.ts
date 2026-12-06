@@ -41,6 +41,8 @@ describe("applyRounding", () => {
   it("non sbaglia per i decimali in virgola mobile", () => {
     expect(applyRounding(1.005, "cent")).toBe(1.01);
     expect(applyRounding(12.35, "ten_cents")).toBe(12.4);
+    expect(applyRounding(1234.565, "cent")).toBe(1234.57);
+    expect(applyRounding(10.075, "cent")).toBe(10.08);
   });
 });
 

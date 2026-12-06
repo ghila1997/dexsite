@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocItem } from "@/modules/documento/types";
-import { buildClientQuote, parseGroupSettings, ALL_KEY } from "./build";
+import { buildClientQuote, internalTotals, parseGroupSettings, ALL_KEY } from "./build";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 let seq = 0;
@@ -25,7 +25,6 @@ function item(p: Partial<DocItem>): DocItem {
     catalogGuessId: null,
     unitPrice: null,
     materialCost: null,
-    laborHours: null,
     spokenPrice: null,
     ...p,
   };
@@ -246,5 +245,36 @@ describe("buildClientQuote: ore e giornate", () => {
     expect(q.warnings.missingRate).toEqual([expect.objectContaining({ title: "Manodopera", kind: "hour" })]);
     expect(q.warnings.unpriced).toEqual([]);
     expect(q.subtotal).toBe(0);
+  });
+});
+
+describe("internalTotals: scheda e preventivo danno lo stesso numero", () => {
+  const rows = () => [
+    item({ title: "Pittura", quantity: 10, unit: "l", materialCost: 10 }),
+    item({ title: "Tinteggiatura", quantity: 2, unit: "giornate" }),
+    item({ title: "Nota interna con prezzo", unitPrice: 100, materialCost: 50, visibility: "internal" }),
+    item({ title: "Esclusa", unitPrice: 300, materialCost: 100, excluded: true }),
+    item({ title: "Ritocchi", unit: "ore" }),
+  ];
+  const s = settings({ markup: 20, dailyRate: 250, discount: 20 });
+
+  it("imponibile = quello del preventivo (sconto compreso; interne, escluse e lavori senza ore fuori)", () => {
+    const r = rows();
+    const q = buildClientQuote(r, s);
+    const t = internalTotals(r, q, 25);
+    expect(q.taxable).toBe(120 + 500 - 20);
+    expect(t.taxable).toBe(q.taxable);
+    expect(t.discount).toBe(20);
+  });
+  it("costi solo delle voci nel preventivo; margine sull'imponibile", () => {
+    const r = rows();
+    const q = buildClientQuote(r, s);
+    const t = internalTotals(r, q, 25);
+    expect(t).toMatchObject({ materials: 100, labor: 400, cost: 500, margin: 100 });
+    expect(t.marginPct).toBeCloseTo(100 / 600);
+  });
+  it("senza costo orario e con lavoro a tempo: margine nascosto", () => {
+    const r = rows();
+    expect(internalTotals(r, buildClientQuote(r, s), null).laborWithoutCost).toBe(true);
   });
 });

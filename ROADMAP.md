@@ -34,7 +34,7 @@
 ## Tappa 6 — Preventivo
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
-- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffa per preventivo (copiata dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro); prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Ore per unità tolte dal modulo del listino.
+- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 7 — PDF e condivisione
@@ -44,8 +44,8 @@
 
 ## Dopo la tappa 7 — Suggerimento delle ore
 
-- "Resa" facoltativa sulla voce di listino (quanto fai in un'ora o in una giornata); il preventivo propone le ore della Manodopera dalle voci più una % di preparazione e pulizia scelta dall'utente. Solo suggerimento, mai applicato da solo.
-- **Finito quando**: da un sopralluogo con voci a resa nota il preventivo propone le ore e un tocco le applica
+- "Resa" facoltativa sulla voce di listino (quanto fai in un'ora o in una giornata); il preventivo propone il tempo dei lavori (ore o giornate) dalle voci più una % di preparazione e pulizia scelta dall'utente. Solo suggerimento, mai applicato da solo.
+- **Finito quando**: da un sopralluogo con voci a resa nota il preventivo propone il tempo e un tocco lo applica
 
 ## Tappa 8 — Billing
 
@@ -54,7 +54,7 @@
 
 ## Esplicitamente rimandato
 
-- Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): foto del sopralluogo, misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario, insieme di prova per l'estrazione
+- Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): foto del sopralluogo, misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario
 - App nativa (Capacitor): solo se la PWA mostra limiti (es. sincronizzazione offline in background su iOS)
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics

@@ -4,14 +4,12 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { rowToDocItem } from "@/modules/documento/server";
-import { buildClientQuote } from "@/modules/preventivo/build";
+import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
+import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { QuotePreview } from "@/modules/preventivo/quote-preview";
 import { QuoteSettingsForm } from "@/modules/preventivo/quote-settings-form";
 import { QuoteWarningsBox } from "@/modules/preventivo/quote-warnings";
-import { pricingOf } from "@/modules/preventivo/build";
 import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
-import { summarize } from "@/modules/prezzi/calc";
-import { formatEuro, formatPct } from "@/modules/prezzi/format";
 
 export const metadata = { title: "Preventivo · Cantiere" };
 
@@ -69,13 +67,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const settings = rowToSettings(quoteRow);
   const quote = buildClientQuote(items, settings);
-  const hourlyCost = profile?.hourly_cost ?? null;
-  const costs = summarize(
-    items.filter((i) => i.visibility === "pdf"),
-    pricingOf(settings),
-    hourlyCost,
-  );
-  const margin = Math.round((quote.taxable - costs.cost) * 100) / 100;
+  const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
 
   const site = inspection.sites;
   const hasRooms = items.some((i) => i.zone === "items" && i.room?.trim());
@@ -103,27 +95,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
       <h2>Come lo vede il cliente</h2>
       <QuotePreview quoteId={quoteRow.id} quote={quote} settings={settings} />
 
-      <div className="totals card">
-        <div className="row">
-          <span>Imponibile dopo lo sconto</span>
-          <strong className="push">{formatEuro(quote.taxable)}</strong>
-        </div>
-        <div className="row muted">
-          <span>{costs.laborWithoutCost ? "Costi dei materiali" : "Costi (materiali e manodopera)"}</span>
-          <span className="push">{formatEuro(costs.cost)}</span>
-        </div>
-        {!costs.laborWithoutCost && (
-          <div className="row">
-            <span>Margine</span>
-            <strong className="push">
-              {formatEuro(margin)}
-              {quote.taxable > 0 ? ` · ${formatPct(margin / quote.taxable)}` : ""}
-            </strong>
-          </div>
-        )}
-        {costs.laborWithoutCost && <span className="muted">Il margine compare se imposti quanto ti costa la manodopera nel listino.</span>}
-        <span className="muted">Visibile solo a te, non compare nel preventivo.</span>
-      </div>
+      <InternalTotalsCard totals={totals} />
     </>
   );
 }

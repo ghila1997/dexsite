@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pricingFor, rowToSettings, toVatRate } from "./settings";
+import { DEFAULT_SETTINGS } from "./types";
+import { rowToSettings, settingsFor, toVatRate } from "./settings";
 
 const row = {
   id: "q",
@@ -17,7 +18,6 @@ const row = {
   material_markup: 25,
   hourly_rate: 40,
   daily_rate: 250,
-  labor_unit: "day",
   price_rounding: "ten_cents",
 };
 
@@ -38,7 +38,7 @@ describe("rowToSettings", () => {
     });
   });
   it("valori inattesi -> predefiniti", () => {
-    const s = rowToSettings({ ...row, group_mode: "boh", vat_rate: 15, group_settings: "x", labor_unit: "mese", price_rounding: "x" });
+    const s = rowToSettings({ ...row, group_mode: "boh", vat_rate: 15, group_settings: "x", price_rounding: "x" });
     expect(s.rounding).toBe("cent");
     expect(s.groupMode).toBe("none");
     expect(s.vatRate).toBe(22);
@@ -51,12 +51,17 @@ describe("rowToSettings", () => {
   });
 });
 
-describe("pricingFor", () => {
+describe("settingsFor", () => {
   it("usa il preventivo se esiste, non il profilo", () => {
-    expect(pricingFor(row, { hourly_rate: 35, daily_rate: 200 })).toEqual({ markup: 25, hourlyRate: 40, dailyRate: 250, rounding: "ten_cents" });
+    expect(settingsFor(row, { hourly_rate: 35, daily_rate: 200 })).toEqual(rowToSettings(row));
   });
-  it("senza preventivo: tariffe del profilo, materiale al costo", () => {
-    expect(pricingFor(null, { hourly_rate: 35, daily_rate: 250 })).toEqual({ markup: null, hourlyRate: 35, dailyRate: 250, rounding: "cent" });
-    expect(pricingFor(null, null)).toEqual({ markup: null, hourlyRate: null, dailyRate: null, rounding: "cent" });
+  it("senza preventivo: quelle con cui nascera' (tariffe e IVA del profilo, materiale al costo)", () => {
+    expect(settingsFor(null, { hourly_rate: 35, daily_rate: 250, default_vat_rate: 10 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      hourlyRate: 35,
+      dailyRate: 250,
+      vatRate: 10,
+    });
+    expect(settingsFor(null, null)).toEqual(DEFAULT_SETTINGS);
   });
 });

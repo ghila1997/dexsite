@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { groupByRoom } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
-import { rowFigures } from "@/modules/prezzi/calc";
-import type { PricingContext } from "@/modules/prezzi/pricing";
+import { costsOf, rowFigures, type Costs } from "@/modules/prezzi/calc";
+import { round2, type PricingContext } from "@/modules/prezzi/pricing";
 import type { ClientGroup, ClientLine, ClientQuote, GroupSettings, QuoteSettings } from "./types";
 
 export function pricingOf(s: Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding">): PricingContext {
@@ -11,10 +11,6 @@ export function pricingOf(s: Pick<QuoteSettings, "markup" | "hourlyRate" | "dail
 
 /** Chiave del gruppo unico quando non si raggruppa. */
 export const ALL_KEY = "*";
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 const groupSettingSchema = z.object({ totalOnly: z.boolean() });
 
@@ -30,7 +26,7 @@ export function parseGroupSettings(raw: unknown): GroupSettings {
 }
 
 function toLine(row: DocItem, showPrice: boolean, ctx: PricingContext): ClientLine {
-  const f = rowFigures(row, ctx, null);
+  const f = rowFigures(row, ctx);
   return {
     id: row.id,
     title: row.title,
@@ -53,7 +49,7 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
   const voci = sorted.filter((i) => i.zone === "items");
   const visible = voci.filter((i) => i.visibility === "pdf");
   const ctx = pricingOf(settings);
-  const figures = new Map(voci.map((v) => [v.id, rowFigures(v, ctx, null)]));
+  const figures = new Map(voci.map((v) => [v.id, rowFigures(v, ctx)]));
   // Manodopera senza ore o giornate: non compare al cliente finche' non ha la quantita' (avviso).
   const missingQuantity = visible.filter((i) => !i.excluded && figures.get(i.id)!.qty === null);
   const included = visible.filter((i) => !i.excluded && figures.get(i.id)!.qty !== null);
@@ -107,5 +103,34 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
         .map((i) => ({ id: i.id, title: i.title })),
       discountTooHigh: wanted > subtotal,
     },
+  };
+}
+
+/** Conti per l'artigiano (mai nel preventivo): imponibile, costi e margine. */
+export type InternalTotals = Costs & {
+  /** Imponibile dopo lo sconto: lo stesso numero del preventivo. */
+  taxable: number;
+  discount: number;
+  margin: number;
+  marginPct: number | null;
+};
+
+/**
+ * Unica fonte dei totali per scheda del sopralluogo e preventivo: entrano solo le voci che entrano nel preventivo
+ * (non escluse, non interne, con la quantita' se sono manodopera), e lo sconto conta.
+ */
+export function internalTotals(items: DocItem[], quote: ClientQuote, hourlyCost: number | null): InternalTotals {
+  const included = new Set(quote.groups.flatMap((g) => g.lines.map((l) => l.id)));
+  const costs = costsOf(
+    items.filter((i) => included.has(i.id)),
+    hourlyCost,
+  );
+  const margin = round2(quote.taxable - costs.cost);
+  return {
+    ...costs,
+    taxable: quote.taxable,
+    discount: quote.discount,
+    margin,
+    marginPct: quote.taxable > 0 ? margin / quote.taxable : null,
   };
 }

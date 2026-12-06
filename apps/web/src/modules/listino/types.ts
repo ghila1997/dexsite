@@ -3,12 +3,10 @@ export type CatalogEntry = {
   id: string;
   name: string;
   unit: string | null;
-  /** Prezzo di vendita per unita' (null = da prezzare, es. voce dell'elenco tipo). */
+  /** Prezzo di vendita per unita', facoltativo: se c'e' e' fisso, altrimenti si calcola dall'acquisto. */
   price: number | null;
-  /** Costo del materiale per unita' (facoltativo). */
+  /** Prezzo d'acquisto per unita' (facoltativo): con il ricarico del preventivo da' il prezzo. */
   materialCost: number | null;
-  /** Ore di lavoro per unita' (facoltative). */
-  laborHours: number | null;
   /** Altri nomi con cui l'artigiano chiama questa voce. */
   synonyms: string[];
 };

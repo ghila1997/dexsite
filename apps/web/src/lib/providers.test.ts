@@ -37,7 +37,7 @@ describe("transcribeUrl (Deepgram)", () => {
 
 describe("extractDocument (OpenAI)", () => {
   const messages = [
-    { role: "system" as const, content: "s" },
+    { role: "developer" as const, content: "s" },
     { role: "user" as const, content: "u" },
   ];
 

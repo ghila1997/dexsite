@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "eval:ai": "vitest run --config vitest.eval.config.mts",
     "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {

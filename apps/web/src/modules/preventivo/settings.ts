@@ -1,7 +1,7 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { toRounding, type PricingContext } from "@/modules/prezzi/pricing";
-import { parseGroupSettings, pricingOf } from "./build";
-import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
+import { toRounding } from "@/modules/prezzi/pricing";
+import { parseGroupSettings } from "./build";
+import { DEFAULT_SETTINGS, VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
 type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
 
@@ -26,13 +26,18 @@ export function rowToSettings(r: QuoteRow): QuoteSettings {
   };
 }
 
-type ProfilePricing = { hourly_rate: number | null; daily_rate: number | null } | null | undefined;
+type ProfileDefaults = { hourly_rate: number | null; daily_rate: number | null; default_vat_rate?: number | null } | null | undefined;
 
 /**
- * Contesto di prezzo della scheda: quello del preventivo se esiste gia', altrimenti i predefiniti del profilo
- * (cosi' scheda e preventivo danno lo stesso totale).
+ * Impostazioni con cui fare i conti: quelle del preventivo se esiste gia', altrimenti quelle con cui nascera'
+ * (predefiniti del profilo). Cosi' scheda e preventivo danno sempre lo stesso totale.
  */
-export function pricingFor(quote: QuoteRow | null | undefined, profile: ProfilePricing): PricingContext {
-  if (quote) return pricingOf(rowToSettings(quote));
-  return { markup: null, hourlyRate: profile?.hourly_rate ?? null, dailyRate: profile?.daily_rate ?? null, rounding: "cent" };
+export function settingsFor(quote: QuoteRow | null | undefined, profile: ProfileDefaults): QuoteSettings {
+  if (quote) return rowToSettings(quote);
+  return {
+    ...DEFAULT_SETTINGS,
+    vatRate: toVatRate(profile?.default_vat_rate ?? 22),
+    hourlyRate: profile?.hourly_rate ?? null,
+    dailyRate: profile?.daily_rate ?? null,
+  };
 }

@@ -1,4 +1,4 @@
-/** Unita' scritte in modi diversi ma uguali: "mq", "m2", "metri quadri"... */
+/** Unita' scritte in modi diversi ma uguali: "mq", "m2", "metri quadri"... Unico elenco dell'app (anche per ore e giornate). */
 const ALIASES: Record<string, string> = {
   m2: "mq", "m²": "mq", "metri quadri": "mq", "metro quadro": "mq", "metri quadrati": "mq",
   m: "ml", "metri lineari": "ml", "metro lineare": "ml", mt: "ml", metri: "ml",
@@ -6,7 +6,7 @@ const ALIASES: Record<string, string> = {
   pezzi: "pz", pezzo: "pz", n: "pz", "n.": "pz", cad: "pz", "cad.": "pz",
   h: "ore", ora: "ore",
   gg: "giornate", giorno: "giornate", giorni: "giornate", giornata: "giornate",
-  kg: "kg", chili: "kg", chilo: "kg",
+  chili: "kg", chilo: "kg",
 };
 
 export function normalizeUnit(unit: string | null | undefined): string | null {

@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
-import { rowFigures, summarize } from "@/modules/prezzi/calc";
+import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
+import { sameUnit } from "@/modules/listino/units";
+import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
-import { catalogPatchFromRow } from "@/modules/listino/sync";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
@@ -20,13 +20,13 @@ type Props = {
   inspectionId: string;
   items: DocItem[];
   catalog: CatalogEntry[];
-  /** Ricarico, tariffa e arrotondamento: del preventivo se esiste, altrimenti del profilo. */
+  /** Ricarico, tariffe e arrotondamento: del preventivo se esiste, altrimenti quelli con cui nascera'. */
   pricing: PricingContext;
-  /** Quanto costa un'ora all'artigiano: serve solo al margine. */
-  laborCost: number | null;
+  /** Riquadro dei totali (gli stessi del preventivo), mostrato sopra le Voci. */
+  totals: ReactNode;
 };
 
-export function DocumentView({ inspectionId, items, catalog, pricing, laborCost }: Props) {
+export function DocumentView({ inspectionId, items, catalog, pricing, totals }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -90,15 +90,8 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
       catalog_guess_id: null,
       unit_price: entry.price ?? item.unitPrice,
       material_cost: entry.materialCost ?? item.materialCost,
-      labor_hours: entry.laborHours ?? item.laborHours,
       unit: item.unit ?? entry.unit,
     });
-  }
-
-  /** Spunta "Aggiorna anche nel listino": solo se l'utente la sceglie, mai da sola. */
-  async function syncCatalog(entryId: string, row: { unitPrice: number | null; materialCost: number | null; unit: string | null }) {
-    const { error: err } = await createClient().from("catalog_items").update(catalogPatchFromRow(row)).eq("id", entryId);
-    if (err) setError("Riga salvata, ma non riesco ad aggiornare il listino. Riprova.");
   }
 
   async function saveToCatalog(item: DocItem) {
@@ -111,7 +104,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
         unit: item.unit,
         price: item.unitPrice,
         material_cost: item.materialCost,
-        labor_hours: item.laborHours,
       })
       .select("id")
       .single();
@@ -142,7 +134,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
             onMove={(dir) => reorder(zone, item.id, dir)}
             onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
             onSaveToCatalog={() => saveToCatalog(item)}
-            onSyncCatalog={syncCatalog}
           />
         );
         return (
@@ -159,7 +150,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
                 </label>
               )}
             </div>
-            {zone === "items" && rows.length > 0 && <Totals items={items} pricing={pricing} laborCost={laborCost} />}
+            {zone === "items" && rows.length > 0 && totals}
             {rows.length === 0 && <p className="muted">Nessuna riga.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
@@ -176,48 +167,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
         );
       })}
     </section>
-  );
-}
-
-/** Totale, costi e margine: solo per l'artigiano, mai nel preventivo. */
-function Totals({ items, pricing, laborCost }: { items: DocItem[]; pricing: PricingContext; laborCost: number | null }) {
-  const s = summarize(items, pricing, laborCost);
-  return (
-    <div className="totals card">
-      <div className="row">
-        <span>Totale</span>
-        <strong className="push">{formatEuro(s.revenue)}</strong>
-      </div>
-      <div className="row muted">
-        <span>{s.laborWithoutCost ? "Costi dei materiali" : `Costi (materiali ${formatEuro(s.materials)}, manodopera ${formatEuro(s.labor)})`}</span>
-        <span className="push">{formatEuro(s.cost)}</span>
-      </div>
-      {!s.laborWithoutCost && (
-        <div className="row">
-          <span>Margine</span>
-          <strong className="push">
-            {formatEuro(s.margin)}
-            {s.marginPct !== null ? ` · ${formatPct(s.marginPct)}` : ""}
-          </strong>
-        </div>
-      )}
-      {s.unpriced > 0 && (
-        <span className="muted">
-          {s.unpriced} {s.unpriced === 1 ? "voce" : "voci"} senza prezzo
-        </span>
-      )}
-      {s.missingQuantity.map((m) => (
-        <span key={m.id} className="muted">
-          {m.title}: mancano le ore o giornate, per ora fuori dal totale
-        </span>
-      ))}
-      {s.missingRate.map((m) => (
-        <span key={m.id} className="muted">
-          {m.title}: manca la tariffa a {LABOR_UNIT_PER[m.kind]} (nel listino o nel preventivo)
-        </span>
-      ))}
-      <span className="muted">Visibile solo a te.</span>
-    </div>
   );
 }
 
@@ -249,10 +198,9 @@ type RowProps = {
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
-  onSyncCatalog: (entryId: string, row: { unitPrice: number | null; materialCost: number | null; unit: string | null }) => Promise<void>;
 };
 
-function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onSyncCatalog }: RowProps) {
+function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -273,9 +221,6 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
     if (blocks && !linked) return setError("Per bloccare il prezzo scegli a quale voce collegare l'attività.");
 
     const unit = String(f.get("unit") ?? "").trim() || null;
-    if (item.zone === "items" && item.catalogItemId && f.get("sync_catalog") === "on") {
-      await onSyncCatalog(item.catalogItemId, { unitPrice: unitPrice ?? null, materialCost: materialCost ?? null, unit });
-    }
     await onUpdate(item.id, {
       title,
       detail: String(f.get("detail") ?? "").trim() || null,
@@ -338,11 +283,6 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               <span className="muted">
                 Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa a ora o a giornata per le voci a ore o a giornate.
               </span>
-              {item.catalogItemId && (
-                <label className="check">
-                  <input type="checkbox" name="sync_catalog" /> Aggiorna anche nel listino (prezzi e unità come qui)
-                </label>
-              )}
             </>
           )}
           <label>
@@ -386,7 +326,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   }
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
-  const figures = rowFigures(item, pricing, null);
+  const figures = rowFigures(item, pricing);
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
 
   return (
@@ -411,7 +351,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             {item.quantity} {item.unit ?? ""}
           </span>
         )}
-        {item.zone === "items" && figures.price !== null && item.quantity !== null && (
+        {item.zone === "items" && figures.price !== null && figures.source !== "rate" && item.quantity !== null && (
           <span className="chip">{formatEuro(figures.price)} cad.</span>
         )}
         {item.zone === "items" && figures.source === "markup" && item.materialCost !== null && (
@@ -446,6 +386,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             Forse: <strong>{guess.name}</strong>
             {guess.price !== null ? ` (${formatEuro(guess.price)}${guess.unit ? "/" + guess.unit : ""})` : ""}?
           </span>
+          {!sameUnit(item.unit, guess.unit) && (
+            <span className="muted">
+              Attenzione: la riga è in {item.unit}, la voce del listino in {guess.unit}. Se confermi, controlla quantità e unità.
+            </span>
+          )}
           <button type="button" className="secondary" onClick={() => void onLinkCatalog(guess.id)}>
             Sì
           </button>

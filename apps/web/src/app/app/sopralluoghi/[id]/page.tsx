@@ -8,7 +8,9 @@ import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { DocumentView } from "@/modules/documento/document-view";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
-import { pricingFor } from "@/modules/preventivo/settings";
+import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
+import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
+import { settingsFor } from "@/modules/preventivo/settings";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -59,10 +61,13 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const [{ data: catalogRows }, { data: profile }, { data: quoteRow }] = await Promise.all([
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
-  const pricing = pricingFor(quoteRow, profile);
+  // Stessi conti del preventivo (anche prima che nasca): stesso totale nella scheda e nel preventivo.
+  const settings = settingsFor(quoteRow, profile);
+  const quote = buildClientQuote(items, settings);
+  const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
   const catalog = (catalogRows ?? []).map(rowToCatalogEntry);
   const processing = (notes ?? []).some((n) => ["pending", "transcribing", "extracting"].includes(n.status));
 
@@ -94,7 +99,13 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       </Link>
 
       <AutoRefresh active={processing} />
-      <DocumentView inspectionId={inspection.id} items={items} catalog={catalog} pricing={pricing} laborCost={profile?.hourly_cost ?? null} />
+      <DocumentView
+        inspectionId={inspection.id}
+        items={items}
+        catalog={catalog}
+        pricing={pricingOf(settings)}
+        totals={<InternalTotalsCard totals={totals} warnings={quote.warnings} />}
+      />
 
       <h2>Vocali ({notes?.length ?? 0})</h2>
       {!notes || notes.length === 0 ? (

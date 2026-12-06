@@ -13,7 +13,6 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          labor_hours: number | null;
           material_cost: number | null;
           name: string;
           owner_id: string;
@@ -26,7 +25,6 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
-          labor_hours?: number | null;
           material_cost?: number | null;
           name: string;
           owner_id?: string;
@@ -38,7 +36,6 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
-          labor_hours?: number | null;
           material_cost?: number | null;
           name?: string;
           owner_id?: string;
@@ -85,7 +82,6 @@ export type Database = {
           blocks_price: boolean;
           catalog_guess_id: string | null;
           catalog_item_id: string | null;
-          labor_hours: number | null;
           material_cost: number | null;
           spoken_price: number | null;
           unit_price: number | null;
@@ -113,7 +109,6 @@ export type Database = {
           blocks_price?: boolean;
           catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
-          labor_hours?: number | null;
           material_cost?: number | null;
           spoken_price?: number | null;
           unit_price?: number | null;
@@ -140,7 +135,6 @@ export type Database = {
           blocks_price?: boolean;
           catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
-          labor_hours?: number | null;
           material_cost?: number | null;
           spoken_price?: number | null;
           unit_price?: number | null;
@@ -246,7 +240,6 @@ export type Database = {
           hourly_cost: number | null;
           hourly_rate: number | null;
           daily_rate: number | null;
-          labor_unit: string;
           owner_id: string;
         };
         ComputedFields: never;
@@ -258,7 +251,6 @@ export type Database = {
           hourly_cost?: number | null;
           hourly_rate?: number | null;
           daily_rate?: number | null;
-          labor_unit?: string;
           owner_id?: string;
         };
         Update: {
@@ -269,7 +261,6 @@ export type Database = {
           hourly_cost?: number | null;
           hourly_rate?: number | null;
           daily_rate?: number | null;
-          labor_unit?: string;
           owner_id?: string;
         };
         Relationships: [];
@@ -286,7 +277,6 @@ export type Database = {
           included_notes: string | null;
           hourly_rate: number | null;
           daily_rate: number | null;
-          labor_unit: string;
           material_markup: number | null;
           price_rounding: string;
           inspection_id: string;
@@ -306,7 +296,6 @@ export type Database = {
           included_notes?: string | null;
           hourly_rate?: number | null;
           daily_rate?: number | null;
-          labor_unit?: string;
           material_markup?: number | null;
           price_rounding?: string;
           inspection_id: string;
@@ -325,7 +314,6 @@ export type Database = {
           included_notes?: string | null;
           hourly_rate?: number | null;
           daily_rate?: number | null;
-          labor_unit?: string;
           material_markup?: number | null;
           price_rounding?: string;
           inspection_id?: string;

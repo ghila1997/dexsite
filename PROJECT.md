@@ -1,7 +1,7 @@
 # Cantiere
 
 > Indice del progetto. Descrive lo stato attuale del sistema — non i piani.
-> Ultimo allineamento: 2026-12-01
+> Ultimo allineamento: 2026-12-06
 
 ## Cos'è
 
@@ -31,8 +31,8 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | attivo | [README](docs/documento/README.md) |
 | Estrazione | Trascrizione (Deepgram) + estrazione AI (OpenAI) che alimenta il documento con merge non distruttivo | attivo | [README](docs/documento/README.md) |
 | Attività | Terza zona del documento, collegabile a una voce (`blocca il prezzo`); mancano scadenze e promemoria | parziale | [README](docs/documento/README.md) |
-| Listino | Voci personali (nome, unità, prezzo facoltativo, costo materiale e ore, sinonimi), costo orario; parte vuoto e cresce con l'uso; abbina le voci estratte (certo, identico o "Forse…?") e copia i prezzi sulle righe; riepilogo totale/costi/margine | attivo | [README](docs/listino/README.md) |
-| Preventivo | Chiusura: prezzi per riga, gruppi facoltativi (stanza o altro) con totale calcolato e sovrascrivibile, scelta di cosa vede il cliente, avviso voci non prezzabili, IVA, sconto, condizioni; voci escluse fuori dal totale | pianificato | — |
+| Listino | Voci personali (prezzo d'acquisto, prezzo di vendita facoltativo, unità, sinonimi); tariffe a ora e a giornata e costo orario nel profilo; parte vuoto e cresce con l'uso; abbina le voci estratte (certo con la stessa unità, identico o "Forse…?"); prezzo effettivo di ogni riga | attivo | [README](docs/listino/README.md) |
+| Preventivo | Preventivo come lo vede il cliente: ricarico, tariffe e arrotondamento per lavoro, gruppi facoltativi con "solo il totale", IVA, sconto, note e condizioni, avvisi; totali, costi e margine per l'artigiano, uguali nella scheda del sopralluogo | attivo (da collaudare) | [README](docs/preventivo/README.md) |
 | Export e invio | PDF (con sezione "non compreso"), invio mail con tracciamento apertura (best effort) | pianificato | — |
 | Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
 
