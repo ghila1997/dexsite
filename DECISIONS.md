@@ -412,3 +412,11 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: "Follow-up" come stato (da spostare a mano, si dimentica); stato sul sopralluogo (confonde due cose: raccolta dei dati e andamento commerciale); "Lavoro finito" dopo Accettato (l'app non segue il cantiere dopo il sì, per ora); più periodi nelle statistiche (non servono finché i dati sono pochi).
 
 **Conseguenze**: le statistiche sono vuote finché non si segnano gli stati; senza invio dall'app il lavoro di segnare "Inviato" resta all'artigiano. Migrazione `quote_status` applicata sul database prima del deploy del codice.
+
+## 2026-12-07 — Note a tre livelli (lavorazione, ambiente, tutto il lavoro)
+
+- Una nota si attacca alla lavorazione (campo dettaglio della voce), a un ambiente o a tutto il lavoro. Ambiente e lavoro usano le righe Contesto (scheda rinominata "Note") con `room` impostato o vuoto: nessuna tabella nuova.
+- Chi la legge: riuso di `visibility` ("Solo io" = `internal`, "Il cliente" = `pdf`). Le note nascono sempre "Solo io": l'AI non può metterle al cliente (forzato in `planMerge`), l'aggiunta a mano e lo spostamento in Note partono private.
+- Nel preventivo le note del cliente stanno sotto il titolo dell'ambiente, oppure in "Cosa abbiamo visto" (generali, o d'ambiente senza gruppo, col nome della stanza davanti).
+- Migrazione `context_notes_internal`: le righe Contesto esistenti passano a "Solo io" (prima `pdf` era solo il default della colonna).
+- Limite noto: l'AI può attaccare una nota al livello sbagliato; si sposta dal campo "A cosa si riferisce".

@@ -18,7 +18,7 @@ Il documento diventa il preventivo per il cliente: dalle voci e dalle loro quant
 
 # Il documento
 Ha tre zone:
-- context: informazioni generali sul lavoro (tempistiche, accesso, condominio, preferenze del cliente). Il titolo è l'etichetta ("Tempistiche"), il dettaglio è il valore ("entro fine marzo").
+- context: informazioni generali sul lavoro (tempistiche, accesso, condominio, preferenze del cliente). Il titolo è l'etichetta ("Tempistiche"), il dettaglio è il valore ("entro fine marzo"). Sono note: se riguardano un solo ambiente ("in bagno il pavimento è irregolare") imposta anche room con quell'ambiente, se riguardano tutto il lavoro lascia room null. Una nota su una lavorazione precisa non è context: va nel dettaglio di quella voce. Le note restano sempre visibility "internal": decide l'artigiano se mostrarle al cliente.
 - items: le voci di lavoro che finiranno nel preventivo, con ambiente, quantità e unità se dette.
 - tasks: le cose che l'artigiano deve fare o chiedere (richiamare il cliente, far scegliere un colore, ricontrollare una misura).
 

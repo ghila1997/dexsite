@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { groupByRoom } from "@/modules/documento/group";
+import { groupByRoom, roomKey } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
 import { costsOf, rowFigures, type Costs } from "@/modules/prezzi/calc";
 import { round2, type PricingContext } from "@/modules/prezzi/pricing";
-import type { ClientGroup, ClientLine, ClientQuote, GroupSettings, QuoteSettings } from "./types";
+import type { ClientGroup, ClientLine, ClientNote, ClientQuote, GroupSettings, QuoteSettings } from "./types";
 
 export function pricingOf(s: Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding">): PricingContext {
   return { markup: s.markup, hourlyRate: s.hourlyRate, dailyRate: s.dailyRate, rounding: s.rounding };
@@ -61,11 +61,23 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
         ? [{ key: ALL_KEY, label: null, rows: included }]
         : [];
 
+  // Note per il cliente: di un ambiente col suo gruppo vanno sotto il titolo, le altre nell'introduzione.
+  const clientNotes = sorted.filter((i) => i.zone === "context" && i.visibility === "pdf");
+  const groupKeys = new Set(rawGroups.filter((g) => g.label !== null).map((g) => g.key));
+  const notesByKey = new Map<string, ClientNote[]>();
+  const intro: ClientNote[] = [];
+  for (const n of clientNotes) {
+    const key = roomKey(n.room);
+    const note = { id: n.id, title: n.title, detail: n.detail };
+    if (key && groupKeys.has(key)) notesByKey.set(key, [...(notesByKey.get(key) ?? []), note]);
+    else intro.push(n.room?.trim() ? { ...note, title: `${n.room.trim()}: ${n.title}` } : note);
+  }
+
   const groups: ClientGroup[] = rawGroups.map((g) => {
     const totalOnly = settings.groupSettings[g.key]?.totalOnly ?? false;
     const lines = g.rows.map((r) => toLine(r, !totalOnly, ctx));
     const total = round2(lines.reduce((s, l) => s + (l.amount ?? 0), 0));
-    return { key: g.key, label: g.label, totalOnly, lines, total };
+    return { key: g.key, label: g.label, totalOnly, lines, notes: notesByKey.get(g.key) ?? [], total };
   });
 
   const subtotal = round2(groups.reduce((s, g) => s + g.total, 0));
@@ -81,6 +93,7 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
     .map((t) => ({ id: t.id, title: t.title, itemTitle: titleById.get(t.linkedItemId!)! }));
 
   return {
+    intro,
     groups,
     notIncluded: visible.filter((i) => i.excluded).map((i) => i.title),
     subtotal,

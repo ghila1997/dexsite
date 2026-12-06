@@ -42,3 +42,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Raggruppamento facoltativo e prezzo pe
 - I prezzi calcolati restano vivi (seguono ricarico e tariffe) finché il preventivo non si invia: il congelamento è della tappa 7.
 - Permessi di colonna minimi su `quotes`: in inserimento solo `inspection_id`, `vat_rate`, `conditions` e le due tariffe; niente cancellazione (il preventivo muore con il sopralluogo).
 - Test: `build.test.ts` (cosa vede il cliente, conti, gruppi, avvisi, prezzi calcolati, ore e giornate, stessi totali nella scheda), `settings.test.ts`.
+
+## Note per il cliente
+
+`buildClientQuote` include le righe Contesto con visibilità "cliente": sotto il titolo dell'ambiente (`group.notes`) oppure in `intro` ("Cosa abbiamo visto"), con il nome della stanza davanti quando non c'è il gruppo. Non cambiano i totali.

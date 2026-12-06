@@ -10,7 +10,7 @@ import { withSynonym } from "@/modules/listino/synonyms";
 import { sameUnit } from "@/modules/listino/units";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
-import { groupByRoom, roomKey, shouldGroup } from "./group";
+import { groupByRoom, roomKey, roomsOf, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
@@ -36,7 +36,7 @@ const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", 
 const TABS: { key: Tab; label: string }[] = [
   { key: "items", label: "Voci" },
   { key: "tasks", label: "Attività" },
-  { key: "context", label: "Contesto" },
+  { key: "context", label: "Note" },
   { key: "notes", label: "Vocali" },
 ];
 
@@ -105,7 +105,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     const max = items.filter((i) => i.zone === zone).reduce((m, i) => Math.max(m, i.sortOrder), 0);
     const { error: err } = await createClient()
       .from("inspection_items")
-      .insert({ inspection_id: inspectionId, zone, title, sort_order: max + 1000, touched: true });
+      .insert({ inspection_id: inspectionId, zone, title, sort_order: max + 1000, touched: true, ...(zone === "context" ? { visibility: "internal" } : {}) });
     if (err) return setError("Non riesco ad aggiungere la riga. Riprova.");
     router.refresh();
   }
@@ -284,6 +284,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
       title,
       detail: String(f.get("detail") ?? "").trim() || null,
       visibility: f.get("visibility") === "internal" ? "internal" : "pdf",
+      ...(item.zone === "context" ? { room: String(f.get("room") ?? "").trim() || null } : {}),
       ...(item.zone === "items"
         ? {
             room: String(f.get("room") ?? "").trim() || null,
@@ -331,7 +332,10 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
 
   const tags: string[] = [];
   if (item.catalogItemId) tags.push("listino");
-  if (item.visibility === "internal") tags.push("interna");
+  if (item.zone === "context") {
+    tags.push(item.room ?? "tutto il lavoro");
+    tags.push(item.visibility === "pdf" ? "cliente" : "solo io");
+  } else if (item.visibility === "internal") tags.push("interna");
   if (item.excluded) tags.push("esclusa");
   if (item.touched) tags.push("modificata");
 
@@ -444,11 +448,33 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 </label>
               </>
             )}
+            {item.zone === "context" && (
+              <label>
+                A cosa si riferisce
+                <select name="room" defaultValue={item.room ?? ""}>
+                  <option value="">Tutto il lavoro</option>
+                  {roomsOf([...voci, ...(item.room ? [item] : [])]).map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
-              Nel preventivo
+              {item.zone === "context" ? "Chi la legge" : "Nel preventivo"}
               <select name="visibility" defaultValue={item.visibility}>
-                <option value="pdf">Compare nel PDF</option>
-                <option value="internal">Nota interna</option>
+                {item.zone === "context" ? (
+                  <>
+                    <option value="internal">Solo io</option>
+                    <option value="pdf">Il cliente (nel preventivo)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="pdf">Compare nel PDF</option>
+                    <option value="internal">Nota interna</option>
+                  </>
+                )}
               </select>
             </label>
             {item.zone === "tasks" && (
@@ -517,7 +543,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               value=""
               onChange={(e) => {
                 const z = e.target.value;
-                if (z) void act(() => onUpdate(item.id, { zone: z }));
+                if (z) void act(() => onUpdate(item.id, z === "context" ? { zone: z, visibility: "internal" } : { zone: z }));
               }}
             >
               <option value="">— scegli —</option>

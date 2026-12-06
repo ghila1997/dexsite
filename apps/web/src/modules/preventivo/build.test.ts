@@ -278,3 +278,48 @@ describe("internalTotals: scheda e preventivo danno lo stesso numero", () => {
     expect(internalTotals(r, buildClientQuote(r, s), null).laborWithoutCost).toBe(true);
   });
 });
+
+describe("buildClientQuote: note per il cliente", () => {
+  const voce = (room: string) => item({ title: `Lavoro ${room}`, room, unitPrice: 10, quantity: 1, unit: "pz" });
+
+  it("una nota 'Solo io' non compare mai", () => {
+    const q = buildClientQuote([item({ zone: "context", title: "Budget stretto", visibility: "internal" }), voce("Bagno")], settings());
+    expect(q.intro).toEqual([]);
+    expect(q.groups.every((g) => g.notes.length === 0)).toBe(true);
+  });
+
+  it("una nota del cliente senza ambiente va nell'introduzione", () => {
+    const q = buildClientQuote([item({ zone: "context", title: "Inizio lavori", detail: "a marzo", visibility: "pdf" }), voce("Bagno")], settings());
+    expect(q.intro).toHaveLength(1);
+    expect(q.intro[0]).toMatchObject({ title: "Inizio lavori", detail: "a marzo" });
+  });
+
+  it("la nota di un ambiente va sotto il suo gruppo", () => {
+    const q = buildClientQuote(
+      [item({ zone: "context", title: "Pavimento irregolare", room: " bagno ", visibility: "pdf" }), voce("Bagno")],
+      settings({ groupMode: "room" }),
+    );
+    expect(q.intro).toEqual([]);
+    expect(q.groups[0].notes.map((n) => n.title)).toEqual(["Pavimento irregolare"]);
+  });
+
+  it("senza raggruppamento la nota d'ambiente va nell'introduzione col nome della stanza", () => {
+    const q = buildClientQuote([item({ zone: "context", title: "Pavimento irregolare", room: "Bagno", visibility: "pdf" }), voce("Bagno")], settings());
+    expect(q.intro.map((n) => n.title)).toEqual(["Bagno: Pavimento irregolare"]);
+  });
+
+  it("la nota di un ambiente senza lavori va nell'introduzione", () => {
+    const q = buildClientQuote(
+      [item({ zone: "context", title: "Muro umido", room: "Cantina", visibility: "pdf" }), voce("Bagno")],
+      settings({ groupMode: "room" }),
+    );
+    expect(q.intro.map((n) => n.title)).toEqual(["Cantina: Muro umido"]);
+  });
+
+  it("le note non cambiano i totali", () => {
+    const base = [voce("Bagno")];
+    const a = buildClientQuote(base, settings());
+    const b = buildClientQuote([...base, item({ zone: "context", title: "x", visibility: "pdf" })], settings());
+    expect(b.total).toBe(a.total);
+  });
+});

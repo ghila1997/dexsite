@@ -48,3 +48,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Documento vivo a tre zone", "Merge del
 - Il client Supabase lato server legge l'ora (`Date.now`): in `src/lib/supabase/server.ts` si chiama `connection()` prima, altrimenti la prefetch parziale di Next.js 16 produce errori nei log.
 - I vocali della tappa 3, rimasti `pending`, partono da soli quando si apre quel sopralluogo.
 - Test: `merge.test.ts` (non sovrascrivere, duplicati, collegamenti, ambienti, listino e unità, tempi intatti), `group.test.ts`, `order.test.ts`, `prompt.test.ts`, `process.test.ts` (stati, errori, ripresa, ricarico del documento), `providers.test.ts`, `route.test.ts`. Le chiamate vere ai provider sono state provate a mano il 2026-12-05.
+
+## Note
+
+La scheda Contesto si chiama **Note**. Ogni nota ha "A cosa si riferisce" (un ambiente o tutto il lavoro) e "Chi la legge" (Solo io / Il cliente, default Solo io). Vedi DECISIONS.md, "Note a tre livelli".

@@ -54,12 +54,17 @@ export type ClientLine = {
   showPrice: boolean;
 };
 
+/** Una nota per il cliente (riga Contesto con visibilita' "cliente"). */
+export type ClientNote = { id: string; title: string; detail: string | null };
+
 export type ClientGroup = {
   key: string;
   /** null senza raggruppamento. */
   label: string | null;
   totalOnly: boolean;
   lines: ClientLine[];
+  /** Note dell'ambiente, sotto il titolo del gruppo. */
+  notes: ClientNote[];
   total: number;
 };
 
@@ -78,6 +83,8 @@ export type QuoteWarnings = {
 
 /** Il preventivo come lo vedra' il cliente (usato anche dal PDF). */
 export type ClientQuote = {
+  /** Note sul lavoro ("Cosa abbiamo visto"): quelle generali e quelle di ambienti senza gruppo, col nome dell'ambiente davanti. */
+  intro: ClientNote[];
   groups: ClientGroup[];
   /** Titoli delle voci escluse, da mostrare in "Non compreso". */
   notIncluded: string[];

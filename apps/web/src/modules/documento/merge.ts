@@ -150,7 +150,8 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
       room: a.room?.trim() || null,
       quantity: a.quantity,
       unit: a.unit?.trim() || entry?.unit || null,
-      visibility: a.visibility,
+      // Le note (context) nascono private: al cliente le manda solo l'artigiano, con un tocco.
+      visibility: a.zone === "context" ? "internal" : a.visibility,
       blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,
       linkedTo,
       sourceNoteId: noteId,

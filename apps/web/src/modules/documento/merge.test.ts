@@ -282,3 +282,15 @@ describe("planMerge: unita' diverse dal listino", () => {
     expect(plan.inserts[0]).toMatchObject({ catalogItemId: "cat-p", materialCost: 10 });
   });
 });
+
+describe("planMerge: le note nascono private", () => {
+  it("una riga context resta 'internal' anche se l'AI dice 'pdf'", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, ref: "c1", zone: "context", title: "Budget", visibility: "pdf" }], update: [] }), "note-1");
+    expect(plan.inserts[0].visibility).toBe("internal");
+  });
+
+  it("una voce di lavoro mantiene la visibilita' dell'AI", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, ref: "v1", title: "Soffitto", visibility: "pdf" }], update: [] }), "note-1");
+    expect(plan.inserts[0].visibility).toBe("pdf");
+  });
+});

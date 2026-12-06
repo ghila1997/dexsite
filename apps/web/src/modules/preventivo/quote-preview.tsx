@@ -4,7 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatEuro } from "@/modules/prezzi/format";
-import type { ClientLine, ClientQuote, QuoteSettings } from "./types";
+import type { ClientLine, ClientNote, ClientQuote, QuoteSettings } from "./types";
+
+function Notes({ notes }: { notes: ClientNote[] }) {
+  return (
+    <ul className="plain-list quote-note-list">
+      {notes.map((n) => (
+        <li key={n.id}>
+          {n.detail ? <><strong>{n.title}</strong> · {n.detail}</> : n.title}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function formatQty(line: ClientLine): string | null {
   if (line.quantity === null) return null;
@@ -34,6 +46,12 @@ export function QuotePreview({ quoteId, quote, settings }: { quoteId: string; qu
         </p>
       )}
       {quote.groups.length === 0 && <p className="muted">Nessuna voce.</p>}
+      {quote.intro.length > 0 && (
+        <div className="stack quote-notes">
+          <h3>Cosa abbiamo visto</h3>
+          <Notes notes={quote.intro} />
+        </div>
+      )}
 
       {quote.groups.map((g) => (
         <div key={g.key} className="stack quote-group">
@@ -44,6 +62,7 @@ export function QuotePreview({ quoteId, quote, settings }: { quoteId: string; qu
               {g.label ? "Solo il totale" : "Solo il totale (a corpo)"}
             </label>
           </div>
+          {g.notes.length > 0 && <Notes notes={g.notes} />}
           <ul className="quote-lines">
             {g.lines.map((l) => {
               const qty = formatQty(l);
