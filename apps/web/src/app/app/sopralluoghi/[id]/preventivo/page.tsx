@@ -91,7 +91,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
         {site?.clients?.name} · {site?.address}
       </p>
 
-      <QuoteWarningsBox inspectionId={id} warnings={quote.warnings} />
+      <QuoteWarningsBox inspectionId={id} quoteId={quoteRow.id} laborUnit={settings.laborUnit} warnings={quote.warnings} />
 
       <QuoteSettingsForm
         quoteId={quoteRow.id}

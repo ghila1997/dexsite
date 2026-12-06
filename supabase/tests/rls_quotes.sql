@@ -66,10 +66,13 @@ begin
     raise exception 'ricarico negativo accettato';
   exception when check_violation then null;
   end;
+  update public.quotes set labor_unit = 'day' where id = qa;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a cambiare l''unita'' della manodopera del preventivo'; end if;
   begin
-    update public.quotes set labor_unit = 'day' where id = qa;
-    raise exception 'unita'' della manodopera cambiata dopo la nascita';
-  exception when insufficient_privilege then null;
+    update public.quotes set labor_unit = 'mese' where id = qa;
+    raise exception 'unita'' della manodopera non prevista accettata';
+  exception when check_violation then null;
   end;
   update public.profiles set hourly_rate = 250, labor_unit = 'day' where owner_id = a;
   get diagnostics n = row_count;
@@ -89,7 +92,7 @@ begin
   update public.quotes set discount = 0 where id = qa;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B modifica il preventivo di A'; end if;
-  update public.quotes set material_markup = 0, hourly_rate = 1 where id = qa;
+  update public.quotes set material_markup = 0, hourly_rate = 1, labor_unit = 'hour' where id = qa;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B modifica ricarico o tariffa di A'; end if;
   select count(*) into n from public.profiles where hourly_rate is not null;

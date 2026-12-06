@@ -8,7 +8,8 @@ import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures, summarize } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, isOtherUnitLabor, otherLaborUnit, type PricingContext } from "@/modules/prezzi/pricing";
+import { catalogPatchFromRow } from "@/modules/listino/sync";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
@@ -94,6 +95,12 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
     });
   }
 
+  /** Spunta "Aggiorna anche nel listino": solo se l'utente la sceglie, mai da sola. */
+  async function syncCatalog(entryId: string, row: { unitPrice: number | null; materialCost: number | null; unit: string | null }) {
+    const { error: err } = await createClient().from("catalog_items").update(catalogPatchFromRow(row)).eq("id", entryId);
+    if (err) setError("Riga salvata, ma non riesco ad aggiornare il listino. Riprova.");
+  }
+
   async function saveToCatalog(item: DocItem) {
     setError(null);
     const supabase = createClient();
@@ -135,6 +142,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, laborCost 
             onMove={(dir) => reorder(zone, item.id, dir)}
             onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
             onSaveToCatalog={() => saveToCatalog(item)}
+            onSyncCatalog={syncCatalog}
           />
         );
         return (
@@ -236,9 +244,10 @@ type RowProps = {
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
+  onSyncCatalog: (entryId: string, row: { unitPrice: number | null; materialCost: number | null; unit: string | null }) => Promise<void>;
 };
 
-function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
+function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onSyncCatalog }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -258,6 +267,10 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
     const blocks = f.get("blocks") === "on";
     if (blocks && !linked) return setError("Per bloccare il prezzo scegli a quale voce collegare l'attività.");
 
+    const unit = String(f.get("unit") ?? "").trim() || null;
+    if (item.zone === "items" && item.catalogItemId && f.get("sync_catalog") === "on") {
+      await onSyncCatalog(item.catalogItemId, { unitPrice: unitPrice ?? null, materialCost: materialCost ?? null, unit });
+    }
     await onUpdate(item.id, {
       title,
       detail: String(f.get("detail") ?? "").trim() || null,
@@ -266,7 +279,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         ? {
             room: String(f.get("room") ?? "").trim() || null,
             quantity: quantity ?? null,
-            unit: String(f.get("unit") ?? "").trim() || null,
+            unit,
             unit_price: unitPrice ?? null,
             material_cost: materialCost ?? null,
           }
@@ -321,6 +334,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa per le voci a{" "}
                 {pricing.laborUnit === "day" ? "giornate" : "ore"}.
               </span>
+              {item.catalogItemId && (
+                <label className="check">
+                  <input type="checkbox" name="sync_catalog" /> Aggiorna anche nel listino (prezzi e unità come qui)
+                </label>
+              )}
             </>
           )}
           <label>
@@ -401,6 +419,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         {item.zone === "items" && figures.source === "rate" && (
           <span className="chip">
             tariffa {formatEuro(figures.price!)}/{LABOR_UNIT_PER[pricing.laborUnit]}
+          </span>
+        )}
+        {item.zone === "items" && isOtherUnitLabor(item, pricing.laborUnit) && (
+          <span className="chip warn">
+            a {LABOR_UNIT_LABEL[otherLaborUnit(pricing.laborUnit)]}: tariffa da scegliere nel preventivo
           </span>
         )}
         {item.zone === "items" && figures.isLabor && figures.qty === null && (

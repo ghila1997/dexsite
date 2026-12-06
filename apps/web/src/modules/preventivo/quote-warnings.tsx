@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { LABOR_UNIT_LABEL, otherLaborUnit, type LaborUnit } from "@/modules/prezzi/pricing";
+import { LaborUnitSwitch } from "./labor-unit-switch";
 import type { QuoteWarnings } from "./types";
 
 /** Cosa manca prima di mandare il preventivo. Non blocca nulla: avvisa e porta alla riga. */
-export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: string; warnings: QuoteWarnings }) {
+type Props = { inspectionId: string; quoteId: string; laborUnit: LaborUnit; warnings: QuoteWarnings };
+
+export function QuoteWarningsBox({ inspectionId, quoteId, laborUnit, warnings }: Props) {
   const href = (itemId: string) => `/app/sopralluoghi/${inspectionId}#item-${itemId}`;
   const any =
     warnings.empty ||
     warnings.unpriced.length > 0 ||
     warnings.missingQuantity.length > 0 ||
+    warnings.otherUnitLabor.length > 0 ||
     warnings.blockingTasks.length > 0 ||
     warnings.internalPriced.length > 0 ||
     warnings.discountTooHigh;
@@ -27,6 +32,19 @@ export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: str
                 <Link href={href(u.id)}>{u.title}</Link>
               </span>
             ))}
+          </li>
+        )}
+        {warnings.otherUnitLabor.length > 0 && (
+          <li>
+            {warnings.otherUnitLabor.map((m, i) => (
+              <span key={m.id}>
+                {i > 0 && ", "}
+                <Link href={href(m.id)}>{m.title}</Link>
+              </span>
+            ))}{" "}
+            è a {LABOR_UNIT_LABEL[otherLaborUnit(laborUnit)]}, ma questo preventivo è a {LABOR_UNIT_LABEL[laborUnit]}. Passi a{" "}
+            {LABOR_UNIT_LABEL[otherLaborUnit(laborUnit)]} solo per questo lavoro?
+            <LaborUnitSwitch quoteId={quoteId} current={laborUnit} />
           </li>
         )}
         {warnings.missingQuantity.map((m) => (

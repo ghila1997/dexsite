@@ -38,6 +38,15 @@ export function isLaborUnit(unit: string | null | undefined, laborUnit: LaborUni
   return UNIT_WORDS[laborUnit].includes(unit.trim().toLowerCase());
 }
 
+export function otherLaborUnit(u: LaborUnit): LaborUnit {
+  return u === "hour" ? "day" : "hour";
+}
+
+/** Voce di manodopera detta nell'altra unita' (es. "4 ore" in un lavoro a giornate): la tariffa non vale. */
+export function isOtherUnitLabor(row: PricedInput, laborUnit: LaborUnit): boolean {
+  return row.unitPrice === null && row.materialCost === null && isLaborUnit(row.unit, otherLaborUnit(laborUnit));
+}
+
 export function toLaborUnit(v: unknown): LaborUnit {
   return v === "day" ? "day" : "hour";
 }

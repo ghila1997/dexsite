@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_PER, toRounding, type Rounding } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_PER, toLaborUnit, toRounding, type LaborUnit, type Rounding } from "@/modules/prezzi/pricing";
 import { toVatRate } from "./settings";
 import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
@@ -39,6 +39,9 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Cambiando unita' la tariffa si svuota: 250 €/giorno non e' 250 €/ora.
+  const [unit, setUnit] = useState<LaborUnit>(settings.laborUnit);
+  const [rateText, setRateText] = useState(settings.rate !== null ? String(settings.rate).replace(".", ",") : "");
 
   function read(form: HTMLFormElement) {
     const f = new FormData(form);
@@ -52,6 +55,7 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
       patch: {
         material_markup: markup ?? null,
         hourly_rate: rate ?? null,
+        labor_unit: toLaborUnit(f.get("labor_unit")),
         price_rounding: toRounding(f.get("price_rounding")),
         group_mode: f.get("group_mode") === "room" ? "room" : "none",
         vat_rate: toVatRate(Number(f.get("vat_rate"))),
@@ -97,7 +101,7 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
 
   const isDefault = settings.vatRate === defaults.vatRate && (settings.conditions ?? "") === (defaults.conditions ?? "");
 
-  const per = LABOR_UNIT_PER[settings.laborUnit];
+  const per = LABOR_UNIT_PER[unit];
 
   return (
     <form className="form card quote-form" onSubmit={save} noValidate>
@@ -108,8 +112,22 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
           <input name="material_markup" inputMode="decimal" defaultValue={settings.markup ?? ""} placeholder="0 = al costo" />
         </label>
         <label>
-          Tariffa (€/{per})
-          <input name="hourly_rate" inputMode="decimal" defaultValue={settings.rate ?? ""} placeholder="non impostata" />
+          Tariffa (€)
+          <input name="hourly_rate" inputMode="decimal" value={rateText} onChange={(e) => setRateText(e.target.value)} placeholder="non impostata" />
+        </label>
+        <label>
+          al
+          <select
+            name="labor_unit"
+            value={unit}
+            onChange={(e) => {
+              setUnit(toLaborUnit(e.target.value));
+              setRateText("");
+            }}
+          >
+            <option value="hour">ora</option>
+            <option value="day">giorno</option>
+          </select>
         </label>
       </div>
       <label>

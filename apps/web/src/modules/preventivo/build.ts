@@ -2,7 +2,7 @@ import { z } from "zod";
 import { groupByRoom } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
 import { rowFigures } from "@/modules/prezzi/calc";
-import type { PricingContext } from "@/modules/prezzi/pricing";
+import { isOtherUnitLabor, type PricingContext } from "@/modules/prezzi/pricing";
 import type { ClientGroup, ClientLine, ClientQuote, GroupSettings, QuoteSettings } from "./types";
 
 export function pricingOf(s: Pick<QuoteSettings, "markup" | "rate" | "laborUnit" | "rounding">): PricingContext {
@@ -95,8 +95,9 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
     total,
     warnings: {
       empty: included.length === 0 && missingQuantity.length === 0,
-      unpriced: included.filter((i) => figures.get(i.id)!.price === null).map((i) => ({ id: i.id, title: i.title })),
+      unpriced: included.filter((i) => figures.get(i.id)!.price === null && !isOtherUnitLabor(i, ctx.laborUnit)).map((i) => ({ id: i.id, title: i.title })),
       missingQuantity: missingQuantity.map((i) => ({ id: i.id, title: i.title })),
+      otherUnitLabor: included.filter((i) => isOtherUnitLabor(i, ctx.laborUnit)).map((i) => ({ id: i.id, title: i.title })),
       blockingTasks,
       internalPriced: voci
         .filter((i) => i.visibility === "internal" && !i.excluded && figures.get(i.id)!.price !== null)

@@ -228,3 +228,16 @@ describe("buildClientQuote: prezzi calcolati (ricarico e tariffa)", () => {
     expect(q.warnings.unpriced.map((u) => u.title)).toEqual(["Manodopera"]);
   });
 });
+
+describe("buildClientQuote: manodopera nell'altra unita'", () => {
+  it("4 ore in un lavoro a giornate: avviso dedicato, non 'senza prezzo'", () => {
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 4 })], settings({ laborUnit: "day", rate: 250 }));
+    expect(q.warnings.otherUnitLabor.map((w) => w.title)).toEqual(["Manodopera"]);
+    expect(q.warnings.unpriced).toEqual([]);
+  });
+  it("passato il preventivo a ore, prende la tariffa del lavoro", () => {
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 4 })], settings({ laborUnit: "hour", rate: 40 }));
+    expect(q.warnings.otherUnitLabor).toEqual([]);
+    expect(q.subtotal).toBe(160);
+  });
+});

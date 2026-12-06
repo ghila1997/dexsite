@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRounding, effectivePrice, isLaborUnit, type PricingContext } from "./pricing";
+import { applyRounding, effectivePrice, isLaborUnit, isOtherUnitLabor, type PricingContext } from "./pricing";
 
 const ctx = (over: Partial<PricingContext> = {}): PricingContext => ({
   markup: null,
@@ -27,6 +27,19 @@ describe("isLaborUnit", () => {
     for (const u of ["hm", "mh", "orecchio", "mq", "", null]) expect(isLaborUnit(u, "hour")).toBe(false);
     expect(isLaborUnit("ore", "day")).toBe(false);
     expect(isLaborUnit("giorni", "hour")).toBe(false);
+  });
+});
+
+describe("isOtherUnitLabor", () => {
+  it("ore in un lavoro a giornate, senza prezzo ne' acquisto", () => {
+    expect(isOtherUnitLabor(row({ unit: "ore" }), "day")).toBe(true);
+    expect(isOtherUnitLabor(row({ unit: "giornate" }), "hour")).toBe(true);
+  });
+  it("non scatta sull'unita' giusta, con prezzo scritto o con acquisto", () => {
+    expect(isOtherUnitLabor(row({ unit: "ore" }), "hour")).toBe(false);
+    expect(isOtherUnitLabor(row({ unit: "ore", unitPrice: 40 }), "day")).toBe(false);
+    expect(isOtherUnitLabor(row({ unit: "ore", materialCost: 5 }), "day")).toBe(false);
+    expect(isOtherUnitLabor(row({ unit: "mq" }), "day")).toBe(false);
   });
 });
 

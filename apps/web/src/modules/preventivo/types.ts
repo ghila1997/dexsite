@@ -68,6 +68,8 @@ export type QuoteWarnings = {
   unpriced: { id: string; title: string }[];
   /** Voci di manodopera senza ore o giornate: fuori dal totale. */
   missingQuantity: { id: string; title: string }[];
+  /** Manodopera detta nell'altra unita' (ore in un lavoro a giornate o viceversa): senza tariffa. */
+  otherUnitLabor: { id: string; title: string }[];
   blockingTasks: { id: string; title: string; itemTitle: string }[];
   /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
   internalPriced: { id: string; title: string }[];
