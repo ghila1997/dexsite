@@ -226,10 +226,10 @@ describe("planMerge: abbinamento esatto e suggerimenti", () => {
 
 describe("planMerge: il tempo va solo sulla Manodopera", () => {
   const labor = item({ id: "lab", title: "Manodopera", unit: "giornate" });
-  const ai = (addUnit: string) =>
+  const ai = (addUnit: string, updUnit = "ore") =>
     parseAiOutput({
       add: [{ ...emptyAdd, title: "Sistemazione macchia soffitto", quantity: 4, unit: addUnit }],
-      update: [{ id: "lab", title: null, detail: null, room: null, quantity: 4, unit: "ore", spoken_price: null }],
+      update: [{ id: "lab", title: null, detail: null, room: null, quantity: 4, unit: updUnit, spoken_price: null }],
     });
 
   it("se l'AI aggiorna la Manodopera, la nuova voce non porta le stesse ore (niente doppio conteggio)", () => {
@@ -238,7 +238,7 @@ describe("planMerge: il tempo va solo sulla Manodopera", () => {
     expect(plan.inserts[0]).toMatchObject({ title: "Sistemazione macchia soffitto", quantity: null, unit: null });
   });
   it("vale anche per le giornate", () => {
-    const plan = planMerge([labor], ai("giorni"), "n");
+    const plan = planMerge([labor], ai("giorni", "giornate"), "n");
     expect(plan.inserts[0]).toMatchObject({ quantity: null, unit: null });
   });
   it("le voci con altre unita' restano intatte", () => {
@@ -306,5 +306,39 @@ describe("planMerge: una riga Manodopera nuova non si somma alle ore delle altre
       "n",
     );
     expect(plan.inserts.map((i) => i.quantity)).toEqual([1.5, 2]);
+  });
+});
+
+describe("planMerge: ore dette per ogni lavoro", () => {
+  it("rubinetto 1 ora, scarico 2 ore, Manodopera 3 giornate per il resto: restano tutti e tre i tempi", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "r1", title: "Sostituzione rubinetto", quantity: 1, unit: "ore" },
+          { ...emptyAdd, ref: "r2", title: "Sistemazione scarico", quantity: 2, unit: "ore" },
+          { ...emptyAdd, ref: "r3", title: "Manodopera", quantity: 3, unit: "giornate" },
+        ],
+        update: [],
+      }),
+      "n",
+    );
+    expect(plan.inserts.map((i) => [i.quantity, i.unit])).toEqual([
+      [1, "ore"],
+      [2, "ore"],
+      [3, "giornate"],
+    ]);
+  });
+  it("Manodopera esistente aggiornata a 3 ore, voce nuova a 1 ora: tempi diversi, restano", () => {
+    const labor = item({ id: "lab", title: "Manodopera", unit: "ore" });
+    const plan = planMerge(
+      [labor],
+      parseAiOutput({
+        add: [{ ...emptyAdd, title: "Cambio presa", quantity: 1, unit: "ore" }],
+        update: [{ id: "lab", title: null, detail: null, room: null, quantity: 3, unit: null, spoken_price: null }],
+      }),
+      "n",
+    );
+    expect(plan.inserts[0]).toMatchObject({ quantity: 1, unit: "ore" });
   });
 });

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
 import { sameUnit } from "@/modules/listino/units";
-import { laborKind, laborUnitOf } from "@/modules/prezzi/pricing";
+import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -186,19 +186,30 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
   }
 
-  // 3) il tempo del lavoro va solo sulla Manodopera: se in questo vocale l'AI ha scritto ore o giornate su una
-  //    riga di manodopera esistente, le voci nuove non le ripetono (altrimenti il tempo si paga due volte).
-  const laborUpdated = updates.some((u) => {
+  // 3) lo stesso tempo non si paga due volte: se in questo vocale l'AI scrive un tempo su una riga di manodopera
+  //    (esistente aggiornata, o "Manodopera" nuova) e lo RIPETE identico su altre righe nuove, lo si toglie da queste.
+  //    Tempi diversi restano: "rubinetto 1 ora, scarico 2 ore, per il resto 3 giorni" sono tre tempi veri.
+  const laborTimes = new Set<string>();
+  const timeKey = (q: number | null | undefined, unit: string | null | undefined) => {
+    const kind = laborUnitOf(unit);
+    return q != null && kind ? `${kind}:${q}` : null;
+  };
+  for (const u of updates) {
     const row = byId.get(u.id);
-    return row?.zone === "items" && (laborKind(row) !== null || laborUnitOf(u.patch.unit) !== null) && u.patch.quantity !== undefined;
-  });
-  // Stessa cosa se il vocale crea una riga "Manodopera" (tempo per tutto il lavoro): le altre righe nuove non lo ripetono.
+    if (row?.zone !== "items" || row.materialCost !== null) continue;
+    const key = timeKey(u.patch.quantity ?? row.quantity, u.patch.unit ?? row.unit);
+    if (key && u.patch.quantity !== undefined) laborTimes.add(key);
+  }
   const laborInsert = inserts.find(
     (i) => i.zone === "items" && i.materialCost === null && laborUnitOf(i.unit) && i.title.trim().toLowerCase().startsWith("manodopera"),
   );
-  if (laborUpdated || laborInsert) {
+  const insertKey = laborInsert ? timeKey(laborInsert.quantity, laborInsert.unit) : null;
+  if (insertKey) laborTimes.add(insertKey);
+  if (laborTimes.size > 0) {
     for (const ins of inserts) {
-      if (ins !== laborInsert && ins.zone === "items" && ins.materialCost === null && laborUnitOf(ins.unit)) {
+      if (ins === laborInsert || ins.zone !== "items" || ins.materialCost !== null) continue;
+      const key = timeKey(ins.quantity, ins.unit);
+      if (key && laborTimes.has(key)) {
         ins.quantity = null;
         ins.unit = null;
       }
