@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
 
@@ -15,7 +16,7 @@ export default function ClientsPage() {
           <Icon name="plus" />
         </Link>
       </header>
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton />}>
         <ClientList />
       </Suspense>
       <BottomNav active="clienti" />

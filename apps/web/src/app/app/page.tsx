@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Cantiere" };
 export default function AppPage() {
   return (
     <main className="page">
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton hero />}>
         <Home />
       </Suspense>
       <BottomNav active="home" />
@@ -34,12 +35,17 @@ function initials(name: string): string {
 
 async function Home() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const [{ data: profile }, { data: recent }, { count: openCount }, { count: clientCount }] = await Promise.all([
+  // Tutto in parallelo: ogni attesa in fila e' un viaggio in piu' fino al database.
+  const [
+    {
+      data: { user },
+    },
+    { data: profile },
+    { data: recent },
+    { count: openCount },
+    { count: clientCount },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
     supabase.from("profiles").select("business_name").maybeSingle(),
     supabase
       .from("inspections")
@@ -49,6 +55,7 @@ async function Home() {
     supabase.from("inspections").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("clients").select("id", { count: "exact", head: true }),
   ]);
+  if (!user) redirect("/login");
 
   const open = openCount ?? 0;
 

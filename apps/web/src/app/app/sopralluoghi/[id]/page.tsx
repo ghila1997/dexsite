@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { InspectionControls } from "@/modules/audio/inspection-controls";
@@ -18,7 +19,7 @@ export const metadata = { title: "Sopralluogo · Cantiere" };
 export default function InspectionPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="page with-dock">
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton hero />}>
         <InspectionDetail params={params} />
       </Suspense>
     </main>
@@ -35,36 +36,33 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: inspection } = await supabase
-    .from("inspections")
-    .select("id, status, started_at, sites(address, clients(id, name))")
-    .eq("id", id)
-    .maybeSingle();
-  if (!inspection) notFound();
-
-  const { data: notes } = await supabase
-    .from("voice_notes")
-    .select("id, storage_path, duration_ms, created_at, status, error, transcript")
-    .eq("inspection_id", id)
-    .order("created_at", { ascending: true });
-
-  const { data: itemRows } = await supabase
-    .from("inspection_items")
-    .select("*")
-    .eq("inspection_id", id)
-    .order("sort_order", { ascending: true });
-  const items = (itemRows ?? []).map(rowToDocItem);
-
-  const [{ data: catalogRows }, { data: profile }, { data: quoteRow }] = await Promise.all([
+  // Tutto in parallelo: ogni attesa in fila e' un viaggio in piu' fino al database.
+  const [
+    {
+      data: { user },
+    },
+    { data: inspection },
+    { data: notes },
+    { data: itemRows },
+    { data: catalogRows },
+    { data: profile },
+    { data: quoteRow },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("inspections").select("id, status, started_at, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
+    supabase
+      .from("voice_notes")
+      .select("id, storage_path, duration_ms, created_at, status, error, transcript")
+      .eq("inspection_id", id)
+      .order("created_at", { ascending: true }),
+    supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
     supabase.from("catalog_items").select("*").order("name"),
     supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
+  if (!user) redirect("/login");
+  if (!inspection) notFound();
+  const items = (itemRows ?? []).map(rowToDocItem);
   // Stessi conti del preventivo (anche prima che nasca): stesso totale nella scheda e nel preventivo.
   const settings = settingsFor(quoteRow, profile);
   const quote = buildClientQuote(items, settings);

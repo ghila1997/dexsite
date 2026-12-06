@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { AppearanceForm } from "@/modules/aspetto/appearance-form";
@@ -14,7 +15,7 @@ export default function SettingsPage() {
       <header className="page-head">
         <h1>Impostazioni</h1>
       </header>
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <Settings />
       </Suspense>
       <BottomNav active="impostazioni" />
@@ -24,12 +25,13 @@ export default function SettingsPage() {
 
 async function Settings() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    { data: profile },
+  ] = await Promise.all([supabase.auth.getUser(), supabase.from("profiles").select("theme_bg, theme_accent").maybeSingle()]);
   if (!user) redirect("/login");
-
-  const { data: profile } = await supabase.from("profiles").select("theme_bg, theme_accent").maybeSingle();
 
   return (
     <>

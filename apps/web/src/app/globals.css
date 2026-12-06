@@ -1222,3 +1222,87 @@ audio {
     padding-right: 20px;
   }
 }
+
+/* ===== Sagoma di caricamento ===== */
+.skeleton {
+  display: grid;
+  gap: 12px;
+  opacity: 0;
+  animation: sk-in 0.2s ease-out 0.25s forwards;
+}
+
+.sk {
+  background: var(--tile);
+  border-radius: var(--r);
+}
+
+.sk-hero {
+  height: 150px;
+  background: var(--hero);
+}
+
+.sk-list {
+  padding: 6px 16px;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.sk-row + .sk-row {
+  border-top: 1px solid var(--line);
+}
+
+.sk-dot {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tile2);
+}
+
+.sk-lines {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+
+.sk-line {
+  height: 12px;
+  width: 70%;
+  border-radius: 6px;
+  background: var(--tile2);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-line.short {
+  width: 40%;
+}
+
+@keyframes sk-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation-duration: 0s;
+  }
+  .sk-line {
+    animation: none;
+  }
+}

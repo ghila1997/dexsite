@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import {
   ACCENT_SETS,
@@ -13,6 +13,7 @@ import {
   resolveTheme,
   type ThemeBg,
 } from "./theme";
+import { setBarColor } from "./theme-sync";
 
 type Props = { ownerId: string; initial: { bg: ThemeBg; accent: string } };
 
@@ -36,10 +37,21 @@ export function AppearanceForm({ ownerId, initial }: Props) {
     const root = document.documentElement;
     for (const [k, v] of Object.entries(theme.vars)) root.style.setProperty(`--${k}`, v);
     root.style.setProperty("color-scheme", theme.dark ? "dark" : "light");
+    setBarColor(theme.themeColor);
   }, [theme]);
 
-  // Uscendo senza salvare torna l'aspetto salvato.
-  useEffect(() => () => document.documentElement.removeAttribute("style"), []);
+  // Uscendo senza salvare torna l'aspetto salvato (anche il colore della barra).
+  const savedBar = useRef(resolveTheme(initial).themeColor);
+  useEffect(() => {
+    savedBar.current = resolveTheme(saved).themeColor;
+  }, [saved]);
+  useEffect(() => {
+    const bar = savedBar;
+    return () => {
+      document.documentElement.removeAttribute("style");
+      setBarColor(bar.current);
+    };
+  }, []);
 
   async function save() {
     setMessage(null);

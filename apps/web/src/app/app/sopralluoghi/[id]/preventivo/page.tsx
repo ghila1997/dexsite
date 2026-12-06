@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { rowToDocItem } from "@/modules/documento/server";
@@ -17,7 +18,7 @@ export const metadata = { title: "Preventivo · Cantiere" };
 export default function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="page">
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton hero />}>
         <QuoteDetail params={params} />
       </Suspense>
     </main>
@@ -29,20 +30,28 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const [{ data: inspection }, { data: profile }] = await Promise.all([
+  // Tutto in parallelo: ogni attesa in fila e' un viaggio in piu' fino al database.
+  const [
+    {
+      data: { user },
+    },
+    { data: inspection },
+    { data: profile },
+    { data: existingQuote },
+    { data: itemRows },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
     supabase.from("inspections").select("id, started_at, sites(address, clients(name))").eq("id", id).maybeSingle(),
     supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions").maybeSingle(),
+    supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
+    supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
   ]);
+  if (!user) redirect("/login");
   if (!inspection) notFound();
 
   // Il preventivo nasce alla prima apertura con i predefiniti del profilo.
   // Due aperture in contemporanea non ne creano due (unique su inspection_id).
-  let { data: quoteRow } = await supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle();
+  let quoteRow = existingQuote;
   if (!quoteRow) {
     await supabase.from("quotes").upsert(
       {
@@ -59,11 +68,6 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!quoteRow) throw new Error("Preventivo non disponibile");
 
-  const { data: itemRows } = await supabase
-    .from("inspection_items")
-    .select("*")
-    .eq("inspection_id", id)
-    .order("sort_order", { ascending: true });
   const items = (itemRows ?? []).map(rowToDocItem);
 
   const settings = rowToSettings(quoteRow);

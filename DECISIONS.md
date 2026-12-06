@@ -367,3 +367,15 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: soglie della prova visiva (2,2: pulsanti poco visibili sul Chiaro); colori fissati a mano per ogni coppia fondo/accento (24 combinazioni da mantenere, e il colore libero andava calcolato comunque); indicatore del volume con Web Audio (rimandato finché la registrazione non è provata su iPhone).
 
 **Conseguenze**: un test fallisce se un colore viene scritto fuori da `theme.ts`. I vecchi controlli sempre visibili sulle righe (Modifica, ↑, ↓, Sposta in…, Escludi, Dal listino…, Salva nel listino) stanno ora nel pannello della riga; l'etichetta "non in listino" non c'è più (si vede dall'assenza di "listino").
+
+---
+
+## 2026-12-06 — Funzioni Vercel a Francoforte
+
+**Contesto**: il cambio di schermata sembrava un caricamento. Le funzioni giravano nella regione predefinita di Vercel (Washington, `iad1`) e il database a Francoforte (`eu-central-1`): ogni lettura attraversava l'Atlantico, e la scheda del sopralluogo ne faceva sei una dopo l'altra (`/api/health` da solo: circa 0,5 secondi).
+
+**Decisione**: funzioni in `fra1` (`apps/web/vercel.json`), accanto al database. Le pagine leggono il database tutto in parallelo; al posto di "Caricamento…" una sagoma della pagina che compare solo se l'attesa supera 0,25 secondi.
+
+**Alternative considerate**: spostare il database negli Stati Uniti (i dati dei clienti devono restare in Europa); cache dei dati (complicata con dati per utente, inutile con il database vicino).
+
+**Conseguenze**: Deepgram e OpenAI vengono chiamati da Francoforte invece che dagli Stati Uniti: nessun cambio per l'utente, la trascrizione gira già in un job asincrono.

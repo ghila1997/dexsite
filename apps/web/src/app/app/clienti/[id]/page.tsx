@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { AddSiteForm } from "@/modules/clients/add-site-form";
@@ -13,7 +14,7 @@ export const metadata = { title: "Cliente · Cantiere" };
 export default function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="page">
-      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+      <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <ClientDetail params={params} />
       </Suspense>
       <BottomNav active="clienti" />

@@ -40,7 +40,7 @@
 ## Tappa 6b — Aspetto e interfaccia (costruita 2026-12-06, in prova sul telefono)
 
 - Nuova interfaccia a riquadri scuri (direzione approvata 2026-12-06, [prova visiva](https://claude.ai/artifact/H9xTY1ec8mGLKAersrVzB2)): numeri grandi, un solo colore d'accento, pulsanti tondi. Disposizione: "Registra vocale" fisso in basso, voce che si apre in un pannello dal basso invece dei comandi sempre visibili su ogni riga, schede Voci / Attività / Contesto / Vocali, schermata di registrazione con tempo grande.
-- Tutti i colori diventano variabili in un punto solo (oggi grigi e arancio sono sparsi nel CSS).
+- Tutti i colori sono variabili calcolate in un punto solo (`theme.ts`), compresi manifest, icona e colore della barra del telefono.
 - Impostazioni → Aspetto: fondo a scelta tra Grafite, Ardesia, Notte, Chiaro (mai libero, il Chiaro serve sotto il sole); accento tra 6 pronti oppure "Il tuo colore" libero, corretto da solo se non si legge sul fondo. Salvato nel profilo, applicato già al caricamento della pagina.
 - Il preventivo per il cliente resta bianco e neutro (logo e colore dell'impresa nel PDF: dopo).
 - **Prima del PDF** perché tocca tutte le schermate, preventivo compreso: farla dopo vorrebbe dire rifare due volte la stessa parte.

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { THEME_STORAGE_KEY } from "./boot";
 
@@ -16,7 +17,18 @@ export function ThemeSync({ css, themeColor }: { css: string; themeColor: string
     }
     // Da qui in poi comanda lo stile arrivato dal server.
     document.documentElement.removeAttribute("style");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
   }, [css, themeColor]);
+
+  // Colore della barra del telefono: rimesso a ogni cambio di schermata, perche' l'intestazione
+  // della pagina porta quello predefinito (leggere il profilo li' bloccherebbe il prerender).
+  const pathname = usePathname();
+  useEffect(() => {
+    setBarColor(themeColor);
+  }, [themeColor, pathname]);
   return null;
+}
+
+/** Colore della barra del browser e del telefono (quella in alto e, su Android, quella dei tasti). */
+export function setBarColor(color: string) {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
 }
