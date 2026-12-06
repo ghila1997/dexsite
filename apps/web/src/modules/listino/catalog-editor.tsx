@@ -11,7 +11,6 @@ type Values = {
   unit: string | null;
   price: number | null;
   material_cost: number | null;
-  labor_hours: number | null;
   synonyms: string[];
 };
 
@@ -22,16 +21,15 @@ function readForm(form: HTMLFormElement): Values | string {
   if (!name) return "Il nome è obbligatorio.";
   const price = parseDecimal(String(f.get("price") ?? ""));
   const material = parseDecimal(String(f.get("material_cost") ?? ""));
-  const hours = parseDecimal(String(f.get("labor_hours") ?? ""));
-  if (price === undefined || material === undefined || hours === undefined) {
-    return "Prezzo, costo materiale e ore devono essere numeri (es. 55 o 12,50).";
+  if (price === undefined || material === undefined) {
+    return "Prezzo d'acquisto e prezzo di vendita devono essere numeri (es. 55 o 12,50).";
   }
   const synonyms = String(f.get("synonyms") ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 20);
-  return { name, unit: String(f.get("unit") ?? "").trim() || null, price, material_cost: material, labor_hours: hours, synonyms };
+  return { name, unit: String(f.get("unit") ?? "").trim() || null, price, material_cost: material, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
@@ -47,24 +45,18 @@ function EntryFields({ entry }: { entry?: CatalogEntry }) {
       </label>
       <div className="row">
         <label>
-          Prezzo (€)
-          <input name="price" inputMode="decimal" defaultValue={entry?.price ?? ""} placeholder="anche dopo" />
+          Prezzo d&apos;acquisto (€)
+          <input name="material_cost" inputMode="decimal" defaultValue={entry?.materialCost ?? ""} placeholder="quanto lo paghi" />
         </label>
         <label>
           Unità
           <input name="unit" defaultValue={entry?.unit ?? ""} placeholder="pz, mq, ml…" />
         </label>
       </div>
-      <div className="row">
-        <label>
-          Costo materiale (€, facoltativo)
-          <input name="material_cost" inputMode="decimal" defaultValue={entry?.materialCost ?? ""} />
-        </label>
-        <label>
-          Ore (facoltative)
-          <input name="labor_hours" inputMode="decimal" defaultValue={entry?.laborHours ?? ""} />
-        </label>
-      </div>
+      <label>
+        Prezzo di vendita (€, facoltativo)
+        <input name="price" inputMode="decimal" defaultValue={entry?.price ?? ""} placeholder="vuoto = acquisto + ricarico del preventivo" />
+      </label>
       <label>
         Detta anche (separati da virgola)
         <input name="synonyms" defaultValue={entry?.synonyms.join(", ") ?? ""} placeholder="es. faretto, spot" />
@@ -114,7 +106,7 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
     router.refresh();
   }
 
-  const unpriced = entries.filter((e) => e.price === null).length;
+  const unpriced = entries.filter((e) => e.price === null && e.materialCost === null).length;
 
   return (
     <section className="stack">
@@ -160,17 +152,17 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
               <li key={entry.id} className="card">
                 <div className="row">
                   <strong>{entry.name}</strong>
-                  <strong className={entry.price === null ? "push error" : "push"}>
-                    {entry.price !== null ? formatEuro(entry.price) : "da prezzare"}
+                  <strong className={entry.price === null && entry.materialCost === null ? "push error" : "push"}>
+                    {entry.price !== null
+                      ? formatEuro(entry.price)
+                      : entry.materialCost !== null
+                        ? `acquisto ${formatEuro(entry.materialCost)}`
+                        : "da prezzare"}
                     {entry.unit ? ` / ${entry.unit}` : ""}
                   </strong>
                 </div>
-                {(entry.materialCost !== null || entry.laborHours !== null) && (
-                  <span className="muted">
-                    {entry.materialCost !== null ? `materiale ${formatEuro(entry.materialCost)}` : ""}
-                    {entry.materialCost !== null && entry.laborHours !== null ? " · " : ""}
-                    {entry.laborHours !== null ? `${entry.laborHours} h` : ""}
-                  </span>
+                {entry.price !== null && entry.materialCost !== null && (
+                  <span className="muted">acquisto {formatEuro(entry.materialCost)}</span>
                 )}
                 {entry.synonyms.length > 0 && <span className="muted">detta anche: {entry.synonyms.join(", ")}</span>}
                 <div className="actions">

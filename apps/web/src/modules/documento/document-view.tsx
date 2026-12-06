@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -9,6 +8,7 @@ import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures, summarize } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
+import { LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
@@ -19,10 +19,13 @@ type Props = {
   inspectionId: string;
   items: DocItem[];
   catalog: CatalogEntry[];
-  hourlyCost: number | null;
+  /** Ricarico, tariffa e arrotondamento: del preventivo se esiste, altrimenti del profilo. */
+  pricing: PricingContext;
+  /** Costo per unita' di manodopera (ora o giornata): serve solo al margine. */
+  laborCost: number | null;
 };
 
-export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props) {
+export function DocumentView({ inspectionId, items, catalog, pricing, laborCost }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -127,6 +130,7 @@ export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props
             item={item}
             voci={items.filter((i) => i.zone === "items")}
             catalog={catalog}
+            pricing={pricing}
             onUpdate={update}
             onMove={(dir) => reorder(zone, item.id, dir)}
             onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
@@ -147,7 +151,7 @@ export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props
                 </label>
               )}
             </div>
-            {zone === "items" && rows.length > 0 && <Totals items={items} hourlyCost={hourlyCost} />}
+            {zone === "items" && rows.length > 0 && <Totals items={items} pricing={pricing} laborCost={laborCost} />}
             {rows.length === 0 && <p className="muted">Nessuna riga.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
@@ -168,8 +172,8 @@ export function DocumentView({ inspectionId, items, catalog, hourlyCost }: Props
 }
 
 /** Totale, costi e margine: solo per l'artigiano, mai nel preventivo. */
-function Totals({ items, hourlyCost }: { items: DocItem[]; hourlyCost: number | null }) {
-  const s = summarize(items, hourlyCost);
+function Totals({ items, pricing, laborCost }: { items: DocItem[]; pricing: PricingContext; laborCost: number | null }) {
+  const s = summarize(items, pricing, laborCost);
   return (
     <div className="totals card">
       <div className="row">
@@ -177,28 +181,28 @@ function Totals({ items, hourlyCost }: { items: DocItem[]; hourlyCost: number | 
         <strong className="push">{formatEuro(s.revenue)}</strong>
       </div>
       <div className="row muted">
-        <span>
-          Costi (materiali {formatEuro(s.materials)}, manodopera {formatEuro(s.labor)})
-        </span>
+        <span>{s.laborWithoutCost ? "Costi dei materiali" : `Costi (materiali ${formatEuro(s.materials)}, manodopera ${formatEuro(s.labor)})`}</span>
         <span className="push">{formatEuro(s.cost)}</span>
       </div>
-      <div className="row">
-        <span>Margine</span>
-        <strong className="push">
-          {formatEuro(s.margin)}
-          {s.marginPct !== null ? ` · ${formatPct(s.marginPct)}` : ""}
-        </strong>
-      </div>
+      {!s.laborWithoutCost && (
+        <div className="row">
+          <span>Margine</span>
+          <strong className="push">
+            {formatEuro(s.margin)}
+            {s.marginPct !== null ? ` · ${formatPct(s.marginPct)}` : ""}
+          </strong>
+        </div>
+      )}
       {s.unpriced > 0 && (
         <span className="muted">
           {s.unpriced} {s.unpriced === 1 ? "voce" : "voci"} senza prezzo
         </span>
       )}
-      {s.missingHourlyCost && (
-        <span className="error">
-          Manca il costo orario: la manodopera non è conteggiata. <Link href="/app/listino">Impostalo nel listino</Link>
+      {s.missingQuantity.map((m) => (
+        <span key={m.id} className="muted">
+          {m.title}: mancano le {pricing.laborUnit === "day" ? "giornate" : "ore"}, per ora fuori dal totale
         </span>
-      )}
+      ))}
       <span className="muted">Visibile solo a te.</span>
     </div>
   );
@@ -227,13 +231,14 @@ type RowProps = {
   item: DocItem;
   voci: DocItem[];
   catalog: CatalogEntry[];
+  pricing: PricingContext;
   onUpdate: (id: string, patch: ItemUpdate, touched?: boolean) => Promise<void>;
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
 };
 
-function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
+function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -246,9 +251,8 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
     const quantity = parseDecimal(String(f.get("quantity") ?? ""));
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
     const materialCost = parseDecimal(String(f.get("material_cost") ?? ""));
-    const laborHours = parseDecimal(String(f.get("labor_hours") ?? ""));
-    if ([quantity, unitPrice, materialCost, laborHours].includes(undefined)) {
-      return setError("Quantità, prezzo, costo e ore devono essere numeri (es. 12,50).");
+    if ([quantity, unitPrice, materialCost].includes(undefined)) {
+      return setError("Quantità, prezzo e prezzo d'acquisto devono essere numeri (es. 12,50).");
     }
     const linked = String(f.get("linked") ?? "") || null;
     const blocks = f.get("blocks") === "on";
@@ -265,7 +269,6 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
             unit: String(f.get("unit") ?? "").trim() || null,
             unit_price: unitPrice ?? null,
             material_cost: materialCost ?? null,
-            labor_hours: laborHours ?? null,
           }
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
@@ -302,19 +305,22 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
                 </label>
               </div>
               <label>
-                Prezzo per unità (€)
-                <input name="unit_price" inputMode="decimal" defaultValue={item.unitPrice ?? ""} placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : ""} />
+                Prezzo d&apos;acquisto per unità (€, facoltativo)
+                <input name="material_cost" inputMode="decimal" defaultValue={item.materialCost ?? ""} />
               </label>
-              <div className="row">
-                <label>
-                  Costo materiale per unità (€)
-                  <input name="material_cost" inputMode="decimal" defaultValue={item.materialCost ?? ""} />
-                </label>
-                <label>
-                  Ore per unità
-                  <input name="labor_hours" inputMode="decimal" defaultValue={item.laborHours ?? ""} />
-                </label>
-              </div>
+              <label>
+                Prezzo al cliente per unità (€)
+                <input
+                  name="unit_price"
+                  inputMode="decimal"
+                  defaultValue={item.unitPrice ?? ""}
+                  placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : "vuoto = calcolato"}
+                />
+              </label>
+              <span className="muted">
+                Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa per le voci a{" "}
+                {pricing.laborUnit === "day" ? "giornate" : "ore"}.
+              </span>
             </>
           )}
           <label>
@@ -358,7 +364,7 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
   }
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
-  const figures = rowFigures(item, null);
+  const figures = rowFigures(item, pricing, null);
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
 
   return (
@@ -383,8 +389,22 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
             {item.quantity} {item.unit ?? ""}
           </span>
         )}
-        {item.zone === "items" && item.unitPrice !== null && item.quantity !== null && (
-          <span className="chip">{formatEuro(item.unitPrice)} cad.</span>
+        {item.zone === "items" && figures.price !== null && item.quantity !== null && (
+          <span className="chip">{formatEuro(figures.price)} cad.</span>
+        )}
+        {item.zone === "items" && figures.source === "markup" && item.materialCost !== null && (
+          <span className="chip">
+            acquisto {formatEuro(item.materialCost)}
+            {pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}
+          </span>
+        )}
+        {item.zone === "items" && figures.source === "rate" && (
+          <span className="chip">
+            tariffa {formatEuro(figures.price!)}/{LABOR_UNIT_PER[pricing.laborUnit]}
+          </span>
+        )}
+        {item.zone === "items" && figures.isLabor && figures.qty === null && (
+          <span className="chip warn">mancano le {pricing.laborUnit === "day" ? "giornate" : "ore"}</span>
         )}
         {item.spokenPrice !== null && <span className="chip warn">detto: {formatEuro(item.spokenPrice)}</span>}
         {item.catalogItemId && <span className="chip">listino</span>}
@@ -441,7 +461,8 @@ function ItemRow({ item, voci, catalog, onUpdate, onMove, onLinkCatalog, onSaveT
                 <option value="">Dal listino…</option>
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.price !== null ? formatEuro(c.price) : "da prezzare"}
+                    {c.name} ·{" "}
+                    {c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "da prezzare"}
                     {c.unit ? `/${c.unit}` : ""}
                   </option>
                 ))}

@@ -1,5 +1,6 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { parseGroupSettings } from "./build";
+import { toLaborUnit, toRounding, type PricingContext } from "@/modules/prezzi/pricing";
+import { parseGroupSettings, pricingOf } from "./build";
 import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
 type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
@@ -18,5 +19,20 @@ export function rowToSettings(r: QuoteRow): QuoteSettings {
     excludedNotes: r.excluded_notes,
     conditions: r.conditions,
     groupSettings: parseGroupSettings(r.group_settings),
+    markup: r.material_markup,
+    rate: r.hourly_rate,
+    laborUnit: toLaborUnit(r.labor_unit),
+    rounding: toRounding(r.price_rounding),
   };
+}
+
+type ProfilePricing = { hourly_rate: number | null; labor_unit: string } | null | undefined;
+
+/**
+ * Contesto di prezzo della scheda: quello del preventivo se esiste gia', altrimenti i predefiniti del profilo
+ * (cosi' scheda e preventivo danno lo stesso totale).
+ */
+export function pricingFor(quote: QuoteRow | null | undefined, profile: ProfilePricing): PricingContext {
+  if (quote) return pricingOf(rowToSettings(quote));
+  return { markup: null, rate: profile?.hourly_rate ?? null, laborUnit: toLaborUnit(profile?.labor_unit), rounding: "cent" };
 }

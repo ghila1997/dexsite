@@ -8,6 +8,7 @@ import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { DocumentView } from "@/modules/documento/document-view";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
+import { pricingFor } from "@/modules/preventivo/settings";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -56,10 +57,12 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     .order("sort_order", { ascending: true });
   const items = (itemRows ?? []).map(rowToDocItem);
 
-  const [{ data: catalogRows }, { data: profile }] = await Promise.all([
+  const [{ data: catalogRows }, { data: profile }, { data: quoteRow }] = await Promise.all([
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, labor_unit").maybeSingle(),
+    supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
+  const pricing = pricingFor(quoteRow, profile);
   const catalog = (catalogRows ?? []).map(rowToCatalogEntry);
   const processing = (notes ?? []).some((n) => ["pending", "transcribing", "extracting"].includes(n.status));
 
@@ -91,7 +94,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       </Link>
 
       <AutoRefresh active={processing} />
-      <DocumentView inspectionId={inspection.id} items={items} catalog={catalog} hourlyCost={profile?.hourly_cost ?? null} />
+      <DocumentView inspectionId={inspection.id} items={items} catalog={catalog} pricing={pricing} laborCost={profile?.hourly_cost ?? null} />
 
       <h2>Vocali ({notes?.length ?? 0})</h2>
       {!notes || notes.length === 0 ? (

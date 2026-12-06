@@ -52,6 +52,29 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- prezzi del lavoro (2026-12-06)
+  update public.quotes set material_markup = 25, hourly_rate = 35, price_rounding = 'ten_cents' where id = qa;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a salvare ricarico, tariffa e arrotondamento'; end if;
+  begin
+    update public.quotes set price_rounding = 'mezzo' where id = qa;
+    raise exception 'arrotondamento non previsto accettato';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.quotes set material_markup = -10 where id = qa;
+    raise exception 'ricarico negativo accettato';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.quotes set labor_unit = 'day' where id = qa;
+    raise exception 'unita'' della manodopera cambiata dopo la nascita';
+  exception when insufficient_privilege then null;
+  end;
+  update public.profiles set hourly_rate = 250, labor_unit = 'day' where owner_id = a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a salvare tariffa e unita'''; end if;
+
   update public.profiles set default_vat_rate = 10, default_conditions = 'Validita'' 30 giorni' where owner_id = a;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a salvare i predefiniti'; end if;
@@ -66,6 +89,14 @@ begin
   update public.quotes set discount = 0 where id = qa;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B modifica il preventivo di A'; end if;
+  update public.quotes set material_markup = 0, hourly_rate = 1 where id = qa;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B modifica ricarico o tariffa di A'; end if;
+  select count(*) into n from public.profiles where hourly_rate is not null;
+  if n <> 0 then raise exception 'LEAK: B legge la tariffa di A'; end if;
+  update public.profiles set hourly_rate = 1 where owner_id = a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B modifica la tariffa di A'; end if;
   select count(*) into n from public.profiles where default_conditions is not null;
   if n <> 0 then raise exception 'LEAK: B legge le condizioni di A'; end if;
 

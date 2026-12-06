@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rowToCatalogEntry } from "@/modules/documento/server";
 import { CatalogEditor } from "@/modules/listino/catalog-editor";
 import { HourlyCostForm } from "@/modules/listino/hourly-cost-form";
+import { toLaborUnit } from "@/modules/prezzi/pricing";
 
 export const metadata = { title: "Listino · Cantiere" };
 
@@ -31,12 +32,15 @@ async function ListinoContent() {
 
   const [{ data: rows }, { data: profile }] = await Promise.all([
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, labor_unit").maybeSingle(),
   ]);
 
   return (
     <>
-      <HourlyCostForm ownerId={user.id} initial={profile?.hourly_cost ?? null} />
+      <HourlyCostForm
+        ownerId={user.id}
+        initial={{ rate: profile?.hourly_rate ?? null, unit: toLaborUnit(profile?.labor_unit), cost: profile?.hourly_cost ?? null }}
+      />
       <CatalogEditor entries={(rows ?? []).map(rowToCatalogEntry)} />
     </>
   );

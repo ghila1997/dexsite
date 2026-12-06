@@ -1,3 +1,5 @@
+import type { LaborUnit, Rounding } from "@/modules/prezzi/pricing";
+
 export const VAT_RATES = [22, 10, 4, 0] as const;
 export type VatRate = (typeof VAT_RATES)[number];
 
@@ -16,6 +18,12 @@ export type QuoteSettings = {
   excludedNotes: string | null;
   conditions: string | null;
   groupSettings: GroupSettings;
+  /** Ricarico materiali in %; null = materiale al costo. */
+  markup: number | null;
+  /** Tariffa al cliente di questo lavoro (copiata dal profilo alla nascita). */
+  rate: number | null;
+  laborUnit: LaborUnit;
+  rounding: Rounding;
 };
 
 export const DEFAULT_SETTINGS: QuoteSettings = {
@@ -26,6 +34,10 @@ export const DEFAULT_SETTINGS: QuoteSettings = {
   excludedNotes: null,
   conditions: null,
   groupSettings: {},
+  markup: null,
+  rate: null,
+  laborUnit: "hour",
+  rounding: "cent",
 };
 
 /** Una riga come la vede il cliente. */
@@ -54,6 +66,8 @@ export type ClientGroup = {
 export type QuoteWarnings = {
   empty: boolean;
   unpriced: { id: string; title: string }[];
+  /** Voci di manodopera senza ore o giornate: fuori dal totale. */
+  missingQuantity: { id: string; title: string }[];
   blockingTasks: { id: string; title: string; itemTitle: string }[];
   /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
   internalPriced: { id: string; title: string }[];

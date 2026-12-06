@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { parseDecimal } from "@/modules/prezzi/format";
+import { LABOR_UNIT_PER, toRounding, type Rounding } from "@/modules/prezzi/pricing";
 import { toVatRate } from "./settings";
 import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
@@ -23,6 +24,12 @@ const VAT_LABELS: Record<VatRate, string> = {
   0: "0% (esente, reverse charge…)",
 };
 
+const ROUNDING_LABELS: Record<Rounding, string> = {
+  cent: "al centesimo (12,37 €)",
+  ten_cents: "ai 10 centesimi (12,40 €)",
+  euro: "all'euro (12 €)",
+};
+
 function textOrNull(v: FormDataEntryValue | null): string | null {
   const t = String(v ?? "").trim();
   return t === "" ? null : t;
@@ -36,9 +43,16 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
   function read(form: HTMLFormElement) {
     const f = new FormData(form);
     const discount = parseDecimal(String(f.get("discount") ?? ""));
+    const markup = parseDecimal(String(f.get("material_markup") ?? ""));
+    const rate = parseDecimal(String(f.get("hourly_rate") ?? ""));
     return {
       discount,
+      markup,
+      rate,
       patch: {
+        material_markup: markup ?? null,
+        hourly_rate: rate ?? null,
+        price_rounding: toRounding(f.get("price_rounding")),
         group_mode: f.get("group_mode") === "room" ? "room" : "none",
         vat_rate: toVatRate(Number(f.get("vat_rate"))),
         discount: discount ?? null,
@@ -52,8 +66,12 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage(null);
-    const { discount, patch } = read(e.currentTarget);
+    const { discount, markup, rate, patch } = read(e.currentTarget);
     if (discount === undefined) return setMessage({ ok: false, text: "Lo sconto deve essere un numero in euro, es. 50 o 49,90." });
+    if (markup === undefined || (markup !== null && markup > 1000)) {
+      return setMessage({ ok: false, text: "Il ricarico deve essere una percentuale, es. 0, 20 o 25,5." });
+    }
+    if (rate === undefined) return setMessage({ ok: false, text: "La tariffa deve essere un numero in euro, es. 35 o 250." });
     setBusy(true);
     const { error } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
@@ -79,8 +97,35 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
 
   const isDefault = settings.vatRate === defaults.vatRate && (settings.conditions ?? "") === (defaults.conditions ?? "");
 
+  const per = LABOR_UNIT_PER[settings.laborUnit];
+
   return (
     <form className="form card quote-form" onSubmit={save} noValidate>
+      <strong>Prezzi di questo lavoro</strong>
+      <div className="row">
+        <label>
+          Ricarico materiali (%)
+          <input name="material_markup" inputMode="decimal" defaultValue={settings.markup ?? ""} placeholder="0 = al costo" />
+        </label>
+        <label>
+          Tariffa (€/{per})
+          <input name="hourly_rate" inputMode="decimal" defaultValue={settings.rate ?? ""} placeholder="non impostata" />
+        </label>
+      </div>
+      <label>
+        Arrotonda i prezzi calcolati
+        <select name="price_rounding" defaultValue={settings.rounding}>
+          {(Object.keys(ROUNDING_LABELS) as Rounding[]).map((r) => (
+            <option key={r} value={r}>
+              {ROUNDING_LABELS[r]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="muted">
+        Il ricarico si applica alle voci con prezzo d&apos;acquisto e senza un prezzo scritto; la tariffa alle voci a {per === "ora" ? "ore" : "giornate"}. Il cliente vede solo il prezzo finale.
+      </span>
+      <strong>Impostazioni</strong>
       <label>
         Raggruppa le voci
         <select name="group_mode" defaultValue={settings.groupMode}>

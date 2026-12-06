@@ -7,6 +7,7 @@ export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: str
   const any =
     warnings.empty ||
     warnings.unpriced.length > 0 ||
+    warnings.missingQuantity.length > 0 ||
     warnings.blockingTasks.length > 0 ||
     warnings.internalPriced.length > 0 ||
     warnings.discountTooHigh;
@@ -28,6 +29,11 @@ export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: str
             ))}
           </li>
         )}
+        {warnings.missingQuantity.map((m) => (
+          <li key={m.id}>
+            Mancano le ore (o giornate) di <Link href={href(m.id)}>{m.title}</Link>: per ora non compare nel preventivo.
+          </li>
+        ))}
         {warnings.blockingTasks.map((t) => (
           <li key={t.id}>
             Prezzo in sospeso per «{t.itemTitle}»: <Link href={href(t.id)}>{t.title}</Link>

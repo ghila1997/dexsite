@@ -8,9 +8,11 @@ import { buildClientQuote } from "@/modules/preventivo/build";
 import { QuotePreview } from "@/modules/preventivo/quote-preview";
 import { QuoteSettingsForm } from "@/modules/preventivo/quote-settings-form";
 import { QuoteWarningsBox } from "@/modules/preventivo/quote-warnings";
+import { pricingOf } from "@/modules/preventivo/build";
 import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
 import { summarize } from "@/modules/prezzi/calc";
 import { formatEuro, formatPct } from "@/modules/prezzi/format";
+import { toLaborUnit } from "@/modules/prezzi/pricing";
 
 export const metadata = { title: "Preventivo · Cantiere" };
 
@@ -36,7 +38,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const [{ data: inspection }, { data: profile }] = await Promise.all([
     supabase.from("inspections").select("id, started_at, sites(address, clients(name))").eq("id", id).maybeSingle(),
-    supabase.from("profiles").select("hourly_cost, default_vat_rate, default_conditions").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, labor_unit, default_vat_rate, default_conditions").maybeSingle(),
   ]);
   if (!inspection) notFound();
 
@@ -49,6 +51,9 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
         inspection_id: id,
         vat_rate: toVatRate(profile?.default_vat_rate),
         conditions: profile?.default_conditions ?? null,
+        // Tariffa e unita' della manodopera si copiano: cambiare il profilo non sposta questo preventivo.
+        hourly_rate: profile?.hourly_rate ?? null,
+        labor_unit: toLaborUnit(profile?.labor_unit),
       },
       { onConflict: "inspection_id", ignoreDuplicates: true },
     );
@@ -68,6 +73,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
   const hourlyCost = profile?.hourly_cost ?? null;
   const costs = summarize(
     items.filter((i) => i.visibility === "pdf"),
+    pricingOf(settings),
     hourlyCost,
   );
   const margin = Math.round((quote.taxable - costs.cost) * 100) / 100;
@@ -104,17 +110,19 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
           <strong className="push">{formatEuro(quote.taxable)}</strong>
         </div>
         <div className="row muted">
-          <span>Costi (materiali e manodopera)</span>
+          <span>{costs.laborWithoutCost ? "Costi dei materiali" : "Costi (materiali e manodopera)"}</span>
           <span className="push">{formatEuro(costs.cost)}</span>
         </div>
-        <div className="row">
-          <span>Margine</span>
-          <strong className="push">
-            {formatEuro(margin)}
-            {quote.taxable > 0 ? ` · ${formatPct(margin / quote.taxable)}` : ""}
-          </strong>
-        </div>
-        {costs.missingHourlyCost && <span className="error">Manca il costo orario: la manodopera non è conteggiata.</span>}
+        {!costs.laborWithoutCost && (
+          <div className="row">
+            <span>Margine</span>
+            <strong className="push">
+              {formatEuro(margin)}
+              {quote.taxable > 0 ? ` · ${formatPct(margin / quote.taxable)}` : ""}
+            </strong>
+          </div>
+        )}
+        {costs.laborWithoutCost && <span className="muted">Il margine compare se imposti quanto ti costa la manodopera nel listino.</span>}
         <span className="muted">Visibile solo a te, non compare nel preventivo.</span>
       </div>
     </>

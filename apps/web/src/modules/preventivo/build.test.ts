@@ -189,3 +189,42 @@ describe("parseGroupSettings", () => {
     expect(parseGroupSettings({ cucina: { totalOnly: true }, bagno: { totalOnly: "si" }, x: 3 })).toEqual({ cucina: { totalOnly: true } });
   });
 });
+
+describe("buildClientQuote: prezzi calcolati (ricarico e tariffa)", () => {
+  it("acquisto + ricarico e Manodopera a tariffa; il cliente vede solo il prezzo finale", () => {
+    const q = buildClientQuote(
+      [item({ title: "Pittura lavabile", quantity: 3, unit: "l", materialCost: 10 }), item({ title: "Manodopera", quantity: 16, unit: "ore" })],
+      settings({ markup: 25, rate: 35 }),
+    );
+    const lines = q.groups[0].lines;
+    expect(lines.map((l) => [l.title, l.unitPrice, l.amount])).toEqual([
+      ["Pittura lavabile", 12.5, 37.5],
+      ["Manodopera", 35, 560],
+    ]);
+    expect(q.subtotal).toBe(597.5);
+    expect(JSON.stringify(q.groups)).not.toContain("materialCost");
+  });
+
+  it("ricarico vuoto: materiale al costo", () => {
+    const q = buildClientQuote([item({ quantity: 3, materialCost: 10 })], settings());
+    expect(q.subtotal).toBe(30);
+  });
+
+  it("il prezzo scritto non segue il ricarico", () => {
+    const q = buildClientQuote([item({ quantity: 3, materialCost: 10, unitPrice: 12 })], settings({ markup: 50 }));
+    expect(q.subtotal).toBe(36);
+  });
+
+  it("Manodopera senza ore: non compare al cliente, avviso, non conta come 'senza prezzo'", () => {
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore" }), item({ title: "Presa", unitPrice: 50 })], settings({ rate: 35 }));
+    expect(q.groups[0].lines.map((l) => l.title)).toEqual(["Presa"]);
+    expect(q.warnings.missingQuantity.map((m) => m.title)).toEqual(["Manodopera"]);
+    expect(q.warnings.unpriced).toEqual([]);
+    expect(q.warnings.empty).toBe(false);
+  });
+
+  it("senza tariffa la Manodopera con ore e' 'senza prezzo'", () => {
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 8 })], settings());
+    expect(q.warnings.unpriced.map((u) => u.title)).toEqual(["Manodopera"]);
+  });
+});

@@ -74,3 +74,19 @@ describe("buildMessages", () => {
     expect(empty).toMatch(/vuoto|nessuna/i);
   });
 });
+
+describe("buildMessages: Manodopera", () => {
+  const labor: DocItem = { ...existing, id: "lab-1", title: "Manodopera", room: null, quantity: null, unit: "giornate", touched: false };
+  const msgs = buildMessages("ci vogliono tre giorni in due", [labor]);
+  const system = msgs.find((m) => m.role === "system")?.content ?? "";
+  const user = msgs.find((m) => m.role === "user")?.content ?? "";
+
+  it("mostra l'unita' della voce anche senza quantita'", () => {
+    expect(user).toContain("lab-1");
+    expect(user).toContain("unità=giornate");
+  });
+  it("chiede di aggiornare la voce esistente e di non convertire tra ore e giornate", () => {
+    expect(system).toMatch(/manodopera/i);
+    expect(system).toMatch(/non convertire/i);
+  });
+});

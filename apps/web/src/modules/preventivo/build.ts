@@ -2,7 +2,12 @@ import { z } from "zod";
 import { groupByRoom } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
 import { rowFigures } from "@/modules/prezzi/calc";
+import type { PricingContext } from "@/modules/prezzi/pricing";
 import type { ClientGroup, ClientLine, ClientQuote, GroupSettings, QuoteSettings } from "./types";
+
+export function pricingOf(s: Pick<QuoteSettings, "markup" | "rate" | "laborUnit" | "rounding">): PricingContext {
+  return { markup: s.markup, rate: s.rate, laborUnit: s.laborUnit, rounding: s.rounding };
+}
 
 /** Chiave del gruppo unico quando non si raggruppa. */
 export const ALL_KEY = "*";
@@ -24,15 +29,16 @@ export function parseGroupSettings(raw: unknown): GroupSettings {
   return out;
 }
 
-function toLine(row: DocItem, showPrice: boolean): ClientLine {
+function toLine(row: DocItem, showPrice: boolean, ctx: PricingContext): ClientLine {
+  const f = rowFigures(row, ctx, null);
   return {
     id: row.id,
     title: row.title,
     detail: row.detail,
     quantity: row.quantity,
     unit: row.unit,
-    unitPrice: row.unitPrice,
-    amount: rowFigures(row, null).revenue,
+    unitPrice: f.price,
+    amount: f.revenue,
     showPrice,
   };
 }
@@ -46,7 +52,11 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
   const sorted = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
   const voci = sorted.filter((i) => i.zone === "items");
   const visible = voci.filter((i) => i.visibility === "pdf");
-  const included = visible.filter((i) => !i.excluded);
+  const ctx = pricingOf(settings);
+  const figures = new Map(voci.map((v) => [v.id, rowFigures(v, ctx, null)]));
+  // Manodopera senza ore o giornate: non compare al cliente finche' non ha la quantita' (avviso).
+  const missingQuantity = visible.filter((i) => !i.excluded && figures.get(i.id)!.qty === null);
+  const included = visible.filter((i) => !i.excluded && figures.get(i.id)!.qty !== null);
 
   const rawGroups =
     settings.groupMode === "room"
@@ -57,7 +67,7 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
 
   const groups: ClientGroup[] = rawGroups.map((g) => {
     const totalOnly = settings.groupSettings[g.key]?.totalOnly ?? false;
-    const lines = g.rows.map((r) => toLine(r, !totalOnly));
+    const lines = g.rows.map((r) => toLine(r, !totalOnly, ctx));
     const total = round2(lines.reduce((s, l) => s + (l.amount ?? 0), 0));
     return { key: g.key, label: g.label, totalOnly, lines, total };
   });
@@ -84,11 +94,12 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
     vat,
     total,
     warnings: {
-      empty: included.length === 0,
-      unpriced: included.filter((i) => i.unitPrice === null).map((i) => ({ id: i.id, title: i.title })),
+      empty: included.length === 0 && missingQuantity.length === 0,
+      unpriced: included.filter((i) => figures.get(i.id)!.price === null).map((i) => ({ id: i.id, title: i.title })),
+      missingQuantity: missingQuantity.map((i) => ({ id: i.id, title: i.title })),
       blockingTasks,
       internalPriced: voci
-        .filter((i) => i.visibility === "internal" && !i.excluded && i.unitPrice !== null)
+        .filter((i) => i.visibility === "internal" && !i.excluded && figures.get(i.id)!.price !== null)
         .map((i) => ({ id: i.id, title: i.title })),
       discountTooHigh: wanted > subtotal,
     },

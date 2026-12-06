@@ -244,6 +244,8 @@ export type Database = {
           default_conditions: string | null;
           default_vat_rate: number;
           hourly_cost: number | null;
+          hourly_rate: number | null;
+          labor_unit: string;
           owner_id: string;
         };
         ComputedFields: never;
@@ -253,6 +255,8 @@ export type Database = {
           default_conditions?: string | null;
           default_vat_rate?: number;
           hourly_cost?: number | null;
+          hourly_rate?: number | null;
+          labor_unit?: string;
           owner_id?: string;
         };
         Update: {
@@ -261,6 +265,8 @@ export type Database = {
           default_conditions?: string | null;
           default_vat_rate?: number;
           hourly_cost?: number | null;
+          hourly_rate?: number | null;
+          labor_unit?: string;
           owner_id?: string;
         };
         Relationships: [];
@@ -275,6 +281,10 @@ export type Database = {
           group_settings: NonNullable<Json>;
           id: string;
           included_notes: string | null;
+          hourly_rate: number | null;
+          labor_unit: string;
+          material_markup: number | null;
+          price_rounding: string;
           inspection_id: string;
           owner_id: string;
           updated_at: string;
@@ -290,6 +300,10 @@ export type Database = {
           group_settings?: NonNullable<Json>;
           id?: string;
           included_notes?: string | null;
+          hourly_rate?: number | null;
+          labor_unit?: string;
+          material_markup?: number | null;
+          price_rounding?: string;
           inspection_id: string;
           owner_id?: string;
           updated_at?: string;
@@ -304,6 +318,10 @@ export type Database = {
           group_settings?: NonNullable<Json>;
           id?: string;
           included_notes?: string | null;
+          hourly_rate?: number | null;
+          labor_unit?: string;
+          material_markup?: number | null;
+          price_rounding?: string;
           inspection_id?: string;
           owner_id?: string;
           updated_at?: string;
