@@ -241,6 +241,8 @@ export type Database = {
           hourly_rate: number | null;
           daily_rate: number | null;
           owner_id: string;
+          theme_accent: string;
+          theme_bg: string;
         };
         ComputedFields: never;
         Insert: {
@@ -252,6 +254,8 @@ export type Database = {
           hourly_rate?: number | null;
           daily_rate?: number | null;
           owner_id?: string;
+          theme_accent?: string;
+          theme_bg?: string;
         };
         Update: {
           business_name?: string | null;
@@ -262,6 +266,8 @@ export type Database = {
           hourly_rate?: number | null;
           daily_rate?: number | null;
           owner_id?: string;
+          theme_accent?: string;
+          theme_bg?: string;
         };
         Relationships: [];
       };

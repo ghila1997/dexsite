@@ -11,13 +11,14 @@ import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { settingsFor } from "@/modules/preventivo/settings";
+import { Icon } from "@/modules/aspetto/icons";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
 export default function InspectionPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="page">
-      <Suspense fallback={<p>Caricamento…</p>}>
+    <main className="page with-dock">
+      <Suspense fallback={<p className="muted">Caricamento…</p>}>
         <InspectionDetail params={params} />
       </Suspense>
     </main>
@@ -80,23 +81,54 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const site = inspection.sites;
   const client = site?.clients;
+  const quoteHref = `/app/sopralluoghi/${inspection.id}/preventivo`;
+  const working = (notes ?? []).filter((n) => n.status !== "done");
+  const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
+  const tasksOpen = items.filter((i) => i.zone === "tasks" && !i.done).length;
 
   return (
     <>
-      <Link href={client ? `/app/clienti/${client.id}` : "/app/clienti"} className="back">
-        ← {client?.name ?? "Clienti"}
-      </Link>
-      <h1>Sopralluogo</h1>
-      <p className="muted">
-        {site?.address} · {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
-        {inspection.status === "open" ? "aperto" : "chiuso"}
-      </p>
+      <header className="topbar">
+        <Link href={client ? `/app/clienti/${client.id}` : "/app/clienti"} className="cb" aria-label={`Indietro: ${client?.name ?? "Clienti"}`}>
+          <Icon name="back" />
+        </Link>
+        <div className="ttl">
+          {client?.name ?? "Sopralluogo"}
+          <small>
+            {site?.address} · {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
+            {inspection.status === "open" ? "aperto" : "chiuso"}
+          </small>
+        </div>
+        <Link href={quoteHref} className="cb" aria-label="Preventivo">
+          <Icon name="doc" />
+        </Link>
+      </header>
 
-      <InspectionControls ownerId={user.id} inspectionId={inspection.id} status={inspection.status as "open" | "closed"} />
+      <InternalTotalsCard
+        totals={totals}
+        warnings={quote.warnings}
+        stats={[
+          { label: "voci", value: items.filter((i) => i.zone === "items" && !i.excluded).length },
+          { label: "attività aperte", value: tasksOpen, warn: tasksOpen > 0 },
+          { label: "vocali", value: notes?.length ?? 0 },
+        ]}
+      />
 
-      <Link href={`/app/sopralluoghi/${inspection.id}/preventivo`} className="button">
-        Preventivo →
-      </Link>
+      {working.length > 0 && (
+        <section className="tile" aria-label="Vocali in elaborazione">
+          {working.map((n) => (
+            <div key={n.id} className="live">
+              <span className="cb acc">
+                <Icon name="mic" />
+              </span>
+              <span className="live-t">
+                <b>Vocale {indexOf.get(n.id)}</b>
+                <NoteStatus id={n.id} status={n.status} error={n.error} />
+              </span>
+            </div>
+          ))}
+        </section>
+      )}
 
       <AutoRefresh active={processing} />
       <DocumentView
@@ -104,35 +136,44 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         items={items}
         catalog={catalog}
         pricing={pricingOf(settings)}
-        totals={<InternalTotalsCard totals={totals} warnings={quote.warnings} />}
+        notesCount={notes?.length ?? 0}
+        notes={
+          !notes || notes.length === 0 ? (
+            <p className="muted empty">Nessun vocale ancora. Tocca &quot;Registra vocale&quot; qui sotto.</p>
+          ) : (
+            <ol className="tile group rows">
+              {notes.map((n, i) => {
+                const url = urlByPath.get(n.storage_path);
+                return (
+                  <li key={n.id} className="row-item stack-sm">
+                    <span className="row-title">
+                      Vocale {i + 1}{" "}
+                      <span className="muted">
+                        · {formatDuration(n.duration_ms)} ·{" "}
+                        {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    </span>
+                    {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
+                    {n.transcript && (
+                      <details>
+                        <summary>Trascrizione</summary>
+                        <p className="muted">{n.transcript}</p>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )
+        }
       />
 
-      <h2>Vocali ({notes?.length ?? 0})</h2>
-      {!notes || notes.length === 0 ? (
-        <p className="muted">Nessun vocale ancora.</p>
-      ) : (
-        <ol className="list">
-          {notes.map((n, i) => {
-            const url = urlByPath.get(n.storage_path);
-            return (
-              <li key={n.id} className="card stack">
-                <span>
-                  Vocale {i + 1} · {formatDuration(n.duration_ms)} ·{" "}
-                  {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
-                </span>
-                {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
-                <NoteStatus id={n.id} status={n.status} error={n.error} />
-                {n.transcript && (
-                  <details>
-                    <summary>Trascrizione</summary>
-                    <p className="muted">{n.transcript}</p>
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      <InspectionControls
+        ownerId={user.id}
+        inspectionId={inspection.id}
+        status={inspection.status as "open" | "closed"}
+        quoteHref={quoteHref}
+      />
     </>
   );
 }

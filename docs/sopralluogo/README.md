@@ -16,6 +16,7 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 - **Registrazione**: `MediaRecorder` con il primo formato supportato (`audio/mp4` su Safari/iPhone, `webm` su Chrome), massimo 5 minuti per vocale. Allo stop il vocale diventa un `PendingNote` con un id generato sul telefono.
 - **Coda**: il vocale resta in IndexedDB (`idb-store.ts`) finché l'invio non è confermato. `createFlusher` (`queue.ts`) invia in ordine di registrazione, tiene in coda i falliti, non parte due volte in contemporanea. Riparte al caricamento della pagina e quando torna la rete (`online`).
 - **Invio idempotente** (`upload.ts`): carica il file in `{owner_id}/{sopralluogo}/{vocale}.{estensione}` e inserisce la riga in `voice_notes` con lo stesso id. Se file o riga esistono già (tentativo precedente arrivato a metà) li considera fatti.
+- **Interfaccia**: "Registra vocale" fisso in basso, accanto al pulsante del preventivo. Durante la registrazione una schermata a tutto schermo mostra il tempo in grande, Annulla (dopo 3 secondi chiede conferma, poi il vocale non si salva) e Fine (salva e invia). Nessuna lettura del volume dal microfono: su iPhone aprire un secondo uso del microfono è un rischio per la registrazione.
 - **Chiusura**: `status = closed` con `closed_at`. Il pulsante è disattivo durante la registrazione e finché ci sono vocali in coda. Da chiuso non si aggiungono vocali né si riapre (lo impone il database).
 - **Riascolto**: la pagina genera link firmati a scadenza di 10 minuti (il bucket è privato).
 - **Storage**: bucket `audio` privato, limite 25 MB, tipi audio consentiti; regole solo di lettura e inserimento nella propria cartella (prima parte del percorso = `auth.uid()`).
@@ -24,7 +25,7 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 
 Dall'iPhone, nella PWA installata:
 1. Crea un cliente e premi "Inizia sopralluogo".
-2. Registra tre vocali di seguito e riascoltali.
+2. Registra tre vocali di seguito con "Registra vocale" e Fine; riascoltali nella scheda "Vocali". Prova anche Annulla: quel vocale non compare.
 3. In modo aereo registra un vocale: compare "in attesa di invio"; riattiva la rete e parte da solo.
 4. Chiudi il sopralluogo, esci e rientra: i vocali ci sono.
 

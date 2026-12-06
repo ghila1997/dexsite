@@ -1,0 +1,40 @@
+# Modulo: Aspetto
+
+> Descrive lo stato attuale del modulo, com'è davvero. Si aggiorna insieme al codice.
+
+## Responsabilità
+
+I colori, il font, le icone e la disposizione comune delle schermate, più l'aspetto scelto da ogni artigiano: fondo (Grafite, Ardesia, Notte, Chiaro) e accento (Menta, Arancio, Ciano, Blu, Giallo, Lilla oppure "Il tuo colore"). Predefinito: Grafite + Menta. NON fa: logo e colore dell'impresa nel PDF; il foglio del preventivo per il cliente resta sempre bianco.
+
+## Interfacce
+
+- **Espone**: pagina `/app/impostazioni` (Aspetto e Account); colonne `profiles.theme_bg`, `profiles.theme_accent`; in `src/modules/aspetto/`: `theme.ts` (`resolveTheme`, `themeCss`, `parseBg`, `parseAccent`, `DEFAULT_THEME`), `ThemeStyle` (applica l'aspetto nel layout `/app`), `ThemeSync`, `boot.ts` (script di avvio), `AppearanceForm`, `BottomNav`, `Icon`.
+- **Consuma**: Tenancy (il profilo con RLS e permessi per colonna).
+
+## Come funziona
+
+- **Un solo posto per i colori**: `theme.ts` calcola tutte le variabili (`--bg`, `--tile`, `--hero`, `--tile2`, `--line`, `--ink`, `--ink2`, `--acc`, `--acc-fill`, `--on-acc`, `--warn`, `--ok`, `--backdrop`, `--paper*`). `globals.css` usa solo le variabili; `no-hardcoded-colors.test.ts` fallisce se un colore è scritto altrove (anche icone e manifest prendono i colori da `DEFAULT_THEME`).
+- **Leggibilità**: ogni colore di testo si schiarisce (fondi scuri) o si scurisce (Chiaro) finché ha contrasto almeno 4,5 su fondo e riquadri; il pulsante pieno almeno 3; il testo sul pulsante è bianco o nero, quello che si legge meglio. Vale anche per gli accenti pronti, per gli avvisi e per il testo secondario. Con "Il tuo colore" la pagina dice se è stato regolato.
+- **Valori salvati**: il database accetta solo i nomi dei fondi, i nomi degli accenti o `#rrggbb` minuscolo (vincolo `check`); il codice li ricontrolla prima di usarli (`parseBg`, `parseAccent`): qualsiasi altra cosa torna al predefinito. Nella pagina finiscono solo valori calcolati da `resolveTheme`.
+- **Applicazione**: il layout principale mette l'aspetto predefinito; il layout di `/app` legge il profilo e aggiunge `:root{…}` con quello scelto. Per evitare il lampo dei colori sbagliati mentre la pagina arriva, `ThemeSync` ricorda l'ultimo aspetto sul telefono (`localStorage`, chiave `cantiere-theme`) e uno script nel `<head>` lo applica prima del disegno; arrivato lo stile del server, lo script cede. Lo script accetta solo testo fatto di variabili CSS, mai `url(...)`. All'uscita ("Esci") la memoria si svuota.
+- **Impostazioni → Aspetto**: la scelta si vede subito su tutta la pagina; resta solo con "Salva aspetto". Uscendo senza salvare torna quella salvata.
+- **Disposizione**: barra in basso (Home, Clienti, Listino, Impostazioni) nelle pagine principali, messa da ogni pagina con la sua sezione; nel sopralluogo e nel preventivo c'è la barra in alto con pulsanti tondi, e nel sopralluogo "Registra vocale" fisso in basso. Font Plus Jakarta Sans incluso nell'app (`next/font`). Icone a tratto disegnate in `icons.tsx`.
+
+## Come si prova
+
+Sul telefono (meglio iPhone, nella PWA):
+1. Entra: fondo grafite, accento menta.
+2. Impostazioni → Aspetto: scegli Chiaro e Giallo, salva; poi "Il tuo colore" con un blu scurissimo: la scritta dice che è stato regolato e tutto si legge.
+3. Esci e rientra da un altro browser: l'aspetto è quello salvato.
+4. Ricarica più volte una pagina con il fondo Chiaro: non deve comparire un lampo scuro.
+5. Test: `theme.test.ts` (tutte le combinazioni e colori difficili, valori malevoli), `boot.test.ts`, `no-hardcoded-colors.test.ts`; database: [supabase/tests/rls_profiles.sql](../../supabase/tests/rls_profiles.sql), deve finire con `OK` (eseguito il 2026-12-06).
+
+## Decisioni rilevanti
+
+Vedi [DECISIONS.md](../../DECISIONS.md): "Nuova interfaccia e aspetto scelto dall'artigiano, prima del PDF" e "Aspetto: come è stato costruito".
+
+## Trappole note / attenzioni
+
+- I permessi su `profiles` sono per colonna: una colonna nuova da modificare dall'app va aggiunta con `grant update (…)`.
+- Primo accesso su un telefono nuovo: finché la pagina non arriva si vede l'aspetto predefinito (non c'è ancora nulla in memoria).
+- Il pannello dal basso è un `<dialog>` nativo: non chiamare `close()` allo smontaggio, l'evento arriverebbe dopo e richiuderebbe un pannello appena riaperto.

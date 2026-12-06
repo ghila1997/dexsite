@@ -22,12 +22,16 @@ Il documento vivo di un sopralluogo: righe divise in tre zone (Contesto, Voci di
 7. La pagina si aggiorna da sola finché ci sono vocali in elaborazione (`AutoRefresh`); un vocale rimasto `pending` riparte da solo all'apertura.
 8. Modelli e chiavi: `DEEPGRAM_API_KEY` e `OPENAI_API_KEY` solo lato server (variabili sensibili su Vercel); `DEEPGRAM_MODEL` e `OPENAI_MODEL` opzionali (predefiniti `nova-3` e `gpt-5.4-mini`).
 
+## Interfaccia
+
+La scheda del sopralluogo ha quattro schede (Voci, Attività, Contesto, Vocali). Ogni riga mostra titolo, una riga di sintesi (quantità, prezzo unitario o tariffa, ambiente, dettaglio), l'importo e solo le etichette utili (avvisi in colore, poi listino, interna, esclusa, modificata); "Forse…?" resta sulla riga. Un tocco apre un pannello dal basso (`<dialog>` nativo) con i campi e le azioni: Su, Giù, Escludi, Nel listino, Sposta in, Prendi i prezzi dal listino. Un link `#item-…` (dagli avvisi del preventivo) apre la scheda giusta e porta alla riga, una volta sola.
+
 ## Come si prova
 
 1. Apri un sopralluogo e registra: "in cucina 3 prese, 1 schuko e 2 bipasso, poi un faretto nel soggiorno, devo chiedere conferma del colore".
-2. Sotto "Vocali" lo stato passa da trascrizione ad aggiornamento a "Elaborato"; compaiono le righe nelle tre zone, la trascrizione è aprendo "Trascrizione".
-3. Modifica una quantità e registra un secondo vocale: la modifica resta.
-4. Sposta una riga in un'altra zona, escludila, riordinala; segna un'attività come fatta o collegala a una voce con "blocca il prezzo".
+2. Nel riquadro sotto il totale lo stato passa da trascrizione ad aggiornamento, poi il riquadro sparisce; le righe compaiono nelle schede Voci, Attività e Contesto. La trascrizione è nella scheda "Vocali".
+3. Tocca una riga: si apre il pannello dal basso. Modifica una quantità, salva e registra un secondo vocale: la modifica resta.
+4. Dal pannello sposta una riga in un'altra zona, escludila, riordinala (Su/Giù); segna un'attività come fatta (casella sulla riga) o collegala a una voce con "blocca il prezzo".
 5. Test del database: [supabase/tests/rls_document.sql](../../supabase/tests/rls_document.sql), deve finire con `OK` (eseguito il 2026-12-05).
 
 ## Decisioni rilevanti

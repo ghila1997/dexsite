@@ -348,3 +348,22 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: solo combinazioni pronte (più semplice, ma l'utente vuole il colore libero); solo colore libero (rischio di combinazioni illeggibili); farla dopo il PDF (si rifarebbe la grafica del preventivo due volte).
 
 **Conseguenze**: tutte le schermate vanno toccate; il PDF parte da una grafica già stabile. Aspetto predefinito per chi entra la prima volta: Grafite con accento menta (scelta dell'utente).
+
+---
+
+## 2026-12-06 — Aspetto: come è stato costruito
+
+**Contesto**: costruzione della tappa 6b. Il design approvato lasciava aperte alcune scelte tecniche, e la prova visiva usava soglie di contrasto basse (2,2 per i pulsanti).
+
+**Decisione**:
+- **Tutti i colori calcolati da una funzione** (`resolveTheme`): anche per gli accenti pronti testo, pulsante, avvisi e testo secondario si regolano finché si leggono (testo 4,5, pulsanti 3, testo sul pulsante bianco o nero). Niente tabelle di colori scritte a mano per ogni fondo. Su Chiaro gli accenti escono più scuri che nella prova visiva.
+- **Niente lampo di colori**: oltre allo stile messo dal server, l'ultimo aspetto si ricorda sul telefono e uno script nel `<head>` lo applica prima del disegno. Serve perché con il prerender parziale lo stile del profilo arriva in streaming dopo la prima parte della pagina.
+- **Home senza cifre in euro**: mostra i sopralluoghi aperti; la cifra dei preventivi in corso arriverà quando l'app saprà quali sono stati inviati (tappa 7).
+- **Barra in basso messa da ogni pagina** con la sua sezione invece che dal layout: leggere l'indirizzo nel layout blocca il prerender.
+- **Schermata di registrazione senza indicatore del volume**: leggere il microfono con un secondo canale audio è un rischio su iPhone, dove la registrazione è il punto fragile; al suo posto un cerchio che pulsa.
+- **Annulla** durante la registrazione: chiede conferma dopo 3 secondi, poi il vocale non si salva.
+- Il pannello della riga non mette il fuoco sul primo campo: su iPhone aprirebbe la tastiera a ogni tocco.
+
+**Alternative considerate**: soglie della prova visiva (2,2: pulsanti poco visibili sul Chiaro); colori fissati a mano per ogni coppia fondo/accento (24 combinazioni da mantenere, e il colore libero andava calcolato comunque); indicatore del volume con Web Audio (rimandato finché la registrazione non è provata su iPhone).
+
+**Conseguenze**: un test fallisce se un colore viene scritto fuori da `theme.ts`. I vecchi controlli sempre visibili sulle righe (Modifica, ↑, ↓, Sposta in…, Escludi, Dal listino…, Salva nel listino) stanno ora nel pannello della riga; l'etichetta "non in listino" non c'è più (si vede dall'assenza di "listino").

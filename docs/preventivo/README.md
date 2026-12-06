@@ -18,7 +18,7 @@ Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe
 - **Cosa entra**: solo le Voci con "Compare nel PDF"; le escluse vanno in "Non compreso"; le interne non compaiono mai; una riga a ore o a giornate senza quantità resta fuori finché non la si completa.
 - **Gruppi**: nessun raggruppamento oppure per stanza o gruppo (il campo "Stanza o gruppo" della riga; senza, "Generale"). Per ogni gruppo si sceglie "solo il totale" (righe elencate senza prezzo).
 - **Conti**: prezzi IVA esclusa; imponibile = somma delle righe prezzate − sconto (limitato al totale); IVA arrotondata una volta sul totale.
-- **Totali per l'artigiano** (`internalTotals`, riquadro "Visibile solo a te"): imponibile dopo lo sconto, costi (materiali = quantità × acquisto; manodopera = ore × costo orario, una giornata = 8 ore) e margine. Sono calcolati sulle stesse voci del preventivo e si vedono uguali nella scheda del sopralluogo; prima che il preventivo esista, la scheda usa le impostazioni con cui nascerà. Se c'è lavoro a tempo e manca il costo orario, il margine non si mostra (nessun avviso).
+- **Totali per l'artigiano** (`internalTotals`, riquadro "Solo per te" in cima alla pagina, con il totale in grande): imponibile dopo lo sconto, costi (materiali = quantità × acquisto; manodopera = ore × costo orario, una giornata = 8 ore) e margine. Sono calcolati sulle stesse voci del preventivo e si vedono uguali nella scheda del sopralluogo; prima che il preventivo esista, la scheda usa le impostazioni con cui nascerà. Se c'è lavoro a tempo e manca il costo orario, il margine non si mostra (nessun avviso).
 - **Avvisi** ("Da controllare", non bloccano): preventivo vuoto, voci senza prezzo, manca la tariffa a ora/giorno, mancano ore o giornate, attività che bloccano il prezzo, voci interne con prezzo, sconto più alto del totale. Ogni avviso porta alla riga.
 - Il cliente non vede mai prezzo d'acquisto, ricarico, costi né margine: la riga per il cliente (`ClientLine`) non contiene quei campi.
 - "Usa IVA e condizioni per i prossimi preventivi" salva quei due valori come predefiniti del profilo.
@@ -27,8 +27,8 @@ Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe
 
 1. Profilo (`/app/listino`): tariffa a ora 40, a giornata 250, costo orario 25.
 2. Sopralluogo con: una voce con prezzo d'acquisto e quantità, "Tinteggiatura 2 giornate", "Ritocchi" a ore senza quantità, una voce interna con prezzo, una esclusa.
-3. Apri "Preventivo →": il ricarico cambia il prezzo della prima voce; "Tinteggiatura" vale 500 €; "Ritocchi" è tra gli avvisi e non compare; la voce interna e l'esclusa non sono nel totale.
-4. Metti uno sconto: il riquadro "Visibile solo a te" scende dello sconto; torna al sopralluogo: lo stesso numero.
+3. Apri il preventivo (icona del documento in alto o accanto a "Registra vocale"): il ricarico cambia il prezzo della prima voce; "Tinteggiatura" vale 500 €; "Ritocchi" è tra gli avvisi e non compare; la voce interna e l'esclusa non sono nel totale.
+4. Metti uno sconto: il riquadro "Solo per te" scende dello sconto; torna al sopralluogo: lo stesso numero.
 5. Test: [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql), deve finire con `OK` (eseguito il 2026-12-06).
 
 ## Decisioni rilevanti

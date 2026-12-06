@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
@@ -12,6 +12,7 @@ import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
+import { Icon } from "@/modules/aspetto/icons";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
@@ -22,16 +23,51 @@ type Props = {
   catalog: CatalogEntry[];
   /** Ricarico, tariffe e arrotondamento: del preventivo se esiste, altrimenti quelli con cui nascera'. */
   pricing: PricingContext;
-  /** Riquadro dei totali (gli stessi del preventivo), mostrato sopra le Voci. */
-  totals: ReactNode;
+  /** Elenco dei vocali, nella scheda "Vocali". */
+  notes: ReactNode;
+  notesCount: number;
 };
 
-export function DocumentView({ inspectionId, items, catalog, pricing, totals }: Props) {
+type Tab = Zone | "notes";
+
+/** Numero nei campi con la virgola, come lo scrive un italiano. */
+const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+const TABS: { key: Tab; label: string }[] = [
+  { key: "items", label: "Voci" },
+  { key: "tasks", label: "Attività" },
+  { key: "context", label: "Contesto" },
+  { key: "notes", label: "Vocali" },
+];
+
+export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
   const [groupBy, setGroupBy] = useState<"none" | "room">("none");
   const grouped = groupBy === "room";
+  const [tab, setTab] = useState<Tab>("items");
+
+  // Un link "#item-..." (dagli avvisi del preventivo) apre la scheda giusta e porta alla riga.
+  // Ogni link si segue una volta sola: gli aggiornamenti della pagina non devono riportare indietro la scheda.
+  const handledHash = useRef<string | null>(null);
+  useEffect(() => {
+    function openFromHash() {
+      const hash = window.location.hash;
+      if (hash === handledHash.current) return;
+      const id = hash.startsWith("#item-") ? hash.slice(6) : null;
+      const target = id ? items.find((i) => i.id === id) : undefined;
+      if (!target) return;
+      handledHash.current = hash;
+      setTab(target.zone);
+      requestAnimationFrame(() => document.getElementById(`item-${target.id}`)?.scrollIntoView({ block: "center" }));
+    }
+    const frame = requestAnimationFrame(openFromHash);
+    window.addEventListener("hashchange", openFromHash);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", openFromHash);
+    };
+  }, [items]);
 
   async function update(id: string, patch: ItemUpdate, touched = true) {
     setError(null);
@@ -114,58 +150,80 @@ export function DocumentView({ inspectionId, items, catalog, pricing, totals }: 
     await update(item.id, { catalog_item_id: data.id });
   }
 
+  const count = (t: Tab) => (t === "notes" ? notesCount : items.filter((i) => i.zone === t).length);
+  const zone = tab === "notes" ? null : tab;
+  const rows = zone ? items.filter((i) => i.zone === zone).sort((a, b) => a.sortOrder - b.sortOrder) : [];
+  const renderRow = (item: DocItem) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      voci={items.filter((i) => i.zone === "items")}
+      catalog={catalog}
+      pricing={pricing}
+      onUpdate={update}
+      onMove={(dir) => reorder(item.zone, item.id, dir)}
+      onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
+      onSaveToCatalog={() => saveToCatalog(item)}
+    />
+  );
+
   return (
     <section className="stack" aria-label="Documento del sopralluogo">
+      <div className="tabs" role="tablist" aria-label="Parti del sopralluogo">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            id={`tab-${t.key}`}
+            aria-selected={tab === t.key}
+            aria-controls="tab-panel"
+            className="tab"
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+            <span className="tab-n">{count(t.key)}</span>
+          </button>
+        ))}
+      </div>
+
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      {ZONES.map((zone) => {
-        const rows = items.filter((i) => i.zone === zone).sort((a, b) => a.sortOrder - b.sortOrder);
-        const renderRow = (item: DocItem) => (
-          <ItemRow
-            key={item.id}
-            item={item}
-            voci={items.filter((i) => i.zone === "items")}
-            catalog={catalog}
-            pricing={pricing}
-            onUpdate={update}
-            onMove={(dir) => reorder(zone, item.id, dir)}
-            onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
-            onSaveToCatalog={() => saveToCatalog(item)}
-          />
-        );
-        return (
-          <div key={zone} className="stack">
-            <div className="row">
-              <h2>{ZONE_LABELS[zone]}</h2>
-              {zone === "items" && rows.length > 0 && (
-                <label className="inline-label">
-                  Raggruppa per
-                  <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as "none" | "room")}>
-                    <option value="none">nessuno</option>
-                    <option value="room">ambiente</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            {zone === "items" && rows.length > 0 && totals}
-            {rows.length === 0 && <p className="muted">Nessuna riga.</p>}
+
+      <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="stack">
+        {zone === null ? (
+          notes
+        ) : (
+          <>
+            {zone === "items" && rows.length > 0 && (
+              <label className="inline-label">
+                Raggruppa per
+                <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as "none" | "room")}>
+                  <option value="none">nessuno</option>
+                  <option value="room">ambiente</option>
+                </select>
+              </label>
+            )}
+            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o aggiungila qui sotto.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
-                <div key={g.key || "generale"} className="stack">
-                  <h3 className="room-title">{g.label}</h3>
-                  <ul className="list">{g.items.map(renderRow)}</ul>
+                <div key={g.key || "generale"} className="tile group">
+                  <h3 className="group-title">{g.label}</h3>
+                  <ul className="rows">{g.items.map(renderRow)}</ul>
                 </div>
               ))
-            ) : (
-              <ul className="list">{rows.map(renderRow)}</ul>
-            )}
+            ) : rows.length > 0 ? (
+              <div className="tile group">
+                <ul className="rows">{rows.map(renderRow)}</ul>
+              </div>
+            ) : null}
             <AddRow zone={zone} onAdd={add} />
-          </div>
-        );
-      })}
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -182,10 +240,39 @@ function AddRow({ zone, onAdd }: { zone: Zone; onAdd: (zone: Zone, title: string
   return (
     <form className="inline-form" onSubmit={submit}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Aggiungi una riga" aria-label={`Aggiungi in ${ZONE_LABELS[zone]}`} />
-      <button type="submit" className="secondary">
-        +
+      <button type="submit" className="cb acc" aria-label="Aggiungi">
+        <Icon name="plus" />
       </button>
     </form>
+  );
+}
+
+/** Pannello che sale dal basso (dialog nativo: Esc e il tasto indietro lo chiudono, il fuoco resta dentro). */
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    // Niente close() all'uscita: il suo evento "close" arriverebbe dopo e richiuderebbe un pannello appena riaperto.
+    // Togliere il dialog dalla pagina basta a chiuderlo.
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-label={title}
+      onClose={onClose}
+      onClick={(e) => {
+        // Tocco fuori dal pannello: chiude.
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {/* Il fuoco va sul pannello, non sul primo campo: su iPhone la tastiera non deve aprirsi da sola. */}
+      <div className="sheet-body" tabIndex={-1} autoFocus>
+        <span className="grab" aria-hidden="true" />
+        {children}
+      </div>
+    </dialog>
   );
 }
 
@@ -201,7 +288,7 @@ type RowProps = {
 };
 
 function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -236,150 +323,86 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
     });
-    setEditing(false);
+    setOpen(false);
   }
 
-  if (editing) {
-    return (
-      <li className="card">
-        <form className="form" onSubmit={save} noValidate>
-          <label>
-            Titolo
-            <input name="title" defaultValue={item.title} />
-          </label>
-          <label>
-            Dettaglio
-            <input name="detail" defaultValue={item.detail ?? ""} />
-          </label>
-          {item.zone === "items" && (
-            <>
-              <label>
-                Stanza o gruppo (facoltativo)
-                <input name="room" defaultValue={item.room ?? ""} />
-              </label>
-              <div className="row">
-                <label>
-                  Quantità
-                  <input name="quantity" inputMode="decimal" defaultValue={item.quantity ?? ""} />
-                </label>
-                <label>
-                  Unità
-                  <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
-                </label>
-              </div>
-              <label>
-                Prezzo d&apos;acquisto per unità (€, facoltativo)
-                <input name="material_cost" inputMode="decimal" defaultValue={item.materialCost ?? ""} />
-              </label>
-              <label>
-                Prezzo al cliente per unità (€)
-                <input
-                  name="unit_price"
-                  inputMode="decimal"
-                  defaultValue={item.unitPrice ?? ""}
-                  placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : "vuoto = calcolato"}
-                />
-              </label>
-              <span className="muted">
-                Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa a ora o a giornata per le voci a ore o a giornate.
-              </span>
-            </>
-          )}
-          <label>
-            Nel preventivo
-            <select name="visibility" defaultValue={item.visibility}>
-              <option value="pdf">Compare nel PDF</option>
-              <option value="internal">Nota interna</option>
-            </select>
-          </label>
-          {item.zone === "tasks" && (
-            <>
-              <label>
-                Collegata alla voce
-                <select name="linked" defaultValue={item.linkedItemId ?? ""}>
-                  <option value="">— nessuna —</option>
-                  {voci.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.title}
-                      {v.room ? ` (${v.room})` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="check">
-                <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della voce finché non è fatta
-              </label>
-            </>
-          )}
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <button type="submit">Salva</button>
-          <button type="button" className="link" onClick={() => setEditing(false)}>
-            Annulla
-          </button>
-        </form>
-      </li>
-    );
+  /** Un'azione del pannello: la esegue e chiude. */
+  async function act(run: () => Promise<void> | void) {
+    await run();
+    setOpen(false);
   }
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
   const figures = rowFigures(item, pricing);
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
+  const isItem = item.zone === "items";
+
+  // Riga di sintesi sotto il titolo: quantita', prezzo unitario o tariffa, ambiente.
+  const facts: string[] = [];
+  if (item.quantity !== null) facts.push(`${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim());
+  if (isItem && figures.source === "rate" && figures.price !== null) {
+    facts.push(`tariffa ${formatEuro(figures.price)}/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}`);
+  } else if (isItem && figures.price !== null && item.quantity !== null) {
+    facts.push(`${formatEuro(figures.price)} cad.`);
+  }
+  if (isItem && figures.source === "markup" && item.materialCost !== null) {
+    facts.push(`acquisto ${formatEuro(item.materialCost)}${pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}`);
+  }
+  if (item.room) facts.push(item.room);
+
+  // Avvisi: sempre visibili sulla riga, sono le cose da sistemare.
+  const warns: string[] = [];
+  if (isItem && figures.laborKind && figures.qty !== null && figures.price === null) warns.push(`manca la tariffa a ${LABOR_UNIT_PER[figures.laborKind]}`);
+  if (isItem && figures.laborKind && figures.qty === null) warns.push(`mancano le ${LABOR_UNIT_LABEL[figures.laborKind]}`);
+  if (item.spokenPrice !== null) warns.push(`detto: ${formatEuro(item.spokenPrice)}`);
+  if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
+
+  const tags: string[] = [];
+  if (item.catalogItemId) tags.push("listino");
+  if (item.visibility === "internal") tags.push("interna");
+  if (item.excluded) tags.push("esclusa");
+  if (item.touched) tags.push("modificata");
 
   return (
-    <li id={`item-${item.id}`} className={item.excluded ? "card excluded" : "card"}>
-      <div className="row">
+    <li id={`item-${item.id}`} className={item.excluded ? "row-item excluded" : "row-item"}>
+      <div className="row-line">
         {item.zone === "tasks" && (
           <input
             type="checkbox"
             className="tick"
             checked={item.done}
-            aria-label="Fatta"
+            aria-label={`Fatta: ${item.title}`}
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <strong className={item.done ? "done" : undefined}>{item.title}</strong>
-        {item.zone === "items" && figures.revenue !== null && <strong className="push">{formatEuro(figures.revenue)}</strong>}
+        <button type="button" className="row-open" onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <span className="row-text">
+            <span className={item.done ? "row-title done" : "row-title"}>{item.title}</span>
+            {(facts.length > 0 || item.detail) && (
+              <span className="row-sub">{[...facts, item.detail].filter(Boolean).join(" · ")}</span>
+            )}
+          </span>
+          {isItem && (
+            <span className="row-amount num">
+              {figures.revenue !== null ? formatEuro(figures.revenue) : <span className="warn-text">da prezzare</span>}
+            </span>
+          )}
+        </button>
       </div>
-      <div className="chips">
-        {item.room && <span className="chip">{item.room}</span>}
-        {item.quantity !== null && (
-          <span className="chip num">
-            {item.quantity} {item.unit ?? ""}
-          </span>
-        )}
-        {item.zone === "items" && figures.price !== null && figures.source !== "rate" && item.quantity !== null && (
-          <span className="chip">{formatEuro(figures.price)} cad.</span>
-        )}
-        {item.zone === "items" && figures.source === "markup" && item.materialCost !== null && (
-          <span className="chip">
-            acquisto {formatEuro(item.materialCost)}
-            {pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}
-          </span>
-        )}
-        {item.zone === "items" && figures.source === "rate" && (
-          <span className="chip">
-            tariffa {formatEuro(figures.price!)}/{LABOR_UNIT_PER[figures.laborKind ?? "hour"]}
-          </span>
-        )}
-        {item.zone === "items" && figures.laborKind && figures.qty !== null && figures.price === null && (
-          <span className="chip warn">manca la tariffa a {LABOR_UNIT_PER[figures.laborKind]}</span>
-        )}
-        {item.zone === "items" && figures.laborKind && figures.qty === null && (
-          <span className="chip warn">mancano le {LABOR_UNIT_LABEL[figures.laborKind]}</span>
-        )}
-        {item.spokenPrice !== null && <span className="chip warn">detto: {formatEuro(item.spokenPrice)}</span>}
-        {item.catalogItemId && <span className="chip">listino</span>}
-        {item.zone === "items" && !item.catalogItemId && !guess && catalog.length > 0 && <span className="chip">non in listino</span>}
-        {item.visibility === "internal" && <span className="chip">interna</span>}
-        {item.excluded && <span className="chip">esclusa</span>}
-        {item.blocksPrice && <span className="chip warn">blocca il prezzo{linkedTitle ? `: ${linkedTitle}` : ""}</span>}
-        {item.touched && <span className="chip">modificata</span>}
-      </div>
-      {item.detail && <span className="muted">{item.detail}</span>}
+      {(warns.length > 0 || tags.length > 0) && (
+        <div className="chips">
+          {warns.map((w) => (
+            <span key={w} className="chip warn">
+              {w}
+            </span>
+          ))}
+          {tags.map((t) => (
+            <span key={t} className="chip">
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
       {guess && (
         <div className="guess">
           <span>
@@ -391,44 +414,159 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               Attenzione: la riga è in {item.unit}, la voce del listino in {guess.unit}. Se confermi, controlla quantità e unità.
             </span>
           )}
-          <button type="button" className="secondary" onClick={() => void onLinkCatalog(guess.id)}>
-            Sì
-          </button>
-          <button type="button" className="secondary" onClick={() => void onUpdate(item.id, { catalog_guess_id: null }, false)}>
-            No
-          </button>
+          <span className="guess-btns">
+            <button type="button" className="btn small" onClick={() => void onLinkCatalog(guess.id)}>
+              Sì
+            </button>
+            <button type="button" className="btn small ghost" onClick={() => void onUpdate(item.id, { catalog_guess_id: null }, false)}>
+              No
+            </button>
+          </span>
         </div>
       )}
-      <div className="actions">
-        <button type="button" className="secondary" onClick={() => setEditing(true)}>
-          Modifica
-        </button>
-        <button type="button" className="secondary" aria-label="Sposta su" onClick={() => onMove("up")}>
-          ↑
-        </button>
-        <button type="button" className="secondary" aria-label="Sposta giù" onClick={() => onMove("down")}>
-          ↓
-        </button>
-        <select
-          aria-label="Sposta in un'altra zona"
-          value=""
-          onChange={(e) => e.target.value && void onUpdate(item.id, { zone: e.target.value })}
-        >
-          <option value="">Sposta in…</option>
-          {ZONES.filter((z) => z !== item.zone).map((z) => (
-            <option key={z} value={z}>
-              {ZONE_LABELS[z]}
-            </option>
-          ))}
-        </select>
-        {item.zone === "items" && (
-          <>
-            <button type="button" className="secondary" onClick={() => void onUpdate(item.id, { excluded: !item.excluded })}>
-              {item.excluded ? "Includi" : "Escludi"}
+
+      {open && (
+        <Sheet title={item.title} onClose={() => setOpen(false)}>
+          <form className="form" onSubmit={save} noValidate>
+            <label>
+              Titolo
+              <input name="title" defaultValue={item.title} />
+            </label>
+            <label>
+              Dettaglio
+              <input name="detail" defaultValue={item.detail ?? ""} />
+            </label>
+            {isItem && (
+              <>
+                <div className="fields">
+                  <label>
+                    Quantità
+                    <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
+                  </label>
+                  <label>
+                    Unità
+                    <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
+                  </label>
+                </div>
+                <div className="fields">
+                  <label>
+                    Acquisto €/unità
+                    <input name="material_cost" inputMode="decimal" defaultValue={showNum(item.materialCost)} placeholder="facoltativo" />
+                  </label>
+                  <label>
+                    Al cliente €/unità
+                    <input
+                      name="unit_price"
+                      inputMode="decimal"
+                      defaultValue={showNum(item.unitPrice)}
+                      placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : "calcolato"}
+                    />
+                  </label>
+                </div>
+                <span className="muted">
+                  Il prezzo al cliente, se lo scrivi, resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa a ora o a giornata per le voci a ore o a giornate.
+                </span>
+                <label>
+                  Stanza o gruppo (facoltativo)
+                  <input name="room" defaultValue={item.room ?? ""} />
+                </label>
+              </>
+            )}
+            <label>
+              Nel preventivo
+              <select name="visibility" defaultValue={item.visibility}>
+                <option value="pdf">Compare nel PDF</option>
+                <option value="internal">Nota interna</option>
+              </select>
+            </label>
+            {item.zone === "tasks" && (
+              <>
+                <label>
+                  Collegata alla voce
+                  <select name="linked" defaultValue={item.linkedItemId ?? ""}>
+                    <option value="">— nessuna —</option>
+                    {voci.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.title}
+                        {v.room ? ` (${v.room})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="check">
+                  <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della voce finché non è fatta
+                </label>
+              </>
+            )}
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn">
+              Salva
             </button>
-            {catalog.length > 0 && (
-              <select aria-label="Abbina a una voce del listino" value="" onChange={(e) => e.target.value && void onLinkCatalog(e.target.value)}>
-                <option value="">Dal listino…</option>
+          </form>
+
+          <div className="sheet-acts" aria-label="Altre azioni">
+            <button type="button" className="act" onClick={() => void act(() => onMove("up"))}>
+              <span className="cb">
+                <Icon name="up" />
+              </span>
+              Su
+            </button>
+            <button type="button" className="act" onClick={() => void act(() => onMove("down"))}>
+              <span className="cb">
+                <Icon name="down" />
+              </span>
+              Giù
+            </button>
+            {isItem && (
+              <button type="button" className="act" onClick={() => void act(() => onUpdate(item.id, { excluded: !item.excluded }))}>
+                <span className="cb">
+                  <Icon name={item.excluded ? "eye" : "eyeOff"} />
+                </span>
+                {item.excluded ? "Includi" : "Escludi"}
+              </button>
+            )}
+            {isItem && !item.catalogItemId && (
+              <button type="button" className="act" onClick={() => void act(onSaveToCatalog)}>
+                <span className="cb">
+                  <Icon name="save" />
+                </span>
+                Nel listino
+              </button>
+            )}
+          </div>
+
+          <label>
+            Sposta in
+            <select
+              value=""
+              onChange={(e) => {
+                const z = e.target.value;
+                if (z) void act(() => onUpdate(item.id, { zone: z }));
+              }}
+            >
+              <option value="">— scegli —</option>
+              {ZONES.filter((z) => z !== item.zone).map((z) => (
+                <option key={z} value={z}>
+                  {ZONE_LABELS[z]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {isItem && catalog.length > 0 && (
+            <label>
+              Prendi i prezzi dal listino
+              <select
+                value=""
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (id) void act(() => onLinkCatalog(id));
+                }}
+              >
+                <option value="">— scegli una voce —</option>
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ·{" "}
@@ -437,15 +575,13 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   </option>
                 ))}
               </select>
-            )}
-            {!item.catalogItemId && (
-              <button type="button" className="secondary" onClick={() => void onSaveToCatalog()}>
-                Salva nel listino
-              </button>
-            )}
-          </>
-        )}
-      </div>
+            </label>
+          )}
+          <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+            Chiudi
+          </button>
+        </Sheet>
+      )}
     </li>
   );
 }

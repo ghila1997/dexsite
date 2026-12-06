@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { rowToCatalogEntry } from "@/modules/documento/server";
@@ -11,13 +11,13 @@ export const metadata = { title: "Listino · Cantiere" };
 export default function ListinoPage() {
   return (
     <main className="page">
-      <Link href="/app" className="back">
-        ← Indietro
-      </Link>
-      <h1>Listino</h1>
-      <Suspense fallback={<p>Caricamento…</p>}>
+      <header className="page-head">
+        <h1>Listino</h1>
+      </header>
+      <Suspense fallback={<p className="muted">Caricamento…</p>}>
         <ListinoContent />
       </Suspense>
+      <BottomNav active="listino" />
     </main>
   );
 }

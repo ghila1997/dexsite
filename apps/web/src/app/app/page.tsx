@@ -1,45 +1,117 @@
 import Link from "next/link";
+import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { LogoutButton } from "@/modules/auth/logout-button";
+import { Icon } from "@/modules/aspetto/icons";
 
 export const metadata = { title: "Cantiere" };
 
 export default function AppPage() {
   return (
-    <main className="home">
-      <h1>Cantiere</h1>
-      <Suspense fallback={<p>Caricamento…</p>}>
-        <Account />
+    <main className="page">
+      <Suspense fallback={<p className="muted">Caricamento…</p>}>
+        <Home />
       </Suspense>
+      <BottomNav active="home" />
     </main>
   );
 }
 
-async function Account() {
+function greeting(now: Date): string {
+  const h = Number(new Intl.DateTimeFormat("it-IT", { hour: "numeric", hour12: false, timeZone: "Europe/Rome" }).format(now));
+  return h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+async function Home() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // Legge il proprio profilo: prova che la RLS lascia passare le righe dell'utente.
-  const { data: profile } = await supabase.from("profiles").select("owner_id").maybeSingle();
+  const [{ data: profile }, { data: recent }, { count: openCount }, { count: clientCount }] = await Promise.all([
+    supabase.from("profiles").select("business_name").maybeSingle(),
+    supabase
+      .from("inspections")
+      .select("id, status, started_at, sites(address, clients(name))")
+      .order("started_at", { ascending: false })
+      .limit(6),
+    supabase.from("inspections").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("clients").select("id", { count: "exact", head: true }),
+  ]);
+
+  const open = openCount ?? 0;
 
   return (
     <>
-      <p>
-        Sei dentro come <strong>{user.email}</strong>
-      </p>
-      <p className="muted">Profilo: {profile ? "ok" : "non trovato"}</p>
-      <Link className="button" href="/app/clienti">
-        Clienti e sopralluoghi
-      </Link>
-      <Link className="button secondary-link" href="/app/listino">
-        Listino e costo orario
-      </Link>
-      <LogoutButton />
+      <header className="page-head">
+        <span className="muted">{greeting(new Date())}</span>
+        <h1>{profile?.business_name || "Cantiere"}</h1>
+      </header>
+
+      <section className="tile hero">
+        <span className="label">Sopralluoghi aperti</span>
+        <strong className="big num">{open}</strong>
+        <div className="stats">
+          <div className="stat">
+            <b className="num">{clientCount ?? 0}</b>
+            <span>clienti</span>
+          </div>
+          <div className="stat">
+            <b className="num">{recent?.length ?? 0}</b>
+            <span>recenti</span>
+          </div>
+          <Link href="/app/clienti/nuovo" className="stat stat-link">
+            <span className="cb acc">
+              <Icon name="plus" />
+            </span>
+            <span>nuovo cliente</span>
+          </Link>
+        </div>
+      </section>
+
+      <div className="sec">
+        <h2>Ultimi sopralluoghi</h2>
+        <Link href="/app/clienti">Tutti i clienti</Link>
+      </div>
+
+      {!recent || recent.length === 0 ? (
+        <p className="muted empty">
+          Nessun sopralluogo ancora. Apri un cliente e tocca &quot;Inizia sopralluogo&quot;.
+        </p>
+      ) : (
+        <ul className="tile group rows">
+          {recent.map((i) => {
+            const name = i.sites?.clients?.name ?? "Cliente";
+            return (
+              <li key={i.id}>
+                <Link href={`/app/sopralluoghi/${i.id}`} className="row-open">
+                  <span className="av" aria-hidden="true">
+                    {initials(name)}
+                  </span>
+                  <span className="row-text">
+                    <span className="row-title">{name}</span>
+                    <span className="row-sub">
+                      {i.sites?.address} · {new Date(i.started_at).toLocaleDateString("it-IT")}
+                    </span>
+                  </span>
+                  <span className={i.status === "open" ? "status on" : "status"}>{i.status === "open" ? "aperto" : "chiuso"}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

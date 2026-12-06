@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -8,6 +9,7 @@ import { pickMimeType } from "./mime";
 import { requestProcessing } from "@/modules/documento/process-client";
 import { createFlusher, type PendingNote } from "./queue";
 import { uploadVoiceNote } from "./upload";
+import { Icon } from "@/modules/aspetto/icons";
 
 const MAX_NOTE_MS = 5 * 60 * 1000;
 
@@ -16,9 +18,13 @@ function formatTime(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-type Props = { ownerId: string; inspectionId: string; status: "open" | "closed" };
+type Props = { ownerId: string; inspectionId: string; status: "open" | "closed"; quoteHref: string };
 
-export function InspectionControls({ ownerId, inspectionId, status }: Props) {
+/**
+ * Registrazione dei vocali: "Registra vocale" fisso in basso, schermata a tutto schermo mentre registra,
+ * coda offline (i vocali partono appena c'e' rete) e chiusura del sopralluogo.
+ */
+export function InspectionControls({ ownerId, inspectionId, status, quoteHref }: Props) {
   const router = useRouter();
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -30,6 +36,8 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
   const streamRef = useRef<MediaStream | null>(null);
   const startedAtRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // "Annulla": la registrazione si ferma e non si salva.
+  const discardRef = useRef(false);
 
   const flush = useMemo(
     () => createFlusher(idbNoteStore, (note) => uploadVoiceNote(createClient(), note)),
@@ -98,6 +106,7 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
     recorder.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+      if (discardRef.current) return;
       const durationMs = Date.now() - startedAtRef.current;
       const blob = new Blob(chunks, { type: mime });
       if (blob.size === 0) return setError("Registrazione vuota. Riprova.");
@@ -121,6 +130,8 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
 
     recorderRef.current = recorder;
     streamRef.current = stream;
+    discardRef.current = false;
+
     startedAtRef.current = Date.now();
     recorder.start();
     setElapsed(0);
@@ -133,6 +144,15 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
   }
 
   function stop() {
+    stopTimer();
+    setRecording(false);
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+  }
+
+  function cancel() {
+    const elapsedMs = Date.now() - startedAtRef.current;
+    if (elapsedMs > 3000 && !window.confirm("Buttare questo vocale? Non verrà salvato.")) return;
+    discardRef.current = true;
     stopTimer();
     setRecording(false);
     if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
@@ -159,43 +179,86 @@ export function InspectionControls({ ownerId, inspectionId, status }: Props) {
     router.refresh();
   }
 
-  if (status === "closed") {
-    return <p className="muted">Sopralluogo chiuso.</p>;
-  }
-
-  return (
-    <section className="stack">
-      <button
-        type="button"
-        className={recording ? "rec rec-on" : "rec"}
-        onClick={recording ? stop : start}
-        aria-pressed={recording}
-      >
-        {recording ? `■ Stop  ${formatTime(elapsed)}` : "● Registra un vocale"}
-      </button>
-      <p className="muted">
-        Tieni lo schermo acceso e l&apos;app aperta mentre registri: se esci, la registrazione si ferma.
-        Massimo 5 minuti per vocale.
-      </p>
+  const notice = (
+    <>
       {pending > 0 && (
-        <p role="status">
-          {pending} {pending === 1 ? "vocale" : "vocali"} in attesa di invio. Partono da soli appena c&apos;è rete.
+        <p role="status" className="dock-note">
+          {pending} {pending === 1 ? "vocale" : "vocali"} in attesa di invio: partono da soli appena c&apos;è rete.
         </p>
       )}
       {error && (
-        <p role="alert" className="error">
+        <p role="alert" className="dock-note error">
           {error}
         </p>
       )}
-      <button
-        type="button"
-        className="secondary"
-        onClick={closeInspection}
-        disabled={recording || pending > 0 || closing}
-        title={pending > 0 ? "Aspetta che tutti i vocali siano inviati" : undefined}
-      >
-        {closing ? "Chiusura…" : "Chiudi sopralluogo"}
-      </button>
-    </section>
+    </>
+  );
+
+  if (status === "closed") {
+    return (
+      <div className="dock">
+        {notice}
+        <div className="dock-row">
+          <Link href={quoteHref} className="cta">
+            <Icon name="doc" /> Preventivo
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="close-row">
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={closeInspection}
+          disabled={recording || pending > 0 || closing}
+          title={pending > 0 ? "Aspetta che tutti i vocali siano inviati" : undefined}
+        >
+          {closing ? "Chiusura…" : "Chiudi sopralluogo"}
+        </button>
+      </div>
+
+      <div className="dock">
+        {notice}
+        <div className="dock-row">
+          <button type="button" className="cta" onClick={start} disabled={recording}>
+            <Icon name="mic" /> Registra vocale
+          </button>
+          <Link href={quoteHref} className="cb big" aria-label="Preventivo">
+            <Icon name="doc" />
+          </Link>
+        </div>
+      </div>
+
+      {recording && (
+        <div className="rec-screen" role="dialog" aria-modal="true" aria-label="Registrazione in corso">
+          <div className="tile hero rec-main">
+            <span className="rec-dot">Registrazione</span>
+            <span className="timer num" aria-live="off">
+              {formatTime(elapsed)}
+            </span>
+            <span className="rec-pulse" aria-hidden="true" />
+            <span className="muted">
+              Tieni lo schermo acceso e l&apos;app aperta: se esci, la registrazione si ferma. Massimo 5 minuti.
+            </span>
+          </div>
+          <div className="rec-bar">
+            <button type="button" className="rec-side" onClick={cancel}>
+              <span className="cb">
+                <Icon name="close" />
+              </span>
+              Annulla
+            </button>
+            <button type="button" className="rec-stop" onClick={stop} aria-label="Fine, salva il vocale">
+              <i />
+            </button>
+            <span className="rec-side rec-label">Fine</span>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

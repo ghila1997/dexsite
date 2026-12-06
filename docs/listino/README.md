@@ -33,8 +33,8 @@ Il listino personale dell'artigiano (voci con prezzo d'acquisto, prezzo di vendi
 
 1. `/app/listino`: imposta tariffa a ora (es. 40) e a giornata (es. 250), e aggiungi 3-4 voci con prezzo d'acquisto (es. "Pittura lavabile", 8 €, l).
 2. In un sopralluogo registra un vocale con quelle voci (anche con i tuoi nomi) più una voce assente e un lavoro a ore ("sistemare la tapparella, due ore").
-3. Le voci riconosciute arrivano con il prezzo d'acquisto (prezzo = acquisto + ricarico), le incerte con "Forse: …?", la nuova con "non in listino" e "Salva nel listino"; il lavoro a ore prende la tariffa a ora.
-4. Abbina a mano una riga con "Dal listino…": nel listino la voce mostra il nome usato tra i "detta anche".
+3. Le voci riconosciute arrivano con il prezzo d'acquisto (prezzo = acquisto + ricarico), le incerte con "Forse: …?", la nuova senza l'etichetta "listino" e con "Nel listino" nel suo pannello; il lavoro a ore prende la tariffa a ora.
+4. Abbina a mano una riga: toccala e scegli in "Prendi i prezzi dal listino"; nel listino la voce mostra il nome usato tra i "detta anche".
 5. Test del database: [supabase/tests/rls_catalog.sql](../../supabase/tests/rls_catalog.sql), deve finire con `OK`.
 
 ## Decisioni rilevanti
