@@ -37,6 +37,15 @@
 - Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
+## Tappa 6b — Aspetto e interfaccia
+
+- Nuova interfaccia a riquadri scuri (direzione approvata 2026-12-06, [prova visiva](https://claude.ai/artifact/H9xTY1ec8mGLKAersrVzB2)): numeri grandi, un solo colore d'accento, pulsanti tondi. Disposizione: "Registra vocale" fisso in basso, voce che si apre in un pannello dal basso invece dei comandi sempre visibili su ogni riga, schede Voci / Attività / Contesto / Vocali, schermata di registrazione con tempo grande.
+- Tutti i colori diventano variabili in un punto solo (oggi grigi e arancio sono sparsi nel CSS).
+- Impostazioni → Aspetto: fondo a scelta tra Grafite, Ardesia, Notte, Chiaro (mai libero, il Chiaro serve sotto il sole); accento tra 6 pronti oppure "Il tuo colore" libero, corretto da solo se non si legge sul fondo. Salvato nel profilo, applicato già al caricamento della pagina.
+- Il preventivo per il cliente resta bianco e neutro (logo e colore dell'impresa nel PDF: dopo).
+- **Prima del PDF** perché tocca tutte le schermate, preventivo compreso: farla dopo vorrebbe dire rifare due volte la stessa parte.
+- **Finito quando**: su telefono (anche iOS Safari) tutte le schermate usano la nuova interfaccia, cambio fondo e accento dalle impostazioni e la scelta resta dopo il riaccesso
+
 ## Tappa 7 — PDF e condivisione
 
 - PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail).

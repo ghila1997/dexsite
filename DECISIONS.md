@@ -332,3 +332,19 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: tenere la regola anti-doppione con controlli più fini (resta fragile: dipende dal titolo "Manodopera" e dai numeri uguali); un secondo campo "tempo" sulla riga accanto alla quantità (risolverebbe pezzi + tempo, ma aggiunge un campo a schermo e nei conti per un caso raro); far fare all'AI i conti con le persone (sbaglia in silenzio, misurato 3 volte su 3).
 
 **Conseguenze**: "due giorni in due" o "una settimana" chiedono all'artigiano di scrivere il numero. Con l'AI vera, sulle 12 frasi di prova, 34 risposte giuste su 36 (2026-12-06); restano incerti "due lampadari, circa tre ore" (a volte una riga Manodopera a parte) e l'attività che blocca il prezzo (a volte manca). La migrazione che toglie le colonne va applicata dopo il deploy del codice nuovo.
+
+---
+
+## 2026-12-06 — Nuova interfaccia e aspetto scelto dall'artigiano, prima del PDF
+
+**Contesto**: una revisione dell'interfaccia ha trovato: ogni riga mostra sempre 7-8 comandi; "Registra" sta in alto ed esce dallo schermo; arancio usato ovunque e un solo grigio, testo attenuato con la trasparenza; il riquadro di costi e margine uguale ai blocchi per il cliente; tema scuro a metà. Quattro giri di prove visive: scartati gli stili "da generatore" e quelli a tema mestiere; approvata la direzione a riquadri scuri presa dalle immagini di riferimento dell'utente.
+
+**Decisione**:
+- Nuova tappa "Aspetto e interfaccia" (6b) tra il preventivo e il PDF, modulo "Aspetto" nella mappa. Numerata 6b per non cambiare i riferimenti alla tappa 7 già scritti qui sopra.
+- L'artigiano sceglie l'aspetto: fondi pronti (Grafite, Ardesia, Notte, Chiaro) e accento tra 6 pronti o libero, con correzione automatica del contrasto. Il fondo non è libero: un fondo sbagliato rende l'app illeggibile, un accento si può correggere.
+- Scelta salvata nel profilo (protetta dalle regole RLS già presenti), non nel browser: deve restare cambiando telefono.
+- Il preventivo per il cliente non segue l'aspetto dell'app.
+
+**Alternative considerate**: solo combinazioni pronte (più semplice, ma l'utente vuole il colore libero); solo colore libero (rischio di combinazioni illeggibili); farla dopo il PDF (si rifarebbe la grafica del preventivo due volte).
+
+**Conseguenze**: tutte le schermate vanno toccate; il PDF parte da una grafica già stabile. Aspetto predefinito per chi entra la prima volta: Grafite con accento menta (scelta dell'utente).
