@@ -31,7 +31,7 @@
 - Voce di listino: nome, unità, prezzo di vendita; facoltativi costo materiale e ore per unità. Un solo costo orario (nel profilo). Sulle righe: prezzo unitario, costo materiale, ore, copiati dal listino quando si abbina (non cambiano se poi cambia il listino). "Salva nel listino" da una riga; l'AI abbina le voci al listino quando le riconosce. Il prezzo detto a voce si salva come suggerimento, mai applicato da solo. Totale, costi e margine visibili solo all'utente.
 - **Finito quando**: dopo un vocale le voci note compaiono già con il prezzo del listino, e vedo totale e margine del sopralluogo
 
-## Tappa 6 — Preventivo
+## Tappa 6 — Preventivo ✅ (2026-12-06)
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
 - Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
