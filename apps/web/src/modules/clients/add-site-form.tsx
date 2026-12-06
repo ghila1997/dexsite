@@ -3,9 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import { Icon } from "@/modules/aspetto/icons";
+import { Sheet } from "@/modules/aspetto/sheet";
 
+/** "+ Aggiungi un altro cantiere": un link discreto che apre un pannello con l'indirizzo. */
 export function AddSiteForm({ clientId }: { clientId: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -20,27 +24,33 @@ export function AddSiteForm({ clientId }: { clientId: string }) {
     setBusy(false);
     if (err) return setError("Non riesco a salvare il cantiere. Riprova.");
     setAddress("");
+    setOpen(false);
     router.refresh();
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
-      <label htmlFor="new-address">Nuovo cantiere</label>
-      <input
-        id="new-address"
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        placeholder="Indirizzo"
-        autoComplete="off"
-      />
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      <button type="submit" className="secondary" disabled={busy}>
-        {busy ? "Salvataggio…" : "Aggiungi cantiere"}
+    <>
+      <button type="button" className="link-btn" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={18} /> Aggiungi un altro cantiere
       </button>
-    </form>
+      {open && (
+        <Sheet title="Nuovo cantiere" onClose={() => setOpen(false)}>
+          <form className="form" onSubmit={submit} noValidate>
+            <label>
+              Indirizzo del nuovo cantiere
+              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Via, numero, città" autoComplete="street-address" />
+            </label>
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn" disabled={busy}>
+              {busy ? "Salvataggio…" : "Aggiungi cantiere"}
+            </button>
+          </form>
+        </Sheet>
+      )}
+    </>
   );
 }

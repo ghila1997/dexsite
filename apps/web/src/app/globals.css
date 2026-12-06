@@ -1629,3 +1629,30 @@ input[type="checkbox"].tick:checked::after {
 .site-head .ico {
   color: var(--acc);
 }
+
+/* Link d'azione discreto, centrato (es. "Aggiungi un altro cantiere") */
+.link-btn {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.row-sub.one-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+.small-note {
+  font-size: 0.75rem;
+  padding: 0 4px;
+}

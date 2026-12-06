@@ -125,9 +125,7 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         );
       })}
 
-      <div className="tile">
-        <AddSiteForm clientId={client.id} />
-      </div>
+      <AddSiteForm clientId={client.id} />
     </>
   );
 }

@@ -92,6 +92,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
           ))}
         </ul>
       )}
+      {shown.length > 0 && <p className="muted small-note">A destra: l&apos;ultimo preventivo del cliente.</p>}
     </>
   );
 }
@@ -103,12 +104,12 @@ function ClientRowView({ c }: { c: ClientSummary }) {
   return (
     <li>
       <Link href={`/app/clienti/${c.id}`} className="row-open">
-        <span className="av" aria-hidden="true">
+        <span className="avatar" aria-hidden="true">
           {clientInitials(c.name)}
         </span>
         <span className="row-text">
           <span className="row-title">{c.name}</span>
-          <span className="row-sub">{sub}</span>
+          <span className="row-sub one-line">{sub}</span>
         </span>
         {c.last && (
           <span className="job-side">
