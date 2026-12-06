@@ -7,6 +7,7 @@ import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { loadOverview } from "@/modules/stato/server";
 import { TaskTick } from "@/modules/stato/task-tick";
+import { whatsappNumber } from "@/modules/clients/contact";
 
 export const metadata = { title: "Attività · Cantiere" };
 
@@ -24,15 +25,6 @@ export default function TasksPage({ searchParams }: { searchParams: Search }) {
       <BottomNav active="attivita" />
     </main>
   );
-}
-
-/** Numero per WhatsApp: solo cifre; un numero italiano senza prefisso prende il 39. */
-function whatsappNumber(phone: string): string | null {
-  const digits = phone.replace(/[^\d+]/g, "");
-  const plus = digits.startsWith("+") || digits.startsWith("00");
-  const n = digits.replace(/^\+|^00/, "").replace(/\D/g, "");
-  if (n.length < 8) return null;
-  return plus ? n : n.startsWith("39") && n.length >= 11 ? n : `39${n}`;
 }
 
 async function Tasks({ searchParams }: { searchParams: Search }) {

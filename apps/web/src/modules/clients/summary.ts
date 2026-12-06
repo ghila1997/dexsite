@@ -1,0 +1,70 @@
+import type { Job } from "@/modules/stato/overview";
+
+export type ClientRow = { id: string; name: string; created_at: string; sites: { address: string }[] | null };
+
+export type ClientSummary = {
+  id: string;
+  name: string;
+  address: string | null;
+  siteCount: number;
+  jobCount: number;
+  /** L'ultimo lavoro (sopralluogo piu' recente), se c'e'. */
+  last: Job | null;
+  /** Ha almeno un preventivo inviato in attesa di risposta. */
+  waiting: boolean;
+  /** Per l'ordine: ultimo sopralluogo, altrimenti la creazione del cliente. */
+  activity: string;
+};
+
+function norm(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Un riepilogo per cliente, dal piu' attivo di recente. I lavori sono gia' in ordine dal piu' recente. */
+export function summarizeClients(clients: ClientRow[], jobs: Job[]): ClientSummary[] {
+  const byClient = new Map<string, Job[]>();
+  for (const j of jobs) {
+    if (!j.clientId) continue;
+    byClient.set(j.clientId, [...(byClient.get(j.clientId) ?? []), j]);
+  }
+  return clients
+    .map((c) => {
+      const own = [...(byClient.get(c.id) ?? [])].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      const last = own[0] ?? null;
+      return {
+        id: c.id,
+        name: c.name,
+        address: c.sites?.[0]?.address ?? null,
+        siteCount: c.sites?.length ?? 0,
+        jobCount: own.length,
+        last,
+        waiting: own.some((j) => j.status === "sent"),
+        activity: last && last.startedAt > c.created_at ? last.startedAt : c.created_at,
+      };
+    })
+    .sort((a, b) => b.activity.localeCompare(a.activity));
+}
+
+/** Cerca nel nome e negli indirizzi, senza badare a maiuscole e accenti. */
+export function matchesQuery(client: { name: string; sites: { address: string }[] | null }, query: string): boolean {
+  const q = norm(query);
+  if (!q) return true;
+  return [client.name, ...(client.sites ?? []).map((s) => s.address)].some((t) => norm(t).includes(q));
+}
+
+export type ClientTotals = { waiting: number; won: number; quotes: number };
+
+/** I tre numeri della scheda cliente: in attesa (inviati), lavori presi (accettati), preventivi fatti. */
+export function clientTotals(jobs: Job[]): ClientTotals {
+  const sum = (js: Job[]) => Math.round(js.reduce((s, j) => s + (j.total ?? 0), 0) * 100) / 100;
+  return {
+    waiting: sum(jobs.filter((j) => j.status === "sent")),
+    won: sum(jobs.filter((j) => j.status === "accepted")),
+    quotes: jobs.filter((j) => j.total !== null || j.status !== "draft").length,
+  };
+}

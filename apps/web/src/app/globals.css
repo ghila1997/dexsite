@@ -1516,3 +1516,116 @@ input[type="checkbox"].tick:checked::after {
   align-items: center;
   gap: 14px;
 }
+
+.ok-text {
+  color: var(--ok);
+}
+
+/* Ricerca (Clienti) */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--tile);
+  border-radius: var(--r-sm);
+  padding: 0 14px;
+  color: var(--ink2);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 13px 0;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+}
+
+/* Scheda cliente */
+.client-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 18px 18px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--acc-fill) 22%, var(--tile)) 0%, var(--tile) 62%);
+  text-align: center;
+}
+.avatar.ring {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc-fill) 20%, transparent);
+}
+.client-id {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.client-id h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.contact-acts {
+  display: flex;
+  gap: 22px;
+}
+.contact-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--ink2);
+  text-decoration: none;
+}
+.contact-act.off {
+  opacity: 0.4;
+}
+.contact-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tile2);
+  color: var(--ink);
+}
+.contact-circle.acc {
+  background: var(--acc-fill);
+  color: var(--on-acc);
+}
+.client-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+.client-stats .tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 6px;
+}
+.client-stats strong {
+  font-size: 1.05rem;
+}
+.client-stats .muted {
+  font-size: 0.7rem;
+}
+.client-notes {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink2);
+  border-left: 3px solid var(--acc-fill);
+}
+.client-notes strong {
+  color: var(--ink);
+}
+.site-head .ico {
+  color: var(--acc);
+}

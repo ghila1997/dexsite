@@ -1,13 +1,21 @@
 import Link from "next/link";
-import { BottomNav } from "@/modules/aspetto/bottom-nav";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
-import { AddSiteForm } from "@/modules/clients/add-site-form";
-import { StartInspectionButton } from "@/modules/clients/start-inspection-button";
+import { createClient, sessionUser } from "@/lib/supabase/server";
+import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
+import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { AddSiteForm } from "@/modules/clients/add-site-form";
+import { clientInitials, telNumber, whatsappNumber } from "@/modules/clients/contact";
+import { EditClientButton } from "@/modules/clients/edit-client";
+import { StartInspectionButton } from "@/modules/clients/start-inspection-button";
+import { clientTotals } from "@/modules/clients/summary";
+import { formatEuro } from "@/modules/prezzi/format";
+import type { Job } from "@/modules/stato/overview";
+import { loadOverview } from "@/modules/stato/server";
+import { relativeDay } from "@/modules/stato/status";
+import { StatusPill } from "@/modules/stato/status-pill";
 
 export const metadata = { title: "Cliente · Cantiere" };
 
@@ -27,14 +35,27 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: client } = await supabase
-    .from("clients")
-    .select("id, name, phone, email, notes, sites(id, address, created_at, inspections(id, status, started_at))")
-    .eq("id", id)
-    .maybeSingle();
+  const [
+    {
+      data: { user },
+    },
+    { data: client },
+    overview,
+  ] = await Promise.all([
+    sessionUser(supabase),
+    supabase.from("clients").select("id, name, phone, email, notes, sites(id, address, created_at)").eq("id", id).maybeSingle(),
+    loadOverview(supabase, 500),
+  ]);
+  if (!user) redirect("/login");
   if (!client) notFound();
 
+  const now = new Date();
+  const jobs = (overview?.jobs ?? []).filter((j) => j.clientId === client.id);
+  const totals = clientTotals(jobs);
   const sites = [...(client.sites ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const tel = client.phone ? telNumber(client.phone) : null;
+  const wa = client.phone ? whatsappNumber(client.phone) : null;
+  const mail = client.email?.trim() || null;
 
   return (
     <>
@@ -42,37 +63,64 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         <Link href="/app/clienti" className="cb" aria-label="Indietro: Clienti">
           <Icon name="back" />
         </Link>
-        <div className="ttl">
-          {client.name}
-          <small>{[client.phone, client.email].filter(Boolean).join(" · ") || "Nessun contatto salvato"}</small>
-        </div>
-        <span className="cb-space" />
+        <span className="push" />
+        <EditClientButton client={client} />
       </header>
-      {client.notes && <p className="muted">{client.notes}</p>}
+
+      <section className="client-hero">
+        <span className="avatar big ring" aria-hidden="true">
+          {clientInitials(client.name)}
+        </span>
+        <div className="client-id">
+          <h1>{client.name}</h1>
+          <span className="muted">{[client.phone, client.email].filter(Boolean).join(" · ") || "Nessun contatto salvato"}</span>
+        </div>
+        <div className="contact-acts">
+          <ContactAct href={tel ? `tel:${tel}` : null} icon="phone" label="Chiama" primary />
+          <ContactAct href={wa ? `https://wa.me/${wa}` : null} icon="chat" label="WhatsApp" external />
+          <ContactAct href={mail ? `mailto:${mail}` : null} icon="mail" label="Email" />
+        </div>
+      </section>
+
+      {jobs.length > 0 && (
+        <div className="client-stats">
+          <div className="tile">
+            <strong className="num warn-text">{formatEuro(totals.waiting)}</strong>
+            <span className="muted">in attesa</span>
+          </div>
+          <div className="tile">
+            <strong className="num ok-text">{formatEuro(totals.won)}</strong>
+            <span className="muted">lavori presi</span>
+          </div>
+          <div className="tile">
+            <strong className="num">{totals.quotes}</strong>
+            <span className="muted">preventivi</span>
+          </div>
+        </div>
+      )}
+
+      {client.notes && (
+        <p className="tile client-notes">
+          <strong>Note</strong> · {client.notes}
+        </p>
+      )}
 
       {sites.map((site) => {
-        const inspections = [...(site.inspections ?? [])].sort((a, b) => b.started_at.localeCompare(a.started_at));
+        const own = jobs.filter((j) => j.siteId === site.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
         return (
           <section key={site.id} className="tile stack">
-            <div className="row">
+            <div className="row site-head">
               <Icon name="pin" />
               <strong>{site.address}</strong>
             </div>
-            {inspections.length > 0 && (
+            {own.length > 0 && (
               <ul className="rows">
-                {inspections.map((i) => (
-                  <li key={i.id}>
-                    <Link href={`/app/sopralluoghi/${i.id}`} className="row-open">
-                      <span className="row-text">
-                        <span className="row-title">Sopralluogo del {new Date(i.started_at).toLocaleDateString("it-IT")}</span>
-                      </span>
-                      <span className={i.status === "open" ? "status on" : "status"}>{i.status === "open" ? "aperto" : "chiuso"}</span>
-                    </Link>
-                  </li>
+                {own.map((j) => (
+                  <JobLine key={j.inspectionId} job={j} now={now} />
                 ))}
               </ul>
             )}
-            <StartInspectionButton siteId={site.id} />
+            <StartInspectionButton siteId={site.id} label="Nuovo sopralluogo qui" />
           </section>
         );
       })}
@@ -81,5 +129,53 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         <AddSiteForm clientId={client.id} />
       </div>
     </>
+  );
+}
+
+function ContactAct({ href, icon, label, primary, external }: { href: string | null; icon: "phone" | "chat" | "mail"; label: string; primary?: boolean; external?: boolean }) {
+  const circle = (
+    <span className={primary ? "contact-circle acc" : "contact-circle"}>
+      <Icon name={icon} size={22} />
+    </span>
+  );
+  if (!href)
+    return (
+      <span className="contact-act off" aria-disabled="true" title={`${label}: manca il dato`}>
+        {circle}
+        {label}
+      </span>
+    );
+  return (
+    <a className="contact-act" href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+      {circle}
+      {label}
+    </a>
+  );
+}
+
+function jobSub(j: Job, now: Date): { text: string; warn: boolean } {
+  if (j.processing) return { text: "vocale in lavorazione", warn: false };
+  if (j.followUp) return { text: `Inviato ${j.daysSinceSent} giorni fa, nessuna risposta`, warn: true };
+  if (j.status === "sent" && j.sentAt) return { text: `Inviato ${relativeDay(j.sentAt, now)}`, warn: false };
+  if ((j.status === "accepted" || j.status === "lost") && j.decidedAt)
+    return { text: `${j.status === "accepted" ? "Accettato" : "Perso"} ${relativeDay(j.decidedAt, now)}`, warn: false };
+  return { text: j.itemCount === 1 ? "1 voce" : `${j.itemCount} voci`, warn: false };
+}
+
+function JobLine({ job: j, now }: { job: Job; now: Date }) {
+  const sub = jobSub(j, now);
+  return (
+    <li>
+      <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
+        <span className="row-text">
+          <span className="row-title">Sopralluogo del {new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>
+          <span className={sub.warn ? "row-sub warn-text" : "row-sub"}>{sub.text}</span>
+        </span>
+        <span className="job-side">
+          <span className="num">{j.total !== null ? formatEuro(j.total) : "—"}</span>
+          <StatusPill status={j.status} />
+        </span>
+      </Link>
+    </li>
   );
 }

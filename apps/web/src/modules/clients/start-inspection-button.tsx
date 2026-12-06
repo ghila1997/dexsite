@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 
-export function StartInspectionButton({ siteId }: { siteId: string }) {
+export function StartInspectionButton({ siteId, label = "Inizia sopralluogo" }: { siteId: string; label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +26,8 @@ export function StartInspectionButton({ siteId }: { siteId: string }) {
 
   return (
     <>
-      <button type="button" onClick={start} disabled={busy}>
-        {busy ? "Apertura…" : "Inizia sopralluogo"}
+      <button type="button" className="btn" onClick={start} disabled={busy}>
+        {busy ? "Apertura…" : label}
       </button>
       {error && (
         <p role="alert" className="error">

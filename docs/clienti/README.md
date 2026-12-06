@@ -18,6 +18,9 @@ Anagrafica dei clienti (nome, telefono, email, note) e dei loro cantieri (indiri
 - Il form (`new-client-form.tsx`) valida con `clientFormSchema` (`schema.ts`: nome e indirizzo obbligatori, email normalizzata, campi vuoti diventano `null`), poi inserisce cliente e primo cantiere dal browser; la RLS protegge i dati.
 - Le pagine di elenco e dettaglio sono Server Component dentro `Suspense` e leggono con il client Supabase tipato (`database.types.ts`).
 
+- **Elenco**: ricerca per nome o indirizzo (`?q=`, senza badare a maiuscole e accenti), filtri Tutti / In attesa di risposta (`?filtro=attesa`, clienti con un preventivo inviato), ordine per ultimo sopralluogo (o creazione). Ogni riga: iniziali, primo indirizzo, numero di lavori, importo e stato dell'ultimo preventivo (`modules/clients/summary.ts`, dati da `loadOverview`).
+- **Scheda cliente**: in alto indietro e matita "Modifica" (pannello con nome, telefono, email, note). Riquadro con iniziali, contatti e tre cerchi Chiama / WhatsApp / Email (spenti se manca il dato; `modules/clients/contact.ts`). Tre numeri: in attesa (inviati), lavori presi (accettati), preventivi. Note in evidenza. Per ogni cantiere i sopralluoghi con importo, stato e situazione ("Inviato 9 giorni fa, nessuna risposta" in rosso), e "Nuovo sopralluogo qui".
+
 ## Come si prova
 
 1. Su https://cantiere-fawn.vercel.app, dopo l'accesso: "Clienti e sopralluoghi", "Nuovo cliente", nome e indirizzo, "Salva cliente".

@@ -12,7 +12,7 @@ export type RawInspection = {
   id: string;
   status: string;
   started_at: string;
-  sites: { address: string; clients: { id: string; name: string; phone: string | null } | null } | null;
+  sites: { id?: string; address: string; clients: { id: string; name: string; phone: string | null } | null } | null;
   inspection_items: ItemRow[];
   voice_notes: { status: string }[];
 };
@@ -28,6 +28,7 @@ export type RawProfile = {
 export type Job = {
   inspectionId: string;
   clientId: string | null;
+  siteId: string | null;
   clientName: string;
   phone: string | null;
   address: string;
@@ -82,6 +83,7 @@ export function buildOverview(
     jobs.push({
       inspectionId: insp.id,
       clientId: client?.id ?? null,
+      siteId: insp.sites?.id ?? null,
       clientName,
       phone: client?.phone ?? null,
       address,

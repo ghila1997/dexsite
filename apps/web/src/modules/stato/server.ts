@@ -10,7 +10,7 @@ export async function loadOverview(supabase: SupabaseClient<Database>, limit: nu
   const [{ data: inspections, error }, { data: quotes }, { data: profile }] = await Promise.all([
     supabase
       .from("inspections")
-      .select("id, status, started_at, sites(address, clients(id, name, phone)), inspection_items(*), voice_notes(status)")
+      .select("id, status, started_at, sites(id, address, clients(id, name, phone)), inspection_items(*), voice_notes(status)")
       .order("started_at", { ascending: false })
       .limit(limit),
     supabase.from("quotes").select("*"),
