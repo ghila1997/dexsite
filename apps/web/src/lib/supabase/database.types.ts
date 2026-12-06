@@ -285,6 +285,10 @@ export type Database = {
           daily_rate: number | null;
           material_markup: number | null;
           price_rounding: string;
+          status: string;
+          sent_at: string | null;
+          decided_at: string | null;
+          lost_reason: string | null;
           inspection_id: string;
           owner_id: string;
           updated_at: string;
@@ -304,6 +308,10 @@ export type Database = {
           daily_rate?: number | null;
           material_markup?: number | null;
           price_rounding?: string;
+          status?: string;
+          sent_at?: string | null;
+          decided_at?: string | null;
+          lost_reason?: string | null;
           inspection_id: string;
           owner_id?: string;
           updated_at?: string;
@@ -322,6 +330,10 @@ export type Database = {
           daily_rate?: number | null;
           material_markup?: number | null;
           price_rounding?: string;
+          status?: string;
+          sent_at?: string | null;
+          decided_at?: string | null;
+          lost_reason?: string | null;
           inspection_id?: string;
           owner_id?: string;
           updated_at?: string;

@@ -8,7 +8,7 @@ I colori, il font, le icone e la disposizione comune delle schermate, più l'asp
 
 ## Interfacce
 
-- **Espone**: pagina `/app/impostazioni` (Aspetto e Account); colonne `profiles.theme_bg`, `profiles.theme_accent`; in `src/modules/aspetto/`: `theme.ts` (`resolveTheme`, `themeCss`, `parseBg`, `parseAccent`, `DEFAULT_THEME`), `ThemeStyle` (applica l'aspetto nel layout `/app`), `ThemeSync`, `boot.ts` (script di avvio), `AppearanceForm`, `BottomNav`, `Icon`.
+- **Espone**: pagina `/app/impostazioni` (Aspetto e Account); colonne `profiles.theme_bg`, `profiles.theme_accent`; in `src/modules/aspetto/`: `theme.ts` (`resolveTheme`, `themeCss`, `parseBg`, `parseAccent`, `DEFAULT_THEME`), `ThemeStyle` (applica l'aspetto nel layout `/app`), `ThemeSync`, `boot.ts` (script di avvio), `AppearanceForm`, `BottomNav`, `Icon`, `Sheet` (pannello dal basso condiviso), `PageSkeleton`.
 - **Consuma**: Tenancy (il profilo con RLS e permessi per colonna).
 
 ## Come funziona
@@ -19,7 +19,7 @@ I colori, il font, le icone e la disposizione comune delle schermate, più l'asp
 - **Applicazione**: il layout principale mette l'aspetto predefinito; il layout di `/app` legge il profilo e aggiunge `:root{…}` con quello scelto. Per evitare il lampo dei colori sbagliati mentre la pagina arriva, `ThemeSync` ricorda l'ultimo aspetto sul telefono (`localStorage`, chiave `cantiere-theme`) e uno script nel `<head>` lo applica prima del disegno; arrivato lo stile del server, lo script cede. Lo script accetta solo testo fatto di variabili CSS, mai `url(...)`. All'uscita ("Esci") la memoria si svuota.
 - **Barra del telefono** (in alto e, su Android, quella dei tasti): prende il fondo scelto. L'intestazione della pagina porta sempre quello predefinito (leggere il profilo lì bloccherebbe il prerender); Next la riscrive dopo ogni cambio di schermata (anche qualche decimo di secondo dopo), quindi `ThemeSync` osserva l'intestazione e rimette il colore voluto ogni volta; lo script di avvio lo mette già prima del disegno; l'anteprima nelle Impostazioni lo cambia dal vivo e uscendo senza salvare torna quello salvato. Fuori da `/app` (login, pagina iniziale) e nel manifest vale il predefinito.
 - **Impostazioni → Aspetto**: la scelta si vede subito su tutta la pagina; resta solo con "Salva aspetto". Uscendo senza salvare torna quella salvata.
-- **Disposizione**: barra in basso (Home, Clienti, Listino, Impostazioni) nelle pagine principali, messa da ogni pagina con la sua sezione; nel sopralluogo e nel preventivo c'è la barra in alto con pulsanti tondi, e nel sopralluogo "Registra vocale" fisso in basso. Font Plus Jakarta Sans incluso nell'app (`next/font`). Icone a tratto disegnate in `icons.tsx`.
+- **Disposizione**: barra in basso (Home, Attività, Clienti, Listino; Impostazioni dall'ingranaggio della Home) nelle pagine principali, messa da ogni pagina con la sua sezione; nel sopralluogo e nel preventivo c'è la barra in alto con pulsanti tondi, e nel sopralluogo "Registra vocale" fisso in basso. Font Plus Jakarta Sans incluso nell'app (`next/font`). Icone a tratto disegnate in `icons.tsx`.
 - **Cambio di schermata**: la parte fissa della pagina arriva subito; mentre arrivano i dati si vede `PageSkeleton` (riquadri vuoti della stessa forma), che compare subito con una breve dissolvenza: un vuoto prima della sagoma faceva sembrare il passaggio uno sfarfallio. Le pagine leggono il database tutto in parallelo.
 
 ## Come si prova

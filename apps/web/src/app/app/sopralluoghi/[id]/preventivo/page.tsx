@@ -9,6 +9,8 @@ import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { QuotePreview } from "@/modules/preventivo/quote-preview";
 import { QuoteSettingsForm } from "@/modules/preventivo/quote-settings-form";
+import { QuoteStatusControl } from "@/modules/stato/quote-status-control";
+import { toLostReason, toStatus } from "@/modules/stato/status";
 import { QuoteWarningsBox } from "@/modules/preventivo/quote-warnings";
 import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
 import { Icon } from "@/modules/aspetto/icons";
@@ -93,6 +95,8 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
       </header>
 
       <InternalTotalsCard totals={totals} />
+
+      <QuoteStatusControl quoteId={quoteRow.id} status={toStatus(quoteRow.status)} lostReason={toLostReason(quoteRow.lost_reason)} />
 
       <QuoteWarningsBox inspectionId={id} warnings={quote.warnings} />
 

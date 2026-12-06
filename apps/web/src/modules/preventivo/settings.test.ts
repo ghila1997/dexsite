@@ -19,6 +19,10 @@ const row = {
   hourly_rate: 40,
   daily_rate: 250,
   price_rounding: "ten_cents",
+  status: "draft",
+  sent_at: null,
+  decided_at: null,
+  lost_reason: null,
 };
 
 describe("rowToSettings", () => {

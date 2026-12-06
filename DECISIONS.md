@@ -394,3 +394,21 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: tenere in memoria nel browser per 30 secondi le pagine già viste (`staleTimes.dynamic`: tornando indietro sarebbe istantaneo, ma alcune modifiche non ricaricano la pagina e si rischia di vedere per un attimo dati vecchi o modifiche "sparite"); sagoma ancora più tardi (più vuoto, non meno sfarfallio).
 
 **Conseguenze**: con `getClaims()` una sessione chiusa da un altro dispositivo resta valida per le pagine fino alla scadenza del token (1 ora): è lo stesso controllo che fa già il database con RLS. Se le chiavi di Supabase tornassero simmetriche, `getClaims()` richiamerebbe da solo il server (più lento, ma corretto).
+
+---
+
+## 2026-12-06 — Stato del preventivo, attività e statistiche
+
+**Contesto**: rivedendo le schermate, la Home mostrava solo conteggi ("5 aperti", "6 recenti") e non diceva cosa fare. L'utente ha chiesto una sezione Attività a parte, gli stati del lavoro (inviato, confermato, perso, follow-up) e le statistiche. "Aperto/chiuso" sul sopralluogo vuol dire solo "si possono ancora aggiungere vocali": non dice come va il preventivo.
+
+**Decisione**:
+- **Quattro stati sul preventivo** (non sul sopralluogo): Da preparare, Inviato, Accettato, Perso con motivo (prezzo, tempi, nessuna risposta, rimandato dal cliente, altro). Colonne `status`, `sent_at`, `decided_at`, `lost_reason` su `quotes`; il database rifiuta un motivo su un preventivo non perso.
+- **"Follow-up" e "Chiuso" non sono stati**: il follow-up è un promemoria calcolato (inviato da almeno 7 giorni senza risposta → "Da risentire"), perché uno stato da spostare a mano non lo aggiorna nessuno; "Chiuso" è ambiguo (preso o perso?). "Scaduto" si calcolerà dalla validità, non si segna.
+- **Attività** diventa una sezione della barra in basso (Home, Attività, Clienti, Listino); Impostazioni passa all'ingranaggio della Home. Tre gruppi: Da risentire (calcolate), Dai sopralluoghi (la zona Attività dei vocali), Fatte. Le attività "mie", senza sopralluogo, non ci sono ancora: richiedono una tabella nuova.
+- **Statistiche** dell'anno, solo quelle che fanno decidere: lavori presi in euro con margine, percentuale accettati, in attesa, giorni medi di risposta, lavoro medio, motivi dei persi. In Home solo un riquadro del mese.
+- Finché non c'è l'invio dall'app (tappa 7) "Inviato" si segna a mano; poi scatta da solo.
+- Il nuovo modulo e la tappa 6c entrano nella mappa su richiesta esplicita dell'utente ("aggiorna già l'app"), fuori dal passaggio dalla skill di pianificazione: la roadmap qui sopra descrive quanto costruito.
+
+**Alternative considerate**: "Follow-up" come stato (da spostare a mano, si dimentica); stato sul sopralluogo (confonde due cose: raccolta dei dati e andamento commerciale); "Lavoro finito" dopo Accettato (l'app non segue il cantiere dopo il sì, per ora); più periodi nelle statistiche (non servono finché i dati sono pochi).
+
+**Conseguenze**: le statistiche sono vuote finché non si segnano gli stati; senza invio dall'app il lavoro di segnare "Inviato" resta all'artigiano. Migrazione `quote_status` applicata sul database prima del deploy del codice.

@@ -18,7 +18,7 @@ export default function SettingsPage() {
       <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <Settings />
       </Suspense>
-      <BottomNav active="impostazioni" />
+      <BottomNav active={null} />
     </main>
   );
 }

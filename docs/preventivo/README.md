@@ -23,6 +23,8 @@ Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe
 - Il cliente non vede mai prezzo d'acquisto, ricarico, costi né margine: la riga per il cliente (`ClientLine`) non contiene quei campi.
 - "Usa IVA e condizioni per i prossimi preventivi" salva quei due valori come predefiniti del profilo.
 
+Lo stato del preventivo ("Come va": da preparare, inviato, accettato, perso) si cambia in cima alla pagina; vedi [Stato, attività e statistiche](../stato/README.md).
+
 ## Come si prova
 
 1. Profilo (`/app/listino`): tariffa a ora 40, a giornata 250, costo orario 25.

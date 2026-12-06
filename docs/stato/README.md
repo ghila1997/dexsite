@@ -1,0 +1,41 @@
+# Modulo: Stato, attività e statistiche
+
+> Descrive lo stato attuale del modulo, com'è davvero. Si aggiorna insieme al codice.
+
+## Responsabilità
+
+Dire come va ogni lavoro (stato del preventivo), mettere in una sezione sola le cose da fare (attività) e contare come va l'anno (statistiche). NON fa: inviare il preventivo (tappa 7: quando l'invio sarà dall'app, "Inviato" scatterà da solo), attività senza sopralluogo, notifiche o promemoria fuori dall'app, scelta del periodo delle statistiche (solo l'anno in corso).
+
+## Interfacce
+
+- **Espone**: pagine `/app` (Home: lavori con filtri per stato, riquadro del mese, "Da risentire"), `/app/attivita`, `/app/statistiche`; colonne `quotes.status`, `sent_at`, `decided_at`, `lost_reason`; in `src/modules/stato/`: `status.ts` (stati, motivi, `needsFollowUp`, `statusPatch`), `overview.ts` (`buildOverview`, `computeStats`), `server.ts` (`loadOverview`), `QuoteStatusControl`, `NewInspectionButton`, `TaskTick`, `StatusPill`.
+- **Consuma**: Preventivo (`buildClientQuote`, `internalTotals`: stessi totali della scheda del sopralluogo), Documento (le righe della zona Attività), Clienti (telefono, cantieri), Tenancy (RLS).
+
+## Come funziona
+
+- **Stati del preventivo**: Da preparare → Inviato → Accettato oppure Perso (con motivo: prezzo, tempi, nessuna risposta, rimandato, altro). Si cambiano dal preventivo ("Come va"); passando di stato date e motivo si aggiornano insieme (`statusPatch`) e il database rifiuta un motivo su un preventivo non perso. Un sopralluogo senza preventivo vale "Da preparare". Lo stato riguarda il preventivo, non il sopralluogo (aperto/chiuso dice solo se si possono ancora aggiungere vocali).
+- **Follow-up non è uno stato**: un preventivo inviato da almeno 7 giorni (`FOLLOW_UP_DAYS`) senza risposta compare in "Da risentire" (Home e Attività) con Chiama, WhatsApp e "Segna l'esito". Si calcola dalla data di invio, nessuno deve ricordarsi di spostarlo.
+- **Home**: titolo = nome dell'impresa (o "Cantiere"), ingranaggio per le Impostazioni, riquadro del mese (lavori presi, accettati su decisi, in attesa; compare solo se c'è qualcosa), "Nuovo sopralluogo" (pannello dal basso con i cantieri; senza clienti porta a "Nuovo cliente"), filtri Tutti / Da preparare / Inviato / Accettato / Perso nell'indirizzo (`?stato=`), righe con indirizzo, cliente, data a parole, voci, importo e stato, e "vocale in lavorazione" se serve.
+- **Attività**: tre viste in una pagina: "Da risentire" (calcolate), "Dai sopralluoghi" (la zona Attività dei sopralluoghi, con spunta che si salva subito; l'etichetta "blocca il prezzo" resta) e "Fatte" (`?vista=fatte`). Il numero per WhatsApp usa le cifre del telefono del cliente; un numero italiano senza prefisso prende il 39.
+- **Statistiche**: lavori presi dell'anno in euro (imponibile, IVA esclusa) con margine stimato, percentuale accettati su accettati + persi, in attesa (tutti gli inviati senza risposta), giorni medi di risposta, lavoro medio, motivi dei persi. Contano i preventivi con risposta dal 1° gennaio. Visibili solo all'utente.
+- **Un solo calcolo**: `loadOverview` legge sopralluoghi (con righe e vocali), preventivi e profilo con tre richieste in parallelo e `buildOverview` calcola i totali con le stesse funzioni della scheda: stesso numero ovunque. Legge fino a 60 sopralluoghi in Home, 200 nelle Attività, 500 nelle Statistiche.
+
+## Come si prova
+
+1. Home: "Nuovo sopralluogo" → scegli un cantiere → si apre il sopralluogo.
+2. Apri il preventivo di un lavoro: "Come va" → Inviato. Torna in Home: la riga dice "Inviato" e il filtro "Inviato" la mostra.
+3. Segna un altro come Perso: chiede il motivo. Segnane uno Accettato: il riquadro del mese mostra l'importo.
+4. Attività: spunta un'attività (cerchio verde, resta dopo il ricaricamento); "Fatte" la mostra.
+5. Il follow-up dopo 7 giorni: nel database, `update quotes set sent_at = now() - interval '8 days' where status = 'sent'` su un preventivo di prova → compare in "Da risentire".
+6. Test: `status.test.ts` (stati, follow-up, date rotte, coerenza di date e motivo), `overview.test.ts` (statistiche: periodo, in attesa, motivi, tempi negativi).
+
+## Decisioni rilevanti
+
+Vedi [DECISIONS.md](../../DECISIONS.md): "Stato del preventivo, attività e statistiche".
+
+## Trappole note / attenzioni
+
+- Il preventivo nasce alla prima apertura: finché nessuno lo apre, il lavoro non ha riga in `quotes` e vale "Da preparare".
+- Finché non c'è l'invio dall'app (tappa 7), "Inviato" lo mette l'artigiano a mano: senza, "Da risentire" e le statistiche restano vuote.
+- Le colonne `status`, `sent_at`, `decided_at`, `lost_reason` sono modificabili solo con `grant update` per colonna (migrazione `20261206150000_quote_status.sql`): una colonna nuova da cambiare dall'app va aggiunta lì.
+- "Quest'anno" è l'unico periodo; il margine delle statistiche usa il costo orario del profilo (senza, il margine conta solo i materiali).

@@ -1,0 +1,168 @@
+import type { Database } from "@/lib/supabase/database.types";
+import { rowToDocItem } from "@/modules/documento/server";
+import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
+import { settingsFor } from "@/modules/preventivo/settings";
+import { daysSince, needsFollowUp, toLostReason, toStatus, type LostReason, type QuoteStatus } from "./status";
+
+type ItemRow = Database["public"]["Tables"]["inspection_items"]["Row"];
+type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
+
+/** Un sopralluogo come lo restituisce il database, con righe e vocali incorporati. */
+export type RawInspection = {
+  id: string;
+  status: string;
+  started_at: string;
+  sites: { address: string; clients: { id: string; name: string; phone: string | null } | null } | null;
+  inspection_items: ItemRow[];
+  voice_notes: { status: string }[];
+};
+
+export type RawProfile = {
+  hourly_cost: number | null;
+  hourly_rate: number | null;
+  daily_rate: number | null;
+  default_vat_rate: number | null;
+} | null;
+
+/** Un lavoro: il sopralluogo con lo stato del suo preventivo e i conti, per l'elenco della Home. */
+export type Job = {
+  inspectionId: string;
+  clientId: string | null;
+  clientName: string;
+  phone: string | null;
+  address: string;
+  startedAt: string;
+  status: QuoteStatus;
+  sentAt: string | null;
+  decidedAt: string | null;
+  lostReason: LostReason | null;
+  /** Imponibile del preventivo (dopo lo sconto); null se non c'e' ancora nulla da contare. */
+  total: number | null;
+  margin: number;
+  itemCount: number;
+  processing: boolean;
+  followUp: boolean;
+  daysSinceSent: number;
+};
+
+export type Task = {
+  id: string;
+  title: string;
+  done: boolean;
+  blocksPrice: boolean;
+  inspectionId: string;
+  clientName: string;
+  address: string;
+};
+
+const PROCESSING = ["pending", "transcribing", "extracting"];
+
+export function buildOverview(
+  inspections: RawInspection[],
+  quotes: QuoteRow[],
+  profile: RawProfile,
+  now: Date,
+): { jobs: Job[]; tasks: Task[] } {
+  const quoteByInspection = new Map(quotes.map((q) => [q.inspection_id, q]));
+  const jobs: Job[] = [];
+  const tasks: Task[] = [];
+
+  for (const insp of inspections) {
+    const quoteRow = quoteByInspection.get(insp.id) ?? null;
+    const items = insp.inspection_items.map(rowToDocItem);
+    const settings = settingsFor(quoteRow, profile);
+    const quote = buildClientQuote(items, settings);
+    const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
+    const status = toStatus(quoteRow?.status);
+    const sentAt = quoteRow?.sent_at ?? null;
+    const client = insp.sites?.clients ?? null;
+    const address = insp.sites?.address ?? "";
+    const clientName = client?.name ?? "Cliente";
+
+    jobs.push({
+      inspectionId: insp.id,
+      clientId: client?.id ?? null,
+      clientName,
+      phone: client?.phone ?? null,
+      address,
+      startedAt: insp.started_at,
+      status,
+      sentAt,
+      decidedAt: quoteRow?.decided_at ?? null,
+      lostReason: toLostReason(quoteRow?.lost_reason),
+      total: totals.taxable > 0 ? totals.taxable : null,
+      margin: totals.margin,
+      itemCount: items.filter((i) => i.zone === "items" && !i.excluded).length,
+      processing: insp.voice_notes.some((n) => PROCESSING.includes(n.status)),
+      followUp: needsFollowUp(status, sentAt, now),
+      daysSinceSent: daysSince(sentAt, now),
+    });
+
+    for (const i of items) {
+      if (i.zone !== "tasks") continue;
+      tasks.push({
+        id: i.id,
+        title: i.title,
+        done: i.done,
+        blocksPrice: i.blocksPrice,
+        inspectionId: insp.id,
+        clientName,
+        address,
+      });
+    }
+  }
+  return { jobs, tasks };
+}
+
+export type Stats = {
+  /** Imponibile dei preventivi accettati nel periodo. */
+  won: number;
+  wonMargin: number;
+  accepted: number;
+  lost: number;
+  /** accettati / (accettati + persi); null se nessun preventivo ha avuto risposta. */
+  rate: number | null;
+  /** Preventivi inviati e ancora in attesa (qualunque data). */
+  pending: number;
+  pendingCount: number;
+  /** Giorni medi tra invio e risposta; null senza dati. */
+  avgResponseDays: number | null;
+  avgJob: number | null;
+  lostReasons: { reason: LostReason | "unknown"; count: number }[];
+};
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Statistiche dei preventivi che hanno avuto risposta da `from` in poi; "in attesa" non dipende dal periodo. */
+export function computeStats(jobs: Job[], from: Date): Stats {
+  const decided = jobs.filter(
+    (j) => (j.status === "accepted" || j.status === "lost") && j.decidedAt && new Date(j.decidedAt) >= from,
+  );
+  const acceptedJobs = decided.filter((j) => j.status === "accepted");
+  const lostJobs = decided.filter((j) => j.status === "lost");
+  const pendingJobs = jobs.filter((j) => j.status === "sent");
+
+  const won = acceptedJobs.reduce((s, j) => s + (j.total ?? 0), 0);
+  const wonMargin = acceptedJobs.reduce((s, j) => s + j.margin, 0);
+
+  const responseDays = decided
+    .filter((j) => j.sentAt && j.decidedAt)
+    .map((j) => (new Date(j.decidedAt!).getTime() - new Date(j.sentAt!).getTime()) / 86400000)
+    .filter((d) => d >= 0);
+
+  const reasons = new Map<LostReason | "unknown", number>();
+  for (const j of lostJobs) reasons.set(j.lostReason ?? "unknown", (reasons.get(j.lostReason ?? "unknown") ?? 0) + 1);
+
+  return {
+    won,
+    wonMargin,
+    accepted: acceptedJobs.length,
+    lost: lostJobs.length,
+    rate: decided.length > 0 ? acceptedJobs.length / decided.length : null,
+    pending: pendingJobs.reduce((s, j) => s + (j.total ?? 0), 0),
+    pendingCount: pendingJobs.length,
+    avgResponseDays: responseDays.length > 0 ? round1(responseDays.reduce((a, b) => a + b, 0) / responseDays.length) : null,
+    avgJob: acceptedJobs.length > 0 ? won / acceptedJobs.length : null,
+    lostReasons: [...reasons.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+  };
+}

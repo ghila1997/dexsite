@@ -13,6 +13,7 @@ import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
+import { Sheet } from "@/modules/aspetto/sheet";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
@@ -244,35 +245,6 @@ function AddRow({ zone, onAdd }: { zone: Zone; onAdd: (zone: Zone, title: string
         <Icon name="plus" />
       </button>
     </form>
-  );
-}
-
-/** Pannello che sale dal basso (dialog nativo: Esc e il tasto indietro lo chiudono, il fuoco resta dentro). */
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-    // Niente close() all'uscita: il suo evento "close" arriverebbe dopo e richiuderebbe un pannello appena riaperto.
-    // Togliere il dialog dalla pagina basta a chiuderlo.
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className="sheet"
-      aria-label={title}
-      onClose={onClose}
-      onClick={(e) => {
-        // Tocco fuori dal pannello: chiude.
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      {/* Il fuoco va sul pannello, non sul primo campo: su iPhone la tastiera non deve aprirsi da sola. */}
-      <div className="sheet-body" tabIndex={-1} autoFocus>
-        <span className="grab" aria-hidden="true" />
-        {children}
-      </div>
-    </dialog>
   );
 }
 
