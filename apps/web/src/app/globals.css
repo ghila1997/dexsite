@@ -1057,12 +1057,13 @@ audio {
   bottom: calc(10px + var(--safe-b));
   width: calc(100% - 28px);
   max-width: 26rem;
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 6px 6px;
-  border-radius: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+  align-items: end;
+  padding: 10px 6px 8px;
+  border-radius: 26px;
   /* Vetro: si intravede la pagina che scorre sotto. */
-  background: color-mix(in srgb, var(--tile) 78%, transparent);
+  background: color-mix(in srgb, var(--tile) 82%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   box-shadow:
@@ -1071,47 +1072,72 @@ audio {
 }
 
 .nav-btn {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 0;
+  gap: 4px;
+  min-height: 44px;
   color: var(--ink2);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 0.68rem;
+  font-weight: 500;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease;
 }
 
-/* La capsula sta solo dietro l'icona: la voce attiva si vede senza un blocco pieno. */
-.nav-ico {
-  width: 56px;
-  height: 32px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  transition: background-color 0.2s ease, color 0.2s ease, width 0.2s ease;
-}
-
-.nav-btn:active .nav-ico {
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+.nav-btn:active {
+  opacity: 0.7;
 }
 
 .nav-btn.on {
   color: var(--acc);
-  font-weight: 800;
+  font-weight: 700;
 }
 
-.nav-btn.on .nav-ico {
-  width: 60px;
-  background: color-mix(in srgb, var(--acc-fill) 22%, transparent);
-  color: var(--acc);
+/* Il microfono esce dalla barra verso l'alto, con un anello del colore del fondo. */
+.nav-fab-slot {
+  position: relative;
+  height: 44px;
+}
+
+.nav-fab {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acc-fill);
+  color: var(--on-acc);
+  box-shadow:
+    0 0 0 6px var(--bg),
+    0 8px 20px color-mix(in srgb, var(--acc-fill) 40%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+}
+
+.nav-fab:active {
+  transform: translateX(-50%) scale(0.94);
+}
+
+.nav-fab:disabled {
+  opacity: 0.8;
+}
+
+.nav-fab.err {
+  background: var(--warn);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-ico {
+  .nav-btn,
+  .nav-fab {
     transition: none;
   }
 }

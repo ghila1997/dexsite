@@ -4,18 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 
 export type PickClient = { id: string; name: string; sites: { id: string; address: string }[] };
 
+/** Cantieri tra cui scegliere, dal cliente creato per ultimo. */
+export async function loadPickClients(): Promise<PickClient[] | null> {
+  const { data, error } = await createClient().from("clients").select("id, name, sites(id, address)").order("created_at", { ascending: false });
+  if (error) return null;
+  return (data ?? []).map((c) => ({ id: c.id, name: c.name, sites: c.sites ?? [] }));
+}
+
 /**
- * "Nuovo sopralluogo" dalla Home: si sceglie il cantiere e si apre il sopralluogo, pronto a registrare.
- * Senza clienti, o per uno nuovo, si passa dalla pagina "Nuovo cliente".
+ * "Per quale cantiere?": si sceglie il cantiere e si apre il sopralluogo, pronto a registrare.
+ * Per un cliente nuovo si passa dalla pagina "Nuovo cliente".
  */
-export function NewInspectionButton({ clients }: { clients: PickClient[] }) {
+export function NewInspectionSheet({ clients, onClose }: { clients: PickClient[]; onClose: () => void }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sites = clients.flatMap((c) => c.sites.map((s) => ({ ...s, clientName: c.name })));
@@ -31,47 +36,30 @@ export function NewInspectionButton({ clients }: { clients: PickClient[] }) {
     router.push(`/app/sopralluoghi/${data.id}`);
   }
 
-  if (sites.length === 0) {
-    return (
-      <Link href="/app/clienti/nuovo" className="button cta">
-        <Icon name="mic" size={22} />
-        Nuovo sopralluogo
-      </Link>
-    );
-  }
-
   return (
-    <>
-      <button type="button" className="cta" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Icon name="mic" size={22} />
-        Nuovo sopralluogo
-      </button>
-      {open && (
-        <Sheet title="Per quale cantiere?" onClose={() => setOpen(false)}>
-          <h2>Per quale cantiere?</h2>
-          <ul className="rows">
-            {sites.map((s) => (
-              <li key={s.id}>
-                <button type="button" className="row-open" onClick={() => void start(s.id)} disabled={busy !== null}>
-                  <span className="row-text">
-                    <span className="row-title">{s.clientName}</span>
-                    <span className="row-sub">{s.address}</span>
-                  </span>
-                  <span className="muted">{busy === s.id ? "Apertura…" : ""}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <Link href="/app/clienti/nuovo" className="button secondary-link">
-            Nuovo cliente
-          </Link>
-        </Sheet>
+    <Sheet title="Per quale cantiere?" onClose={onClose}>
+      <h2>Per quale cantiere?</h2>
+      <ul className="rows">
+        {sites.map((s) => (
+          <li key={s.id}>
+            <button type="button" className="row-open" onClick={() => void start(s.id)} disabled={busy !== null}>
+              <span className="row-text">
+                <span className="row-title">{s.clientName}</span>
+                <span className="row-sub">{s.address}</span>
+              </span>
+              <span className="muted">{busy === s.id ? "Apertura…" : ""}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
       )}
-    </>
+      <Link href="/app/clienti/nuovo" className="button secondary-link">
+        Nuovo cliente
+      </Link>
+    </Sheet>
   );
 }

@@ -430,3 +430,9 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 ## 2026-12-07 — In Home l'ingranaggio, non le iniziali
 
 Sostituisce il punto "cerchio con le iniziali" di "Pagina Tu al posto delle Impostazioni": su richiesta dell'utente in alto nella Home torna l'ingranaggio, che apre la stessa pagina "Tu". Le iniziali restano dentro "Tu" (o il logo, se caricato).
+
+## 2026-12-07 — Microfono al centro della barra in basso
+
+- Scelta dell'utente tra quattro varianti: la barra ha due voci per lato e al centro un pulsante tondo che esce dalla barra per iniziare un nuovo sopralluogo da qualunque pagina principale. Registrare è il gesto per cui esiste l'app.
+- Il pulsante grande "Nuovo sopralluogo" in Home sparisce (sarebbe un doppione); i cantieri si leggono al tocco del microfono, senza caricarli in ogni pagina. Senza cantieri porta a "Nuovo cliente".
+- Icone della barra ridisegnate: a tratto sottile, piene quando la voce è attiva.

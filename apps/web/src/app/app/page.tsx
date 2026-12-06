@@ -7,7 +7,6 @@ import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { computeStats, type Job } from "@/modules/stato/overview";
-import { NewInspectionButton, type PickClient } from "@/modules/stato/new-inspection-sheet";
 import { loadOverview } from "@/modules/stato/server";
 import { QUOTE_STATUSES, STATUS_LABEL, relativeDay, type QuoteStatus } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
@@ -48,12 +47,10 @@ async function Home({ searchParams }: { searchParams: Search }) {
     },
     overview,
     { data: profile },
-    { data: clients },
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, 60),
     supabase.from("profiles").select("business_name").maybeSingle(),
-    supabase.from("clients").select("id, name, sites(id, address)").order("created_at", { ascending: false }),
   ]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Non riesco a caricare i sopralluoghi.</p>;
@@ -67,7 +64,6 @@ async function Home({ searchParams }: { searchParams: Search }) {
   const month = computeStats(jobs, monthStart);
   const monthName = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "Europe/Rome" }).format(now);
   const hasDecisions = month.accepted + month.lost > 0;
-  const pick: PickClient[] = (clients ?? []).map((c) => ({ id: c.id, name: c.name, sites: c.sites ?? [] }));
 
   return (
     <>
@@ -104,7 +100,6 @@ async function Home({ searchParams }: { searchParams: Search }) {
         </Link>
       )}
 
-      <NewInspectionButton clients={pick} />
 
       <nav className="tabs" aria-label="Filtra per stato">
         <Link href="/app" className="tab" aria-current={filter === null ? "true" : undefined}>
@@ -120,7 +115,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
       {shown.length === 0 ? (
         <p className="muted empty">
           {jobs.length === 0
-            ? "Nessun sopralluogo ancora. Tocca “Nuovo sopralluogo” e parla: il resto lo fa l'app."
+            ? "Nessun sopralluogo ancora. Tocca il microfono in basso e parla: il resto lo fa l'app."
             : "Nessun lavoro in questo stato."}
         </p>
       ) : (

@@ -49,7 +49,7 @@
 ## Tappa 6c — Stato, attività e statistiche (costruita 2026-12-06, in prova sul telefono)
 
 - Stato del preventivo (da preparare, inviato, accettato, perso con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da risentire" dopo 7 giorni dall'invio.
-- Home: "Nuovo sopralluogo" in grande, filtri per stato, riquadro del mese; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Tu" dall'ingranaggio della Home: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
+- Home: filtri per stato e riquadro del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Tu" dall'ingranaggio della Home: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o perso, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 
