@@ -243,6 +243,11 @@ export type Database = {
           owner_id: string;
           theme_accent: string;
           theme_bg: string;
+          vat_number: string | null;
+          phone: string | null;
+          contact_email: string | null;
+          address: string | null;
+          logo_path: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -256,6 +261,11 @@ export type Database = {
           owner_id?: string;
           theme_accent?: string;
           theme_bg?: string;
+          vat_number?: string | null;
+          phone?: string | null;
+          contact_email?: string | null;
+          address?: string | null;
+          logo_path?: string | null;
         };
         Update: {
           business_name?: string | null;
@@ -268,6 +278,11 @@ export type Database = {
           owner_id?: string;
           theme_accent?: string;
           theme_bg?: string;
+          vat_number?: string | null;
+          phone?: string | null;
+          contact_email?: string | null;
+          address?: string | null;
+          logo_path?: string | null;
         };
         Relationships: [];
       };

@@ -6,6 +6,7 @@ import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
+import { initials } from "@/modules/tu/business";
 import { computeStats, type Job } from "@/modules/stato/overview";
 import { NewInspectionButton, type PickClient } from "@/modules/stato/new-inspection-sheet";
 import { loadOverview } from "@/modules/stato/server";
@@ -76,18 +77,19 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <span className="muted">{greeting(now)}</span>
           <h1>{profile?.business_name || "Cantiere"}</h1>
         </div>
-        <Link href="/app/impostazioni" className="cb push" aria-label="Impostazioni">
-          <Icon name="settings" />
+        <Link href="/app/tu" className="avatar push" aria-label="Tu: impresa, prezzi, aspetto">
+          {initials(profile?.business_name, user.email)}
         </Link>
       </header>
 
-      {(hasDecisions || month.pendingCount > 0) && (
+      {(
         <Link href="/app/statistiche" className="tile month">
           <span className="row-text">
             <span className="label">{monthName} · lavori presi</span>
             <strong className="num month-n">{formatEuro(month.won)}</strong>
           </span>
           <span className="month-side muted">
+            {!hasDecisions && month.pendingCount === 0 && <span>Segna gli esiti per vedere come va</span>}
             {hasDecisions && (
               <span>
                 <b>{month.accepted} su {month.accepted + month.lost}</b> accettati

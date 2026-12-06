@@ -420,3 +420,9 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 - Nel preventivo le note del cliente stanno sotto il titolo dell'ambiente, oppure in "Cosa abbiamo visto" (generali, o d'ambiente senza gruppo, col nome della stanza davanti).
 - Migrazione `context_notes_internal`: le righe Contesto esistenti passano a "Solo io" (prima `pdf` era solo il default della colonna).
 - Limite noto: l'AI può attaccare una nota al livello sbagliato; si sposta dal campo "A cosa si riferisce".
+
+## 2026-12-07 — Pagina "Tu" al posto delle Impostazioni
+
+- Il cerchio con le iniziali in Home porta a "Tu": La tua impresa (dati e logo), Prezzi (tariffe spostate dal Listino, più IVA e condizioni predefinite), Aspetto, Esci. Le statistiche restano in Home, col riquadro del mese sempre visibile anche vuoto.
+- Dati dell'impresa e logo nel profilo, perché servono all'intestazione del PDF (tappa 7). Logo in un bucket privato con policy per cartella del proprietario.
+- "Aiuto e feedback" non c'è: manca un contatto vero da mostrare.

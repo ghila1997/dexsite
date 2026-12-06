@@ -1479,3 +1479,40 @@ input[type="checkbox"].tick:checked::after {
   border-radius: 4px;
   background: var(--acc-fill);
 }
+
+/* Profilo: cerchio con le iniziali o il logo */
+.avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--acc-fill);
+  color: var(--on-acc);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  overflow: hidden;
+}
+.avatar.big {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}
+.avatar.logo-img {
+  object-fit: cover;
+  background: var(--tile2);
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 4px 8px;
+}
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
