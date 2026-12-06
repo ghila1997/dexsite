@@ -379,3 +379,18 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: spostare il database negli Stati Uniti (i dati dei clienti devono restare in Europa); cache dei dati (complicata con dati per utente, inutile con il database vicino).
 
 **Conseguenze**: Deepgram e OpenAI vengono chiamati da Francoforte invece che dagli Stati Uniti: nessun cambio per l'utente, la trascrizione gira già in un job asincrono.
+
+---
+
+## 2026-12-06 — Cambio di schermata senza sfarfallio: sagoma subito e verifica del token sul posto
+
+**Contesto**: dopo lo spostamento a Francoforte il passaggio tra schermate sfarfallava ancora. Misurato nel browser: la parte fissa arriva in circa 60 ms, i dati in 350-450 ms; nel mezzo la zona restava vuota per 0,25 secondi, poi comparivano i riquadri e subito dopo il contenuto. Ogni pagina chiedeva inoltre a Supabase chi è l'utente (`getUser()`), un viaggio in più prima dei dati. Next riscrive anche l'intestazione della pagina circa 0,2 secondi dopo il cambio, rimettendo il colore predefinito della barra del telefono.
+
+**Decisione** (sostituisce la parte "sagoma che compare solo oltre 0,25 secondi" di "Funzioni Vercel a Francoforte"):
+- La sagoma compare **subito**, con una breve dissolvenza.
+- Le pagine verificano l'utente con **`getClaims()`** (`sessionUser()`): Supabase firma i token con chiave asimmetrica (ES256), quindi la firma si controlla sul server dell'app senza chiamare Supabase. Gli endpoint API restano su `getUser()`. Aggiorna la regola "ogni pagina verifica con `getUser()`" del modulo Auth.
+- Il colore della barra si rimette ogni volta che Next riscrive l'intestazione.
+
+**Alternative considerate**: tenere in memoria nel browser per 30 secondi le pagine già viste (`staleTimes.dynamic`: tornando indietro sarebbe istantaneo, ma alcune modifiche non ricaricano la pagina e si rischia di vedere per un attimo dati vecchi o modifiche "sparite"); sagoma ancora più tardi (più vuoto, non meno sfarfallio).
+
+**Conseguenze**: con `getClaims()` una sessione chiusa da un altro dispositivo resta valida per le pagine fino alla scadenza del token (1 ora): è lo stesso controllo che fa già il database con RLS. Se le chiavi di Supabase tornassero simmetriche, `getClaims()` richiamerebbe da solo il server (più lento, ma corretto).

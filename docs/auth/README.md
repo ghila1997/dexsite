@@ -14,7 +14,7 @@ Registrazione, accesso e uscita con **email e password** (Supabase Auth), sessio
 ## Come funziona
 
 - `src/proxy.ts` (Next 16, ex middleware) gira su ogni richiesta tranne api, file statici, icone e manifest: rinnova i cookie di sessione e applica il redirect con `getClaims()` (controllo ottimistico, senza chiamate di rete): `/app` senza sessione va a `/login`, `/login` con sessione va a `/app`.
-- Le pagine protette non si fidano del proxy: `/app` richiama `getUser()` lato server (verifica vera presso Supabase) e rimanda a `/login` se manca.
+- Le pagine protette non si fidano del proxy: verificano l'utente lato server con `sessionUser()` (`src/lib/supabase/server.ts`), che usa `getClaims()`: la firma del token (ES256) si controlla con la chiave pubblica di Supabase, senza una chiamata in più. Se manca, rimandano a `/login`. Gli endpoint API (`/api/voice-notes/…`) usano ancora `getUser()`.
 - `login-form.tsx`: stesso form per accesso (`signInWithPassword`) e registrazione (`signUp`). Se Supabase ha "Confirm email" attivo, `signUp` non restituisce sessione e l'app mostra "controlla la tua email".
 - Validazione con zod (`schema.ts`: email normalizzata in minuscolo, password di almeno 8 caratteri). Gli errori di Supabase diventano messaggi in italiano in `messages.ts`, mai testo tecnico.
 - Pagine dinamiche dentro `Suspense` perché il progetto usa Cache Components.
@@ -33,7 +33,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Auth: email e password al posto del co
 
 ## Trappole note / attenzioni
 
-- Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server con `getUser()`. Coperto in `/app`, da rispettare nei moduli futuri.
+- Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server (`sessionUser()` nelle pagine, `getUser()` negli endpoint). Da rispettare nei moduli futuri. Con `getClaims()` una sessione chiusa da un altro dispositivo vale fino alla scadenza del token (1 ora): è lo stesso controllo che fa già il database con RLS.
 - `NEXT_PUBLIC_*` viene incorporato nel codice **al momento della build**: una build con valori finti produce un'app che parla con un Supabase finto.
 - Il servizio email predefinito di Supabase manda poche email all'ora e non permette di cambiare i template senza un SMTP personalizzato.
 - **Mancano** (da fare prima del lancio): "password dimenticata" e conferma email, entrambe dipendono da un SMTP tuo.

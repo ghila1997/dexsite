@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUser } from "@/lib/supabase/server";
 import { rowToCatalogEntry } from "@/modules/documento/server";
 import { CatalogEditor } from "@/modules/listino/catalog-editor";
 import { LaborRatesForm } from "@/modules/listino/labor-rates-form";
@@ -32,7 +32,7 @@ async function ListinoContent() {
     { data: rows },
     { data: profile },
   ] = await Promise.all([
-    supabase.auth.getUser(),
+    sessionUser(supabase),
     supabase.from("catalog_items").select("*").order("name"),
     supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate").maybeSingle(),
   ]);

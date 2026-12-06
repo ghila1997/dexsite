@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { THEME_STORAGE_KEY } from "./boot";
 
@@ -19,16 +18,32 @@ export function ThemeSync({ css, themeColor }: { css: string; themeColor: string
     document.documentElement.removeAttribute("style");
   }, [css, themeColor]);
 
-  // Colore della barra del telefono: rimesso a ogni cambio di schermata, perche' l'intestazione
-  // della pagina porta quello predefinito (leggere il profilo li' bloccherebbe il prerender).
-  const pathname = usePathname();
+  // Colore della barra del telefono. L'intestazione della pagina porta quello predefinito (leggere il
+  // profilo li' bloccherebbe il prerender) e Next la riscrive dopo ogni cambio di schermata, anche
+  // qualche decimo di secondo dopo: si rimette il colore scelto ogni volta che cambia.
   useEffect(() => {
     setBarColor(themeColor);
-  }, [themeColor, pathname]);
+    const observer = new MutationObserver(applyBarColor);
+    observer.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
+    return () => observer.disconnect();
+  }, [themeColor]);
   return null;
 }
 
+/** Il colore voluto per la barra: quello salvato, o quello dell'anteprima in Impostazioni → Aspetto. */
+let barColor: string | null = null;
+
 /** Colore della barra del browser e del telefono (quella in alto e, su Android, quella dei tasti). */
 export function setBarColor(color: string) {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
+  barColor = color;
+  applyBarColor();
+}
+
+function applyBarColor() {
+  if (!barColor) return;
+  const color = barColor;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    // Solo se diverso: cambiarlo sempre farebbe ripartire l'osservatore all'infinito.
+    if (m.getAttribute("content") !== color) m.setAttribute("content", color);
+  });
 }

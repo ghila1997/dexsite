@@ -1,6 +1,6 @@
 /**
  * Sagoma della pagina mentre arrivano i dati: riquadri vuoti della stessa forma, al posto di "Caricamento…".
- * Compare solo dopo un attimo (CSS): se i dati arrivano subito non si vede nulla e il cambio di schermata resta pulito.
+ * Compare subito: un vuoto prima della sagoma faceva sembrare il passaggio uno sfarfallio.
  */
 export function PageSkeleton({ hero = false, rows = 4 }: { hero?: boolean; rows?: number }) {
   return (

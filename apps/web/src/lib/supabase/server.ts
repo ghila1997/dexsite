@@ -22,3 +22,17 @@ export async function createClient() {
     },
   });
 }
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Chi e' entrato, dal token nei cookie verificato con la chiave pubblica (firma ES256): nessuna
+ * chiamata al server di autenticazione, quindi una pagina non aspetta un viaggio in piu'.
+ * Stessa forma di `auth.getUser()` per poterlo mettere in un Promise.all. I dati restano protetti da RLS.
+ */
+export async function sessionUser(supabase: ServerClient) {
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  const user = c?.sub ? { id: c.sub, email: typeof c.email === "string" ? c.email : null } : null;
+  return { data: { user } };
+}

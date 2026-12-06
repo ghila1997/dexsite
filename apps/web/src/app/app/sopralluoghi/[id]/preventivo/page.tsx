@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUser } from "@/lib/supabase/server";
 import { rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
@@ -40,7 +40,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
     { data: existingQuote },
     { data: itemRows },
   ] = await Promise.all([
-    supabase.auth.getUser(),
+    sessionUser(supabase),
     supabase.from("inspections").select("id, started_at, sites(address, clients(name))").eq("id", id).maybeSingle(),
     supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),

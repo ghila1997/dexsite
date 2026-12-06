@@ -3,7 +3,7 @@ import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
 
 export const metadata = { title: "Cantiere" };
@@ -45,7 +45,7 @@ async function Home() {
     { count: openCount },
     { count: clientCount },
   ] = await Promise.all([
-    supabase.auth.getUser(),
+    sessionUser(supabase),
     supabase.from("profiles").select("business_name").maybeSingle(),
     supabase
       .from("inspections")

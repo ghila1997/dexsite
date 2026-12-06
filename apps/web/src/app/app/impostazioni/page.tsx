@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUser } from "@/lib/supabase/server";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { AppearanceForm } from "@/modules/aspetto/appearance-form";
 import { parseAccent, parseBg } from "@/modules/aspetto/theme";
@@ -30,7 +30,7 @@ async function Settings() {
       data: { user },
     },
     { data: profile },
-  ] = await Promise.all([supabase.auth.getUser(), supabase.from("profiles").select("theme_bg, theme_accent").maybeSingle()]);
+  ] = await Promise.all([sessionUser(supabase), supabase.from("profiles").select("theme_bg, theme_accent").maybeSingle()]);
   if (!user) redirect("/login");
 
   return (

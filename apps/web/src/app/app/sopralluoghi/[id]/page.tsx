@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, sessionUser } from "@/lib/supabase/server";
 import { InspectionControls } from "@/modules/audio/inspection-controls";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { DocumentView } from "@/modules/documento/document-view";
@@ -48,7 +48,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: profile },
     { data: quoteRow },
   ] = await Promise.all([
-    supabase.auth.getUser(),
+    sessionUser(supabase),
     supabase.from("inspections").select("id, status, started_at, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
     supabase
       .from("voice_notes")
