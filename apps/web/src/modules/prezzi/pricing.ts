@@ -1,21 +1,23 @@
 /**
  * Prezzo effettivo di una riga (decisioni 2026-12-06).
- * Ordine: prezzo scritto (fisso) -> tariffa per le voci nell'unita' della manodopera senza costo d'acquisto
+ * Ordine: prezzo scritto (fisso) -> tariffa a ora o a giornata secondo l'unita' della riga (senza costo d'acquisto)
  * -> acquisto x (1 + ricarico) -> senza prezzo. Il prezzo calcolato conta solo il materiale.
  */
 
 export type LaborUnit = "hour" | "day";
 export type Rounding = "cent" | "ten_cents" | "euro";
 
-export const LABOR_UNITS: readonly LaborUnit[] = ["hour", "day"];
 export const ROUNDINGS: readonly Rounding[] = ["cent", "ten_cents", "euro"];
+
+/** Ore di una giornata, usate solo per il costo (margine) delle righe a giornate. */
+export const HOURS_PER_DAY = 8;
 
 export type PricingContext = {
   /** Ricarico materiali in %; null = 0 (materiale al costo). */
   markup: number | null;
-  /** Tariffa al cliente per unita' di manodopera; null = non impostata. */
-  rate: number | null;
-  laborUnit: LaborUnit;
+  /** Tariffe al cliente; null = non impostata. Indipendenti: il lavoretto a ore di solito costa di piu' all'ora. */
+  hourlyRate: number | null;
+  dailyRate: number | null;
   rounding: Rounding;
 };
 
@@ -28,27 +30,32 @@ const UNIT_WORDS: Record<LaborUnit, readonly string[]> = {
   day: ["gg", "giorno", "giorni", "giornata", "giornate"],
 };
 
-/** Unita' nominale della manodopera, come nasce la voce Manodopera. */
+/** Unita' con cui nasce la voce Manodopera. */
 export const LABOR_UNIT_LABEL: Record<LaborUnit, string> = { hour: "ore", day: "giornate" };
 /** Per i testi: "35 €/ora", "250 €/giorno". */
 export const LABOR_UNIT_PER: Record<LaborUnit, string> = { hour: "ora", day: "giorno" };
 
-export function isLaborUnit(unit: string | null | undefined, laborUnit: LaborUnit): boolean {
-  if (!unit) return false;
-  return UNIT_WORDS[laborUnit].includes(unit.trim().toLowerCase());
+/** "ore", "Ore ", "h" -> hour; "giornate", "gg" -> day; altro -> null. */
+export function laborUnitOf(unit: string | null | undefined): LaborUnit | null {
+  if (!unit) return null;
+  const u = unit.trim().toLowerCase();
+  if (UNIT_WORDS.hour.includes(u)) return "hour";
+  if (UNIT_WORDS.day.includes(u)) return "day";
+  return null;
 }
 
-export function otherLaborUnit(u: LaborUnit): LaborUnit {
-  return u === "hour" ? "day" : "hour";
+/** Riga di manodopera: a ore o a giornate e senza costo d'acquisto. */
+export function laborKind(row: PricedInput): LaborUnit | null {
+  return row.materialCost === null ? laborUnitOf(row.unit) : null;
 }
 
-/** Voce di manodopera detta nell'altra unita' (es. "4 ore" in un lavoro a giornate): la tariffa non vale. */
-export function isOtherUnitLabor(row: PricedInput, laborUnit: LaborUnit): boolean {
-  return row.unitPrice === null && row.materialCost === null && isLaborUnit(row.unit, otherLaborUnit(laborUnit));
+export function rateFor(kind: LaborUnit, ctx: Pick<PricingContext, "hourlyRate" | "dailyRate">): number | null {
+  return kind === "hour" ? ctx.hourlyRate : ctx.dailyRate;
 }
 
-export function toLaborUnit(v: unknown): LaborUnit {
-  return v === "day" ? "day" : "hour";
+/** Unita' della Manodopera di partenza: giornate se c'e' la tariffa a giornata, altrimenti ore. */
+export function startingLaborUnit(rates: { hourlyRate: number | null; dailyRate: number | null }): LaborUnit {
+  return rates.dailyRate !== null ? "day" : "hour";
 }
 
 export function toRounding(v: unknown): Rounding {
@@ -65,8 +72,10 @@ export function applyRounding(n: number, rounding: Rounding): number {
 
 export function effectivePrice(row: PricedInput, ctx: PricingContext): { price: number | null; source: PriceSource | null } {
   if (row.unitPrice !== null) return { price: row.unitPrice, source: "written" };
-  if (row.materialCost === null && isLaborUnit(row.unit, ctx.laborUnit)) {
-    return ctx.rate !== null ? { price: ctx.rate, source: "rate" } : { price: null, source: null };
+  const kind = laborKind(row);
+  if (kind) {
+    const rate = rateFor(kind, ctx);
+    return rate !== null ? { price: rate, source: "rate" } : { price: null, source: null };
   }
   if (row.materialCost !== null) {
     const markup = ctx.markup ?? 0;

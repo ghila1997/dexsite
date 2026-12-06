@@ -8,7 +8,7 @@ import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures, summarize } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { formatEuro, formatPct, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, isOtherUnitLabor, otherLaborUnit, type PricingContext } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
 import { catalogPatchFromRow } from "@/modules/listino/sync";
 import { groupByRoom, roomKey, shouldGroup } from "./group";
 import { moveItem } from "./order";
@@ -22,7 +22,7 @@ type Props = {
   catalog: CatalogEntry[];
   /** Ricarico, tariffa e arrotondamento: del preventivo se esiste, altrimenti del profilo. */
   pricing: PricingContext;
-  /** Costo per unita' di manodopera (ora o giornata): serve solo al margine. */
+  /** Quanto costa un'ora all'artigiano: serve solo al margine. */
   laborCost: number | null;
 };
 
@@ -208,7 +208,12 @@ function Totals({ items, pricing, laborCost }: { items: DocItem[]; pricing: Pric
       )}
       {s.missingQuantity.map((m) => (
         <span key={m.id} className="muted">
-          {m.title}: mancano le {pricing.laborUnit === "day" ? "giornate" : "ore"}, per ora fuori dal totale
+          {m.title}: mancano le ore o giornate, per ora fuori dal totale
+        </span>
+      ))}
+      {s.missingRate.map((m) => (
+        <span key={m.id} className="muted">
+          {m.title}: manca la tariffa a {LABOR_UNIT_PER[m.kind]} (nel listino o nel preventivo)
         </span>
       ))}
       <span className="muted">Visibile solo a te.</span>
@@ -331,8 +336,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 />
               </label>
               <span className="muted">
-                Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa per le voci a{" "}
-                {pricing.laborUnit === "day" ? "giornate" : "ore"}.
+                Se lo scrivi resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa a ora o a giornata per le voci a ore o a giornate.
               </span>
               {item.catalogItemId && (
                 <label className="check">
@@ -418,16 +422,14 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         )}
         {item.zone === "items" && figures.source === "rate" && (
           <span className="chip">
-            tariffa {formatEuro(figures.price!)}/{LABOR_UNIT_PER[pricing.laborUnit]}
+            tariffa {formatEuro(figures.price!)}/{LABOR_UNIT_PER[figures.laborKind ?? "hour"]}
           </span>
         )}
-        {item.zone === "items" && isOtherUnitLabor(item, pricing.laborUnit) && (
-          <span className="chip warn">
-            a {LABOR_UNIT_LABEL[otherLaborUnit(pricing.laborUnit)]}: tariffa da scegliere nel preventivo
-          </span>
+        {item.zone === "items" && figures.laborKind && figures.qty !== null && figures.price === null && (
+          <span className="chip warn">manca la tariffa a {LABOR_UNIT_PER[figures.laborKind]}</span>
         )}
-        {item.zone === "items" && figures.isLabor && figures.qty === null && (
-          <span className="chip warn">mancano le {pricing.laborUnit === "day" ? "giornate" : "ore"}</span>
+        {item.zone === "items" && figures.laborKind && figures.qty === null && (
+          <span className="chip warn">mancano le {LABOR_UNIT_LABEL[figures.laborKind]}</span>
         )}
         {item.spokenPrice !== null && <span className="chip warn">detto: {formatEuro(item.spokenPrice)}</span>}
         {item.catalogItemId && <span className="chip">listino</span>}

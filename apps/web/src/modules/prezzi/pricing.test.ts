@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyRounding, effectivePrice, isLaborUnit, isOtherUnitLabor, type PricingContext } from "./pricing";
+import { applyRounding, effectivePrice, laborKind, laborUnitOf, startingLaborUnit, type PricingContext } from "./pricing";
 
 const ctx = (over: Partial<PricingContext> = {}): PricingContext => ({
   markup: null,
-  rate: 35,
-  laborUnit: "hour",
+  hourlyRate: 40,
+  dailyRate: 250,
   rounding: "cent",
   ...over,
 });
@@ -16,30 +16,26 @@ const row = (over: Partial<{ unit: string | null; unitPrice: number | null; mate
   ...over,
 });
 
-describe("isLaborUnit", () => {
-  it("riconosce le ore, maiuscole e spazi a parte", () => {
-    for (const u of ["ore", "Ore ", "ora", "h", " H", "ORE"]) expect(isLaborUnit(u, "hour")).toBe(true);
+describe("laborUnitOf", () => {
+  it("riconosce ore e giornate, maiuscole e spazi a parte", () => {
+    for (const u of ["ore", "Ore ", "ora", "h", " H"]) expect(laborUnitOf(u)).toBe("hour");
+    for (const u of ["giorni", "giorno", "giornate", "Giornata", "gg"]) expect(laborUnitOf(u)).toBe("day");
   });
-  it("riconosce le giornate", () => {
-    for (const u of ["giorni", "giorno", "giornate", "Giornata", "gg"]) expect(isLaborUnit(u, "day")).toBe(true);
+  it("non confonde unita' simili", () => {
+    for (const u of ["hm", "mh", "orecchio", "mq", "", null]) expect(laborUnitOf(u)).toBeNull();
   });
-  it("non confonde unita' simili o dell'altra scala", () => {
-    for (const u of ["hm", "mh", "orecchio", "mq", "", null]) expect(isLaborUnit(u, "hour")).toBe(false);
-    expect(isLaborUnit("ore", "day")).toBe(false);
-    expect(isLaborUnit("giorni", "hour")).toBe(false);
+  it("con un costo d'acquisto la riga non e' manodopera", () => {
+    expect(laborKind(row({ unit: "ore", materialCost: 5 }))).toBeNull();
+    expect(laborKind(row({ unit: "ore" }))).toBe("hour");
   });
 });
 
-describe("isOtherUnitLabor", () => {
-  it("ore in un lavoro a giornate, senza prezzo ne' acquisto", () => {
-    expect(isOtherUnitLabor(row({ unit: "ore" }), "day")).toBe(true);
-    expect(isOtherUnitLabor(row({ unit: "giornate" }), "hour")).toBe(true);
-  });
-  it("non scatta sull'unita' giusta, con prezzo scritto o con acquisto", () => {
-    expect(isOtherUnitLabor(row({ unit: "ore" }), "hour")).toBe(false);
-    expect(isOtherUnitLabor(row({ unit: "ore", unitPrice: 40 }), "day")).toBe(false);
-    expect(isOtherUnitLabor(row({ unit: "ore", materialCost: 5 }), "day")).toBe(false);
-    expect(isOtherUnitLabor(row({ unit: "mq" }), "day")).toBe(false);
+describe("startingLaborUnit", () => {
+  it("giornate se c'e' la tariffa a giornata, altrimenti ore", () => {
+    expect(startingLaborUnit({ hourlyRate: null, dailyRate: 250 })).toBe("day");
+    expect(startingLaborUnit({ hourlyRate: 40, dailyRate: 250 })).toBe("day");
+    expect(startingLaborUnit({ hourlyRate: 40, dailyRate: null })).toBe("hour");
+    expect(startingLaborUnit({ hourlyRate: null, dailyRate: null })).toBe("hour");
   });
 });
 
@@ -61,12 +57,13 @@ describe("effectivePrice", () => {
   it("il prezzo scritto vince su tutto ed e' fisso", () => {
     expect(effectivePrice(row({ unitPrice: 12, materialCost: 10, unit: "ore" }), ctx({ markup: 50 }))).toEqual({ price: 12, source: "written" });
   });
-  it("voce nell'unita' della manodopera: tariffa", () => {
-    expect(effectivePrice(row({ unit: "ore" }), ctx())).toEqual({ price: 35, source: "rate" });
-    expect(effectivePrice(row({ unit: "giornate" }), ctx({ rate: 250, laborUnit: "day" }))).toEqual({ price: 250, source: "rate" });
+  it("la tariffa si sceglie dall'unita' della riga, senza convertire", () => {
+    expect(effectivePrice(row({ unit: "ore" }), ctx())).toEqual({ price: 40, source: "rate" });
+    expect(effectivePrice(row({ unit: "giornate" }), ctx())).toEqual({ price: 250, source: "rate" });
   });
-  it("senza tariffa una voce a ore resta senza prezzo", () => {
-    expect(effectivePrice(row({ unit: "ore" }), ctx({ rate: null }))).toEqual({ price: null, source: null });
+  it("tariffa mancante per quell'unita': senza prezzo (mai convertita dall'altra)", () => {
+    expect(effectivePrice(row({ unit: "ore" }), ctx({ hourlyRate: null }))).toEqual({ price: null, source: null });
+    expect(effectivePrice(row({ unit: "giorni" }), ctx({ dailyRate: null }))).toEqual({ price: null, source: null });
   });
   it("con costo d'acquisto: acquisto + ricarico (anche se l'unita' e' a ore)", () => {
     expect(effectivePrice(row({ materialCost: 10 }), ctx({ markup: 25 }))).toEqual({ price: 12.5, source: "markup" });
@@ -79,7 +76,7 @@ describe("effectivePrice", () => {
     expect(effectivePrice(row({ materialCost: 6.47 }), ctx({ markup: 30, rounding: "ten_cents" })).price).toBe(8.4);
     expect(effectivePrice(row({ materialCost: 6.47 }), ctx({ markup: 30, rounding: "euro" })).price).toBe(8);
     expect(effectivePrice(row({ unitPrice: 8.41 }), ctx({ rounding: "euro" })).price).toBe(8.41);
-    expect(effectivePrice(row({ unit: "ore" }), ctx({ rate: 32.5, rounding: "euro" })).price).toBe(32.5);
+    expect(effectivePrice(row({ unit: "ore" }), ctx({ hourlyRate: 32.5, rounding: "euro" })).price).toBe(32.5);
   });
   it("niente prezzo, niente costo: senza prezzo", () => {
     expect(effectivePrice(row({ unit: "mq" }), ctx({ markup: 30 }))).toEqual({ price: null, source: null });

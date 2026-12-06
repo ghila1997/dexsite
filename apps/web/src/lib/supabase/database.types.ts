@@ -245,6 +245,7 @@ export type Database = {
           default_vat_rate: number;
           hourly_cost: number | null;
           hourly_rate: number | null;
+          daily_rate: number | null;
           labor_unit: string;
           owner_id: string;
         };
@@ -256,6 +257,7 @@ export type Database = {
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
+          daily_rate?: number | null;
           labor_unit?: string;
           owner_id?: string;
         };
@@ -266,6 +268,7 @@ export type Database = {
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
+          daily_rate?: number | null;
           labor_unit?: string;
           owner_id?: string;
         };
@@ -282,6 +285,7 @@ export type Database = {
           id: string;
           included_notes: string | null;
           hourly_rate: number | null;
+          daily_rate: number | null;
           labor_unit: string;
           material_markup: number | null;
           price_rounding: string;
@@ -301,6 +305,7 @@ export type Database = {
           id?: string;
           included_notes?: string | null;
           hourly_rate?: number | null;
+          daily_rate?: number | null;
           labor_unit?: string;
           material_markup?: number | null;
           price_rounding?: string;
@@ -319,6 +324,7 @@ export type Database = {
           id?: string;
           included_notes?: string | null;
           hourly_rate?: number | null;
+          daily_rate?: number | null;
           labor_unit?: string;
           material_markup?: number | null;
           price_rounding?: string;

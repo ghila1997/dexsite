@@ -194,7 +194,7 @@ describe("buildClientQuote: prezzi calcolati (ricarico e tariffa)", () => {
   it("acquisto + ricarico e Manodopera a tariffa; il cliente vede solo il prezzo finale", () => {
     const q = buildClientQuote(
       [item({ title: "Pittura lavabile", quantity: 3, unit: "l", materialCost: 10 }), item({ title: "Manodopera", quantity: 16, unit: "ore" })],
-      settings({ markup: 25, rate: 35 }),
+      settings({ markup: 25, hourlyRate: 35 }),
     );
     const lines = q.groups[0].lines;
     expect(lines.map((l) => [l.title, l.unitPrice, l.amount])).toEqual([
@@ -216,28 +216,35 @@ describe("buildClientQuote: prezzi calcolati (ricarico e tariffa)", () => {
   });
 
   it("Manodopera senza ore: non compare al cliente, avviso, non conta come 'senza prezzo'", () => {
-    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore" }), item({ title: "Presa", unitPrice: 50 })], settings({ rate: 35 }));
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore" }), item({ title: "Presa", unitPrice: 50 })], settings({ hourlyRate: 35 }));
     expect(q.groups[0].lines.map((l) => l.title)).toEqual(["Presa"]);
     expect(q.warnings.missingQuantity.map((m) => m.title)).toEqual(["Manodopera"]);
     expect(q.warnings.unpriced).toEqual([]);
     expect(q.warnings.empty).toBe(false);
   });
 
-  it("senza tariffa la Manodopera con ore e' 'senza prezzo'", () => {
+  it("senza tariffa la Manodopera con ore va tra 'manca la tariffa'", () => {
     const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 8 })], settings());
-    expect(q.warnings.unpriced.map((u) => u.title)).toEqual(["Manodopera"]);
+    expect(q.warnings.missingRate.map((u) => u.title)).toEqual(["Manodopera"]);
+    expect(q.warnings.unpriced).toEqual([]);
   });
 });
 
-describe("buildClientQuote: manodopera nell'altra unita'", () => {
-  it("4 ore in un lavoro a giornate: avviso dedicato, non 'senza prezzo'", () => {
-    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 4 })], settings({ laborUnit: "day", rate: 250 }));
-    expect(q.warnings.otherUnitLabor.map((w) => w.title)).toEqual(["Manodopera"]);
-    expect(q.warnings.unpriced).toEqual([]);
+describe("buildClientQuote: ore e giornate", () => {
+  it("ogni riga prende la tariffa della sua unita', senza conversioni", () => {
+    const q = buildClientQuote(
+      [item({ title: "Manodopera", unit: "giornate", quantity: 3 }), item({ title: "Ritocchi", unit: "ore", quantity: 4 })],
+      settings({ hourlyRate: 40, dailyRate: 250 }),
+    );
+    expect(q.groups[0].lines.map((l) => [l.title, l.unitPrice, l.amount])).toEqual([
+      ["Manodopera", 250, 750],
+      ["Ritocchi", 40, 160],
+    ]);
   });
-  it("passato il preventivo a ore, prende la tariffa del lavoro", () => {
-    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 4 })], settings({ laborUnit: "hour", rate: 40 }));
-    expect(q.warnings.otherUnitLabor).toEqual([]);
-    expect(q.subtotal).toBe(160);
+  it("4 ore senza tariffa oraria: avviso dedicato, non 'senza prezzo', mai 250/8", () => {
+    const q = buildClientQuote([item({ title: "Manodopera", unit: "ore", quantity: 4 })], settings({ dailyRate: 250 }));
+    expect(q.warnings.missingRate).toEqual([expect.objectContaining({ title: "Manodopera", kind: "hour" })]);
+    expect(q.warnings.unpriced).toEqual([]);
+    expect(q.subtotal).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { effectivePrice, isLaborUnit, type PriceSource, type PricingContext } from "./pricing";
+import { HOURS_PER_DAY, effectivePrice, laborKind, type LaborUnit, type PriceSource, type PricingContext } from "./pricing";
 
 export type PricedRow = {
   id: string;
@@ -13,7 +13,7 @@ export type PricedRow = {
 };
 
 export type RowFigures = {
-  /** Quantita' usata nei conti: senza quantita' vale 1 (voce a corpo), tranne le voci di manodopera (null). */
+  /** Quantita' usata nei conti: senza quantita' vale 1 (voce a corpo), tranne la manodopera (null). */
   qty: number | null;
   /** Prezzo unitario effettivo (scritto o calcolato). */
   price: number | null;
@@ -21,8 +21,8 @@ export type RowFigures = {
   revenue: number | null;
   materials: number | null;
   labor: number | null;
-  /** Voce nell'unita' della manodopera (ore o giornate). */
-  isLabor: boolean;
+  /** Riga di manodopera (a ore o a giornate, senza acquisto). */
+  laborKind: LaborUnit | null;
 };
 
 function round2(n: number): number {
@@ -30,18 +30,17 @@ function round2(n: number): number {
 }
 
 /**
- * Conti di una riga. `laborCost` e' il costo per unita' di manodopera (ora o giornata): serve solo al margine.
- * Una voce di manodopera senza quantita' resta fuori dal totale (le ore o giornate le decide l'artigiano).
- * Le "ore per unita'" delle voci vecchie contano nel costo solo se la manodopera e' a ore.
+ * Conti di una riga. `hourlyCost` e' quanto costa un'ora all'artigiano: serve solo al margine
+ * (una giornata costa HOURS_PER_DAY ore). Una riga di manodopera senza quantita' resta fuori dal totale.
  */
-export function rowFigures(row: PricedRow, ctx: PricingContext, laborCost: number | null): RowFigures {
-  const isLabor = isLaborUnit(row.unit, ctx.laborUnit);
+export function rowFigures(row: PricedRow, ctx: PricingContext, hourlyCost: number | null): RowFigures {
+  const kind = laborKind(row);
   const { price, source } = effectivePrice(row, ctx);
-  const qty = row.quantity ?? (isLabor ? null : 1);
+  const qty = row.quantity ?? (kind ? null : 1);
   let labor: number | null = null;
-  if (qty !== null && laborCost !== null) {
-    if (isLabor && row.materialCost === null) labor = round2(qty * laborCost);
-    else if (row.laborHours !== null && ctx.laborUnit === "hour") labor = round2(qty * row.laborHours * laborCost);
+  if (qty !== null && hourlyCost !== null) {
+    if (kind) labor = round2(qty * hourlyCost * (kind === "day" ? HOURS_PER_DAY : 1));
+    else if (row.laborHours !== null) labor = round2(qty * row.laborHours * hourlyCost);
   }
   return {
     qty,
@@ -50,7 +49,7 @@ export function rowFigures(row: PricedRow, ctx: PricingContext, laborCost: numbe
     revenue: price !== null && qty !== null ? round2(qty * price) : null,
     materials: row.materialCost !== null && qty !== null ? round2(qty * row.materialCost) : null,
     labor,
-    isLabor,
+    laborKind: kind,
   };
 }
 
@@ -61,32 +60,35 @@ export type Summary = {
   cost: number;
   margin: number;
   marginPct: number | null;
-  /** Voci di preventivo ancora senza prezzo. */
+  /** Voci di preventivo ancora senza prezzo (esclusa la manodopera senza tariffa, segnalata a parte). */
   unpriced: number;
-  /** Voci di manodopera senza ore o giornate: fuori dal totale. */
+  /** Manodopera senza ore o giornate: fuori dal totale. */
   missingQuantity: { id: string; title: string }[];
+  /** Manodopera a ore (o a giornate) senza la tariffa di quell'unita'. */
+  missingRate: { id: string; title: string; kind: LaborUnit }[];
   /** C'e' manodopera ma manca il suo costo: il margine non sarebbe vero, quindi non si mostra. */
   laborWithoutCost: boolean;
 };
 
 /** Totali delle voci di preventivo non escluse. Visibili solo all'artigiano. */
-export function summarize(rows: PricedRow[], ctx: PricingContext, laborCost: number | null): Summary {
+export function summarize(rows: PricedRow[], ctx: PricingContext, hourlyCost: number | null): Summary {
   let revenue = 0;
   let materials = 0;
   let labor = 0;
   let unpriced = 0;
   let laborWithoutCost = false;
-  const missingQuantity: { id: string; title: string }[] = [];
+  const missingQuantity: Summary["missingQuantity"] = [];
+  const missingRate: Summary["missingRate"] = [];
   for (const row of rows) {
     if (row.zone !== "items" || row.excluded) continue;
-    const f = rowFigures(row, ctx, laborCost);
+    const f = rowFigures(row, ctx, hourlyCost);
     if (f.qty === null) missingQuantity.push({ id: row.id, title: row.title });
-    else if (f.revenue === null) unpriced++;
-    else revenue += f.revenue;
+    else if (f.revenue !== null) revenue += f.revenue;
+    else if (f.laborKind) missingRate.push({ id: row.id, title: row.title, kind: f.laborKind });
+    else unpriced++;
     if (f.materials !== null) materials += f.materials;
     if (f.labor !== null) labor += f.labor;
-    const hasLabor = (f.isLabor && row.materialCost === null) || (row.laborHours !== null && ctx.laborUnit === "hour");
-    if (hasLabor && laborCost === null) laborWithoutCost = true;
+    if ((f.laborKind || row.laborHours !== null) && hourlyCost === null) laborWithoutCost = true;
   }
   revenue = round2(revenue);
   materials = round2(materials);
@@ -102,6 +104,7 @@ export function summarize(rows: PricedRow[], ctx: PricingContext, laborCost: num
     marginPct: revenue > 0 ? margin / revenue : null,
     unpriced,
     missingQuantity,
+    missingRate,
     laborWithoutCost,
   };
 }

@@ -20,9 +20,9 @@ export type QuoteSettings = {
   groupSettings: GroupSettings;
   /** Ricarico materiali in %; null = materiale al costo. */
   markup: number | null;
-  /** Tariffa al cliente di questo lavoro (copiata dal profilo alla nascita). */
-  rate: number | null;
-  laborUnit: LaborUnit;
+  /** Tariffe al cliente di questo lavoro (copiate dal profilo alla nascita). */
+  hourlyRate: number | null;
+  dailyRate: number | null;
   rounding: Rounding;
 };
 
@@ -35,8 +35,8 @@ export const DEFAULT_SETTINGS: QuoteSettings = {
   conditions: null,
   groupSettings: {},
   markup: null,
-  rate: null,
-  laborUnit: "hour",
+  hourlyRate: null,
+  dailyRate: null,
   rounding: "cent",
 };
 
@@ -68,8 +68,8 @@ export type QuoteWarnings = {
   unpriced: { id: string; title: string }[];
   /** Voci di manodopera senza ore o giornate: fuori dal totale. */
   missingQuantity: { id: string; title: string }[];
-  /** Manodopera detta nell'altra unita' (ore in un lavoro a giornate o viceversa): senza tariffa. */
-  otherUnitLabor: { id: string; title: string }[];
+  /** Manodopera a ore (o a giornate) senza la tariffa di quell'unita'. */
+  missingRate: { id: string; title: string; kind: LaborUnit }[];
   blockingTasks: { id: string; title: string; itemTitle: string }[];
   /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
   internalPriced: { id: string; title: string }[];

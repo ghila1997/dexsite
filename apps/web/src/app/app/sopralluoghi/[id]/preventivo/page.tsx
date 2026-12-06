@@ -12,7 +12,6 @@ import { pricingOf } from "@/modules/preventivo/build";
 import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
 import { summarize } from "@/modules/prezzi/calc";
 import { formatEuro, formatPct } from "@/modules/prezzi/format";
-import { toLaborUnit } from "@/modules/prezzi/pricing";
 
 export const metadata = { title: "Preventivo · Cantiere" };
 
@@ -38,7 +37,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const [{ data: inspection }, { data: profile }] = await Promise.all([
     supabase.from("inspections").select("id, started_at, sites(address, clients(name))").eq("id", id).maybeSingle(),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, labor_unit, default_vat_rate, default_conditions").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions").maybeSingle(),
   ]);
   if (!inspection) notFound();
 
@@ -51,9 +50,9 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
         inspection_id: id,
         vat_rate: toVatRate(profile?.default_vat_rate),
         conditions: profile?.default_conditions ?? null,
-        // Tariffa e unita' della manodopera si copiano: cambiare il profilo non sposta questo preventivo.
+        // Le tariffe si copiano: cambiare il profilo non sposta questo preventivo.
         hourly_rate: profile?.hourly_rate ?? null,
-        labor_unit: toLaborUnit(profile?.labor_unit),
+        daily_rate: profile?.daily_rate ?? null,
       },
       { onConflict: "inspection_id", ignoreDuplicates: true },
     );
@@ -91,7 +90,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
         {site?.clients?.name} · {site?.address}
       </p>
 
-      <QuoteWarningsBox inspectionId={id} quoteId={quoteRow.id} laborUnit={settings.laborUnit} warnings={quote.warnings} />
+      <QuoteWarningsBox inspectionId={id} warnings={quote.warnings} />
 
       <QuoteSettingsForm
         quoteId={quoteRow.id}

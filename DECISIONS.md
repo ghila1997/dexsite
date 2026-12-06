@@ -279,3 +279,21 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: due tariffe insieme, oraria e giornaliera (non tornano tra loro e raddoppiano i casi); tariffa solo nel profilo (cambiarla sposterebbe i preventivi vecchi); stima dei tempi fatta dall'AI (numeri plausibili ma non dell'artigiano: i tempi sono prezzi travestiti); prezzi calcolati copiati sulla riga al momento (non seguirebbero il ricarico scelto dopo).
 
 **Conseguenze**: una voce nell'unità della manodopera senza quantità resta fuori dal totale con un avviso (prima valeva 1). Scheda e preventivo usano la stessa funzione di prezzo.
+
+---
+
+## 2026-12-06 — Due tariffe indipendenti, a ora e a giornata
+
+**Contesto**: con una sola tariffa (a ora o a giornata) un lavoretto a ore per chi lavora a giornate richiedeva un passaggio a mano nel preventivo. L'utente preferisce impostare entrambe e lasciare che la riga scelga da sola.
+
+**Decisione** (sostituisce "una sola tariffa al cliente, con unità scelta una volta" e il passaggio di unità per preventivo, della voce "Manodopera: una tariffa a ora o a giornata, prezzi calcolati vivi, arrotondamento a scelta"):
+- Nel profilo e in ogni preventivo due tariffe facoltative e **indipendenti**: a ora e a giornata. Il lavoretto a ore di solito costa di più all'ora, quindi non si ricavano l'una dall'altra.
+- Una riga a ore prende la tariffa oraria, una a giornate quella giornaliera. Se manca la tariffa di quell'unità la riga resta senza prezzo con l'avviso "manca la tariffa a ora/giorno"; mai conversioni.
+- L'AI scrive la manodopera nell'unità detta, senza convertire.
+- La voce Manodopera nasce a giornate se è impostata la tariffa a giornata, altrimenti a ore.
+- Il **costo** resta uno solo, per ora (margine): una giornata conta 8 ore. Il costo, a differenza del prezzo, cresce col tempo in modo lineare.
+- Le colonne `labor_unit` restano nel database ma non sono più usate dall'app.
+
+**Alternative considerate**: unità del preventivo modificabile con avviso e pulsante (costruita e scartata: un passaggio in più a ogni lavoretto); tariffa oraria ricavata dalla giornaliera (fa perdere soldi sui lavori piccoli); due costi, orario e giornaliero (un campo in più che quasi nessuno compila).
+
+**Conseguenze**: giornate di più o meno di 8 ore danno un margine un po' ottimista o pessimista; le ore della giornata si potranno impostare se servirà.

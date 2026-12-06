@@ -53,7 +53,7 @@ begin
   end;
 
   -- prezzi del lavoro (2026-12-06)
-  update public.quotes set material_markup = 25, hourly_rate = 35, price_rounding = 'ten_cents' where id = qa;
+  update public.quotes set material_markup = 25, hourly_rate = 35, daily_rate = 250, price_rounding = 'ten_cents' where id = qa;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a salvare ricarico, tariffa e arrotondamento'; end if;
   begin
@@ -74,7 +74,7 @@ begin
     raise exception 'unita'' della manodopera non prevista accettata';
   exception when check_violation then null;
   end;
-  update public.profiles set hourly_rate = 250, labor_unit = 'day' where owner_id = a;
+  update public.profiles set hourly_rate = 40, daily_rate = 250 where owner_id = a;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a salvare tariffa e unita'''; end if;
 
@@ -92,10 +92,10 @@ begin
   update public.quotes set discount = 0 where id = qa;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B modifica il preventivo di A'; end if;
-  update public.quotes set material_markup = 0, hourly_rate = 1, labor_unit = 'hour' where id = qa;
+  update public.quotes set material_markup = 0, hourly_rate = 1, daily_rate = 1 where id = qa;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B modifica ricarico o tariffa di A'; end if;
-  select count(*) into n from public.profiles where hourly_rate is not null;
+  select count(*) into n from public.profiles where hourly_rate is not null or daily_rate is not null;
   if n <> 0 then raise exception 'LEAK: B legge la tariffa di A'; end if;
   update public.profiles set hourly_rate = 1 where owner_id = a;
   get diagnostics n = row_count;

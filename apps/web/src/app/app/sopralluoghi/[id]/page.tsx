@@ -59,7 +59,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const [{ data: catalogRows }, { data: profile }, { data: quoteRow }] = await Promise.all([
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, labor_unit").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
   const pricing = pricingFor(quoteRow, profile);

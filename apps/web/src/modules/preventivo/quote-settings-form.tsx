@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_PER, toLaborUnit, toRounding, type LaborUnit, type Rounding } from "@/modules/prezzi/pricing";
+import { toRounding, type Rounding } from "@/modules/prezzi/pricing";
 import { toVatRate } from "./settings";
 import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
@@ -39,23 +39,22 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // Cambiando unita' la tariffa si svuota: 250 €/giorno non e' 250 €/ora.
-  const [unit, setUnit] = useState<LaborUnit>(settings.laborUnit);
-  const [rateText, setRateText] = useState(settings.rate !== null ? String(settings.rate).replace(".", ",") : "");
 
   function read(form: HTMLFormElement) {
     const f = new FormData(form);
     const discount = parseDecimal(String(f.get("discount") ?? ""));
     const markup = parseDecimal(String(f.get("material_markup") ?? ""));
     const rate = parseDecimal(String(f.get("hourly_rate") ?? ""));
+    const daily = parseDecimal(String(f.get("daily_rate") ?? ""));
     return {
       discount,
       markup,
       rate,
+      daily,
       patch: {
         material_markup: markup ?? null,
         hourly_rate: rate ?? null,
-        labor_unit: toLaborUnit(f.get("labor_unit")),
+        daily_rate: daily ?? null,
         price_rounding: toRounding(f.get("price_rounding")),
         group_mode: f.get("group_mode") === "room" ? "room" : "none",
         vat_rate: toVatRate(Number(f.get("vat_rate"))),
@@ -70,12 +69,12 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage(null);
-    const { discount, markup, rate, patch } = read(e.currentTarget);
+    const { discount, markup, rate, daily, patch } = read(e.currentTarget);
     if (discount === undefined) return setMessage({ ok: false, text: "Lo sconto deve essere un numero in euro, es. 50 o 49,90." });
     if (markup === undefined || (markup !== null && markup > 1000)) {
       return setMessage({ ok: false, text: "Il ricarico deve essere una percentuale, es. 0, 20 o 25,5." });
     }
-    if (rate === undefined) return setMessage({ ok: false, text: "La tariffa deve essere un numero in euro, es. 35 o 250." });
+    if (rate === undefined || daily === undefined) return setMessage({ ok: false, text: "Le tariffe devono essere numeri in euro, es. 40 o 250." });
     setBusy(true);
     const { error } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
@@ -101,8 +100,6 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
 
   const isDefault = settings.vatRate === defaults.vatRate && (settings.conditions ?? "") === (defaults.conditions ?? "");
 
-  const per = LABOR_UNIT_PER[unit];
-
   return (
     <form className="form card quote-form" onSubmit={save} noValidate>
       <strong>Prezzi di questo lavoro</strong>
@@ -111,23 +108,15 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
           Ricarico materiali (%)
           <input name="material_markup" inputMode="decimal" defaultValue={settings.markup ?? ""} placeholder="0 = al costo" />
         </label>
+      </div>
+      <div className="row">
         <label>
-          Tariffa (€)
-          <input name="hourly_rate" inputMode="decimal" value={rateText} onChange={(e) => setRateText(e.target.value)} placeholder="non impostata" />
+          Tariffa a ora (€)
+          <input name="hourly_rate" inputMode="decimal" defaultValue={settings.hourlyRate ?? ""} placeholder="non impostata" />
         </label>
         <label>
-          al
-          <select
-            name="labor_unit"
-            value={unit}
-            onChange={(e) => {
-              setUnit(toLaborUnit(e.target.value));
-              setRateText("");
-            }}
-          >
-            <option value="hour">ora</option>
-            <option value="day">giorno</option>
-          </select>
+          Tariffa a giornata (€)
+          <input name="daily_rate" inputMode="decimal" defaultValue={settings.dailyRate ?? ""} placeholder="non impostata" />
         </label>
       </div>
       <label>
@@ -141,7 +130,7 @@ export function QuoteSettingsForm({ quoteId, ownerId, settings, hasRooms, defaul
         </select>
       </label>
       <span className="muted">
-        Il ricarico si applica alle voci con prezzo d&apos;acquisto e senza un prezzo scritto; la tariffa alle voci a {per === "ora" ? "ore" : "giornate"}. Il cliente vede solo il prezzo finale.
+        Il ricarico si applica alle voci con prezzo d&apos;acquisto e senza un prezzo scritto; le tariffe alle voci a ore o a giornate, secondo l&apos;unità della voce. Il cliente vede solo il prezzo finale.
       </span>
       <strong>Impostazioni</strong>
       <label>

@@ -1,5 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { toLaborUnit, toRounding, type PricingContext } from "@/modules/prezzi/pricing";
+import { toRounding, type PricingContext } from "@/modules/prezzi/pricing";
 import { parseGroupSettings, pricingOf } from "./build";
 import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
@@ -20,13 +20,13 @@ export function rowToSettings(r: QuoteRow): QuoteSettings {
     conditions: r.conditions,
     groupSettings: parseGroupSettings(r.group_settings),
     markup: r.material_markup,
-    rate: r.hourly_rate,
-    laborUnit: toLaborUnit(r.labor_unit),
+    hourlyRate: r.hourly_rate,
+    dailyRate: r.daily_rate,
     rounding: toRounding(r.price_rounding),
   };
 }
 
-type ProfilePricing = { hourly_rate: number | null; labor_unit: string } | null | undefined;
+type ProfilePricing = { hourly_rate: number | null; daily_rate: number | null } | null | undefined;
 
 /**
  * Contesto di prezzo della scheda: quello del preventivo se esiste gia', altrimenti i predefiniti del profilo
@@ -34,5 +34,5 @@ type ProfilePricing = { hourly_rate: number | null; labor_unit: string } | null 
  */
 export function pricingFor(quote: QuoteRow | null | undefined, profile: ProfilePricing): PricingContext {
   if (quote) return pricingOf(rowToSettings(quote));
-  return { markup: null, rate: profile?.hourly_rate ?? null, laborUnit: toLaborUnit(profile?.labor_unit), rounding: "cent" };
+  return { markup: null, hourlyRate: profile?.hourly_rate ?? null, dailyRate: profile?.daily_rate ?? null, rounding: "cent" };
 }

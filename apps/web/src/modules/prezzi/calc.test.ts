@@ -4,8 +4,8 @@ import type { PricingContext } from "./pricing";
 
 const ctx = (over: Partial<PricingContext> = {}): PricingContext => ({
   markup: null,
-  rate: 35,
-  laborUnit: "hour",
+  hourlyRate: 35,
+  dailyRate: 250,
   rounding: "cent",
   ...over,
 });
@@ -53,13 +53,13 @@ describe("rowFigures", () => {
     expect(f.source).toBe("markup");
   });
   it("Manodopera: ore x tariffa, costo = ore x costo orario", () => {
-    expect(rowFigures(manodopera, ctx(), 25)).toMatchObject({ qty: 16, price: 35, source: "rate", revenue: 560, labor: 400, isLabor: true });
+    expect(rowFigures(manodopera, ctx(), 25)).toMatchObject({ qty: 16, price: 35, source: "rate", revenue: 560, labor: 400, laborKind: "hour" });
+  });
+  it("Manodopera a giornate: tariffa giornaliera, costo = giornate x 8 ore x costo orario", () => {
+    expect(rowFigures({ ...manodopera, quantity: 3, unit: "giornate" }, ctx(), 25)).toMatchObject({ price: 250, revenue: 750, labor: 600, laborKind: "day" });
   });
   it("Manodopera senza ore: fuori dal totale", () => {
     expect(rowFigures({ ...manodopera, quantity: null }, ctx(), 25)).toMatchObject({ qty: null, revenue: null, labor: null });
-  });
-  it("a giornate le ore per unita' delle voci vecchie non contano", () => {
-    expect(rowFigures(base, ctx({ laborUnit: "day" }), 200).labor).toBeNull();
   });
   it("arrotonda ai centesimi", () => {
     expect(rowFigures({ ...base, quantity: 3, unitPrice: 0.1 }, ctx(), null).revenue).toBe(0.3);
@@ -88,12 +88,19 @@ describe("summarize", () => {
       marginPct: 144 / 670,
       unpriced: 1,
       missingQuantity: [],
+      missingRate: [],
       laborWithoutCost: false,
     });
   });
   it("Manodopera senza ore: segnalata e non conteggiata come 'senza prezzo'", () => {
     const s = summarize([{ ...manodopera, quantity: null }], ctx(), 30);
     expect(s.missingQuantity).toEqual([{ id: "m1", title: "Manodopera" }]);
+    expect(s.unpriced).toBe(0);
+    expect(s.revenue).toBe(0);
+  });
+  it("manodopera a ore senza tariffa oraria: avviso dedicato, mai convertita dalla giornaliera", () => {
+    const s = summarize([manodopera], ctx({ hourlyRate: null }), 30);
+    expect(s.missingRate).toEqual([{ id: "m1", title: "Manodopera", kind: "hour" }]);
     expect(s.unpriced).toBe(0);
     expect(s.revenue).toBe(0);
   });
