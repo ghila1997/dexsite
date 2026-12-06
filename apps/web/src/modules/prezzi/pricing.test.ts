@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRounding, effectivePrice, laborKind, laborUnitOf, startingLaborUnit, type PricingContext } from "./pricing";
+import { applyRounding, effectivePrice, laborKind, laborUnitOf, type PricingContext } from "./pricing";
 
 const ctx = (over: Partial<PricingContext> = {}): PricingContext => ({
   markup: null,
@@ -27,15 +27,6 @@ describe("laborUnitOf", () => {
   it("con un costo d'acquisto la riga non e' manodopera", () => {
     expect(laborKind(row({ unit: "ore", materialCost: 5 }))).toBeNull();
     expect(laborKind(row({ unit: "ore" }))).toBe("hour");
-  });
-});
-
-describe("startingLaborUnit", () => {
-  it("giornate se c'e' la tariffa a giornata, altrimenti ore", () => {
-    expect(startingLaborUnit({ hourlyRate: null, dailyRate: 250 })).toBe("day");
-    expect(startingLaborUnit({ hourlyRate: 40, dailyRate: 250 })).toBe("day");
-    expect(startingLaborUnit({ hourlyRate: 40, dailyRate: null })).toBe("hour");
-    expect(startingLaborUnit({ hourlyRate: null, dailyRate: null })).toBe("hour");
   });
 });
 

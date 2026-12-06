@@ -34,7 +34,7 @@
 ## Tappa 6 — Preventivo
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
-- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffa per preventivo (copiata dal profilo); tariffa al cliente unica, a ora o a giornata a scelta; voce "Manodopera" in ogni nuovo sopralluogo, rinominabile ed eliminabile; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Ore per unità tolte dal modulo del listino.
+- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffa per preventivo (copiata dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro); prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Ore per unità tolte dal modulo del listino.
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 7 — PDF e condivisione

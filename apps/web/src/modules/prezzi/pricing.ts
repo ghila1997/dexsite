@@ -30,7 +30,7 @@ const UNIT_WORDS: Record<LaborUnit, readonly string[]> = {
   day: ["gg", "giorno", "giorni", "giornata", "giornate"],
 };
 
-/** Unita' con cui nasce la voce Manodopera. */
+/** Per i testi: "mancano le ore", "mancano le giornate". */
 export const LABOR_UNIT_LABEL: Record<LaborUnit, string> = { hour: "ore", day: "giornate" };
 /** Per i testi: "35 €/ora", "250 €/giorno". */
 export const LABOR_UNIT_PER: Record<LaborUnit, string> = { hour: "ora", day: "giorno" };
@@ -51,11 +51,6 @@ export function laborKind(row: PricedInput): LaborUnit | null {
 
 export function rateFor(kind: LaborUnit, ctx: Pick<PricingContext, "hourlyRate" | "dailyRate">): number | null {
   return kind === "hour" ? ctx.hourlyRate : ctx.dailyRate;
-}
-
-/** Unita' della Manodopera di partenza: giornate se c'e' la tariffa a giornata, altrimenti ore. */
-export function startingLaborUnit(rates: { hourlyRate: number | null; dailyRate: number | null }): LaborUnit {
-  return rates.dailyRate !== null ? "day" : "hour";
 }
 
 export function toRounding(v: unknown): Rounding {

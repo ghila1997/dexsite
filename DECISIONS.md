@@ -297,3 +297,19 @@ Aggiorna la parte sui prezzi di "Semplicità: solo il minimo per arrivare al pre
 **Alternative considerate**: unità del preventivo modificabile con avviso e pulsante (costruita e scartata: un passaggio in più a ogni lavoretto); tariffa oraria ricavata dalla giornaliera (fa perdere soldi sui lavori piccoli); due costi, orario e giornaliero (un campo in più che quasi nessuno compila).
 
 **Conseguenze**: giornate di più o meno di 8 ore danno un margine un po' ottimista o pessimista; le ore della giornata si potranno impostare se servirà.
+
+---
+
+## 2026-12-06 — Niente voce Manodopera automatica: il tempo va sulla riga del lavoro
+
+**Contesto**: con la voce "Manodopera" creata in ogni sopralluogo, un lavoretto detto a tempo ("sistemare la macchia, quattro ore") finiva sia sulla Manodopera sia su una voce nuova, pagato due volte. I software per artigiani (es. Tradify) non hanno una riga di manodopera fissa: il tempo è una riga che descrive il lavoro, con quantità in ore e la tariffa come prezzo; i software da computo mettono la manodopera dentro il prezzo di ogni voce.
+
+**Decisione** (sostituisce la voce Manodopera automatica di "Prezzi: costo d'acquisto nel listino, ricarico sul preventivo, voce Manodopera" e delle voci successive):
+- Il sopralluogo nuovo parte vuoto.
+- Il tempo detto per un lavoro preciso è la quantità di quella riga (ore o giornate, misure nel dettaglio), prezzata con la tariffa a ora o a giornata.
+- Il tempo detto per tutto il lavoro diventa una sola riga "Manodopera", creata dall'AI solo se detto.
+- Lo stesso tempo va su una sola riga; nel codice resta la regola che toglie le ore dalle voci nuove quando lo stesso vocale le scrive su una riga di manodopera esistente.
+
+**Alternative considerate**: tenere la Manodopera automatica mettendo la descrizione nel suo dettaglio (righe anonime, e il problema si ripresenta per ogni lavoretto).
+
+**Conseguenze**: resta possibile pagare due volte lo stesso lavoro se una voce ha un prezzo a misura dal listino (che comprende il lavoro) e si dice anche il tempo totale; l'artigiano lo vede ed esclude una riga. Un avviso si aggiunge se il caso capita davvero.
