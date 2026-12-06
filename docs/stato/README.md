@@ -22,7 +22,7 @@ Dire come va ogni lavoro (stato del preventivo), mettere in una sezione sola le 
 
 ## Come si prova
 
-1. Microfono al centro della barra in basso → scegli un cantiere → si apre il sopralluogo.
+1. Microfono al centro della barra in basso → scegli un cantiere (una riga per cantiere, i più recenti in cima; ricerca oltre 6; "Altro indirizzo di un cliente" → cliente → indirizzo → "Inizia il sopralluogo"; "Nuovo cliente") → si apre il sopralluogo.
 2. Apri il preventivo di un lavoro: "Come va" → Inviato. Torna in Home: la riga dice "Inviato" e il filtro "Inviato" la mostra.
 3. Segna un altro come Perso: chiede il motivo. Segnane uno Accettato: il riquadro del mese mostra l'importo.
 4. Attività: spunta un'attività (cerchio verde, resta dopo il ricaricamento); "Fatte" la mostra.

@@ -1713,3 +1713,17 @@ input[type="checkbox"].tick:checked::after {
   font-size: 0.75rem;
   padding: 0 4px;
 }
+
+/* "Per quale cantiere?" */
+.pick-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.pick-list .row-open > .ico:first-child {
+  color: var(--acc);
+}
+.pick-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
