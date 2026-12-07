@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildClientQuote } from "./build";
 import type { DocItem } from "@/modules/documento/types";
-import { collapsedSummary, countWarnings, conditionsSummary, includedSummary, lookSummary, pricesSummary, vatSummary } from "./summary";
+import { countWarnings, conditionsSummary, includedSummary, lookSummary } from "./summary";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 const s = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, ...p });
 
 describe("riassunti di Prezzi e condizioni", () => {
-  it("prezzi: ricarico, tariffe impostate, arrotondamento", () => {
-    expect(pricesSummary(s({ markup: 20, hourlyRate: 40, dailyRate: 250, rounding: "euro" }))).toBe("Ricarico 20% · 40 €/ora · 250 €/giorno · arrotondo all'euro");
-    expect(pricesSummary(s({ markup: 12.5 }))).toBe("Ricarico 12,5% · arrotondo al centesimo");
-    expect(pricesSummary(s())).toBe("Materiali al costo · arrotondo al centesimo");
-  });
 
-  it("IVA e sconto", () => {
-    expect(vatSummary(s({ vatRate: 10 }))).toBe("IVA 10% · nessuno sconto");
-    expect(vatSummary(s({ discount: 50 }))).toMatch(/^IVA 22% · sconto 50,00\s€$/);
-  });
 
   it("come appare: la scelta, e le stanze con solo il totale", () => {
     const rooms = [
@@ -45,10 +36,6 @@ describe("riassunti di Prezzi e condizioni", () => {
     );
   });
 
-  it("riga chiusa: tariffe e IVA", () => {
-    expect(collapsedSummary(s({ markup: 20, hourlyRate: 40, dailyRate: 250 }))).toBe("Ricarico 20% · 40 €/ora · 250 €/giorno · IVA 22%");
-    expect(collapsedSummary(s())).toBe("IVA 22%");
-  });
 });
 
 let seq = 0;

@@ -18,6 +18,7 @@ import { ChoicePop } from "@/modules/aspetto/choice-pop";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import { deleteItem } from "@/modules/stato/remove";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
+import { AddFab, type NewRow } from "./add-sheet";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
 
@@ -103,15 +104,41 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     router.refresh();
   }
 
-  async function add(zone: Zone, title: string) {
+  /** Riga nuova dal pulsante +: va in cima alla scheda, dove la si vede subito. */
+  async function add(zone: Zone, row: NewRow): Promise<boolean> {
     setError(null);
-    // Il campo sta sopra l'elenco: la riga nuova va in cima, dove la si vede subito.
+    const supabase = createClient();
+    let catalogItemId = row.catalogItemId;
+    if (row.saveToCatalog) {
+      const { data } = await supabase
+        .from("catalog_items")
+        .insert({ name: row.title, unit: row.unit, price: row.unitPrice, material_cost: row.materialCost })
+        .select("id")
+        .single();
+      // Se non si salva nel listino (nome gia' presente, rete) la riga si aggiunge lo stesso.
+      catalogItemId = data?.id ?? null;
+    }
     const min = items.filter((i) => i.zone === zone).reduce((m, i) => Math.min(m, i.sortOrder), 0);
-    const { error: err } = await createClient()
-      .from("inspection_items")
-      .insert({ inspection_id: inspectionId, zone, title, sort_order: min - 1000, touched: true, ...(zone === "context" ? { visibility: "internal" } : {}) });
-    if (err) return setError("Non riesco ad aggiungere la riga. Riprova.");
+    const { error: err } = await supabase.from("inspection_items").insert({
+      inspection_id: inspectionId,
+      zone,
+      title: row.title,
+      sort_order: min - 1000,
+      touched: true,
+      quantity: row.quantity,
+      unit: row.unit,
+      unit_price: row.unitPrice,
+      material_cost: row.materialCost,
+      catalog_item_id: catalogItemId,
+      room: row.room,
+      ...(zone === "context" ? { visibility: "internal" } : {}),
+    });
+    if (err) {
+      setError("Non riesco ad aggiungere la riga. Riprova.");
+      return false;
+    }
     router.refresh();
+    return true;
   }
 
   /**
@@ -207,7 +234,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
           notes
         ) : (
           <>
-            <AddRow zone={zone} onAdd={add} />
             {zone === "items" && rows.length > 0 && (
               <ChoicePop
                 title="Raggruppa le voci"
@@ -222,7 +248,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 {grouped ? "Per ambiente" : "Raggruppa"} <Icon name="chevron" size={16} />
               </ChoicePop>
             )}
-            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o scrivila qui sopra.</p>}
+            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o tocca + qui sotto.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
                 <div key={g.key || "generale"} className="tile group">
@@ -235,29 +261,13 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 <ul className="rows">{rows.map(renderRow)}</ul>
               </div>
             ) : null}
+            {/* Spazio per il + in basso: l'ultima riga resta leggibile sopra il pulsante. */}
+            <div className="fab-space" aria-hidden="true" />
+            <AddFab zone={zone} catalog={catalog} pricing={pricing} rooms={roomsOf(items.filter((i) => i.zone === "items"))} onAdd={(row) => add(zone, row)} />
           </>
         )}
       </div>
     </section>
-  );
-}
-
-function AddRow({ zone, onAdd }: { zone: Zone; onAdd: (zone: Zone, title: string) => Promise<void> }) {
-  const [title, setTitle] = useState("");
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const value = title.trim();
-    if (!value) return;
-    await onAdd(zone, value);
-    setTitle("");
-  }
-  return (
-    <form className="inline-form" onSubmit={submit}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Aggiungi una riga" aria-label={`Aggiungi in ${ZONE_LABELS[zone]}`} />
-      <button type="submit" className="cb acc" aria-label="Aggiungi">
-        <Icon name="plus" />
-      </button>
-    </form>
   );
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "./types";
-import { rowToSettings, settingsFor, toVatRate } from "./settings";
+import { newQuoteFields, rowToSettings, settingsFor, toVatRate } from "./settings";
 
 const row = {
   id: "q",
@@ -28,9 +28,12 @@ const row = {
   sent_snapshot: null,
 };
 
+const profile = { hourly_rate: 40, daily_rate: 250, default_markup: 25, price_rounding: "ten_cents", default_vat_rate: 22 };
+
 describe("rowToSettings", () => {
-  it("mappa i campi", () => {
-    expect(rowToSettings(row)).toEqual({
+  it("dal preventivo IVA, sconto, testi e vista; dal listino ricarico, tariffe e arrotondamento", () => {
+    // Le colonne di prezzo del preventivo (material_markup ecc.) non contano piu'.
+    expect(rowToSettings({ ...row, material_markup: 99, hourly_rate: 1, daily_rate: 1, price_rounding: "euro" }, profile)).toEqual({
       groupMode: "room",
       vatRate: 10,
       discount: 50,
@@ -45,11 +48,12 @@ describe("rowToSettings", () => {
     });
   });
   it("valori inattesi -> predefiniti", () => {
-    const s = rowToSettings({ ...row, group_mode: "boh", vat_rate: 15, group_settings: "x", price_rounding: "x" });
+    const s = rowToSettings({ ...row, group_mode: "boh", vat_rate: 15, group_settings: "x" }, { price_rounding: "x" });
     expect(s.rounding).toBe("cent");
     expect(s.groupMode).toBe("none");
     expect(s.vatRate).toBe(22);
     expect(s.groupSettings).toEqual({});
+    expect(s.markup).toBeNull();
   });
   it("toVatRate", () => {
     expect(toVatRate(4)).toBe(4);
@@ -59,10 +63,10 @@ describe("rowToSettings", () => {
 });
 
 describe("settingsFor", () => {
-  it("usa il preventivo se esiste, non il profilo", () => {
-    expect(settingsFor(row, { hourly_rate: 35, daily_rate: 200 })).toEqual(rowToSettings(row));
+  it("usa il preventivo se esiste, con i prezzi del listino", () => {
+    expect(settingsFor(row, profile)).toEqual(rowToSettings(row, profile));
   });
-  it("senza preventivo: quelle con cui nascera' (tariffe e IVA del profilo, materiale al costo)", () => {
+  it("senza preventivo: quelle con cui nascera'", () => {
     expect(settingsFor(null, { hourly_rate: 35, daily_rate: 250, default_vat_rate: 10 })).toEqual({
       ...DEFAULT_SETTINGS,
       hourlyRate: 35,
@@ -70,5 +74,31 @@ describe("settingsFor", () => {
       vatRate: 10,
     });
     expect(settingsFor(null, null)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("newQuoteFields", () => {
+  it("copia IVA, testi e vista dei prezzi dal profilo", () => {
+    expect(
+      newQuoteFields("i", {
+        default_vat_rate: 10,
+        default_conditions: "Validità 30 giorni",
+        default_included_notes: "Pulizia finale",
+        default_excluded_notes: "Opere murarie",
+        default_price_view: "total",
+      }),
+    ).toEqual({
+      inspection_id: "i",
+      vat_rate: 10,
+      conditions: "Validità 30 giorni",
+      included_notes: "Pulizia finale",
+      excluded_notes: "Opere murarie",
+      group_mode: "none",
+      group_settings: { "*": { totalOnly: true } },
+    });
+  });
+  it("profilo vuoto: voce per voce, IVA 22, niente testi", () => {
+    expect(newQuoteFields("i", null)).toMatchObject({ vat_rate: 22, group_mode: "none", conditions: null, included_notes: null, group_settings: { "*": { totalOnly: false } } });
+    expect(newQuoteFields("i", { default_price_view: "room" }).group_mode).toBe("room");
   });
 });

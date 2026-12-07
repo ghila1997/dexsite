@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { LaborRatesForm } from "@/modules/listino/labor-rates-form";
+import { toPriceView } from "@/modules/preventivo/settings";
+import { toRounding } from "@/modules/prezzi/pricing";
 import { DefaultsForm } from "@/modules/tu/defaults-form";
 import { SubHeader } from "@/modules/tu/sub-header";
 
@@ -28,13 +30,37 @@ async function Prices() {
     { data: p },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions").maybeSingle(),
+    supabase
+      .from("profiles")
+      .select(
+        "hourly_cost, hourly_rate, daily_rate, default_markup, price_rounding, default_vat_rate, default_conditions, default_included_notes, default_excluded_notes, default_price_view, pdf_signature",
+      )
+      .maybeSingle(),
   ]);
   if (!user) redirect("/login");
   return (
     <>
-      <LaborRatesForm ownerId={user.id} initial={{ hourlyRate: p?.hourly_rate ?? null, dailyRate: p?.daily_rate ?? null, cost: p?.hourly_cost ?? null }} />
-      <DefaultsForm ownerId={user.id} vatRate={p?.default_vat_rate ?? 22} conditions={p?.default_conditions ?? null} />
+      <LaborRatesForm
+        ownerId={user.id}
+        initial={{
+          hourlyRate: p?.hourly_rate ?? null,
+          dailyRate: p?.daily_rate ?? null,
+          cost: p?.hourly_cost ?? null,
+          markup: p?.default_markup ?? null,
+          rounding: toRounding(p?.price_rounding),
+        }}
+      />
+      <DefaultsForm
+        ownerId={user.id}
+        initial={{
+          vatRate: p?.default_vat_rate ?? 22,
+          priceView: toPriceView(p?.default_price_view),
+          includedNotes: p?.default_included_notes ?? null,
+          excludedNotes: p?.default_excluded_notes ?? null,
+          conditions: p?.default_conditions ?? null,
+          signature: p?.pdf_signature ?? true,
+        }}
+      />
     </>
   );
 }

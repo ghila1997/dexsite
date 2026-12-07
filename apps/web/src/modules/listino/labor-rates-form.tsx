@@ -4,21 +4,26 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { parseDecimal } from "@/modules/prezzi/format";
+import { ROUNDINGS, type Rounding } from "@/modules/prezzi/pricing";
 
 type Props = {
   ownerId: string;
-  initial: { hourlyRate: number | null; dailyRate: number | null; cost: number | null };
+  initial: { hourlyRate: number | null; dailyRate: number | null; cost: number | null; markup: number | null; rounding: Rounding };
 };
+
+const ROUNDING_LABELS: Record<Rounding, string> = { cent: "Al centesimo", ten_cents: "10 cent", euro: "All'euro" };
 
 const show = (n: number | null) => (n !== null ? String(n).replace(".", ",") : "");
 
 /**
- * Manodopera nel profilo: due tariffe al cliente indipendenti (a ora e a giornata) e, facoltativo, quanto costa
- * un'ora all'artigiano. Le tariffe si copiano nei nuovi preventivi; il costo serve solo per il margine.
+ * I prezzi del listino: ricarico sui materiali, arrotondamento, due tariffe al cliente (a ora e a giornata) e,
+ * facoltativo, quanto costa un'ora all'artigiano. Valgono per tutti i preventivi non ancora inviati;
+ * il costo serve solo per il margine.
  */
 export function LaborRatesForm({ ownerId, initial }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [rounding, setRounding] = useState<Rounding>(initial.rounding);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,21 +32,37 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
     const hourly = parseDecimal(String(f.get("hourly_rate") ?? ""));
     const daily = parseDecimal(String(f.get("daily_rate") ?? ""));
     const cost = parseDecimal(String(f.get("hourly_cost") ?? ""));
-    if (hourly === undefined || daily === undefined || cost === undefined) {
+    const markup = parseDecimal(String(f.get("markup") ?? ""));
+    if (hourly === undefined || daily === undefined || cost === undefined || markup === undefined) {
       return setMessage({ ok: false, text: "Scrivi dei numeri, es. 40 o 32,50." });
     }
+    if (markup !== null && markup > 1000) return setMessage({ ok: false, text: "Il ricarico è una percentuale, es. 20 o 25,5." });
     const { error } = await createClient()
       .from("profiles")
-      .update({ hourly_rate: hourly, daily_rate: daily, hourly_cost: cost })
+      .update({ hourly_rate: hourly, daily_rate: daily, hourly_cost: cost, default_markup: markup, price_rounding: rounding })
       .eq("owner_id", ownerId);
     if (error) return setMessage({ ok: false, text: "Non riesco a salvare. Riprova." });
-    setMessage({ ok: true, text: "Salvato. Vale per i prossimi preventivi; in quelli già creati le tariffe si cambiano dal preventivo." });
+    setMessage({ ok: true, text: "Salvato. Vale per tutti i preventivi non ancora inviati." });
     router.refresh();
   }
 
   return (
     <form className="form card" onSubmit={save} noValidate>
-      <strong>Manodopera</strong>
+      <strong>Prezzi</strong>
+      <label>
+        Ricarico sui materiali (%)
+        <input name="markup" inputMode="decimal" defaultValue={show(initial.markup)} placeholder="vuoto = al costo" />
+      </label>
+      <div className="stack-xs">
+        <span className="field-label">Arrotonda i prezzi calcolati</span>
+        <div className="tabs fill" role="group" aria-label="Arrotondamento">
+          {ROUNDINGS.map((r) => (
+            <button key={r} type="button" className="tab" aria-pressed={rounding === r} onClick={() => setRounding(r)}>
+              {ROUNDING_LABELS[r]}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="row">
         <label>
           Tariffa a ora (€)
@@ -54,7 +75,8 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
       </div>
       <span className="muted">
         Quanto fai pagare, tutte e due facoltative. Una voce a ore prende la tariffa a ora, una a giornate quella a giornata:
-        niente conversioni. Si copiano in ogni nuovo preventivo, dove puoi cambiarle per quel lavoro.
+        niente conversioni. Ricarico, arrotondamento e tariffe valgono per tutti i preventivi non ancora inviati; quelli già
+        inviati restano come li hai mandati.
       </span>
 
       <label htmlFor="hourly-cost">Quanto ti costa un&apos;ora (€, facoltativo)</label>

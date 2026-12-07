@@ -11,10 +11,9 @@ import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
-import { ensureQuote } from "@/modules/preventivo/ensure";
-import { QuoteSettingsSection } from "@/modules/preventivo/quote-settings";
+import { ensureQuote, PROFILE_QUOTE_DEFAULTS } from "@/modules/preventivo/ensure";
 import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
-import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
+import { PROFILE_PRICING, rowToSettings } from "@/modules/preventivo/settings";
 import { countWarnings } from "@/modules/preventivo/summary";
 import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
 import { SentInfo } from "@/modules/invio/sent-info";
@@ -69,7 +68,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       .order("created_at", { ascending: true }),
     supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions, business_name").maybeSingle(),
+    supabase.from("profiles").select(`${PROFILE_PRICING}, ${PROFILE_QUOTE_DEFAULTS}, business_name`).maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
   if (!user) redirect("/login");
@@ -78,7 +77,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   // Il preventivo sta in questa scheda: nasce alla prima apertura.
   const quoteRow = await ensureQuote(supabase, id, existingQuote, profile);
   if (!quoteRow) throw new Error("Preventivo non disponibile");
-  const settings = rowToSettings(quoteRow);
+  const settings = rowToSettings(quoteRow, profile);
   const quote = buildClientQuote(items, settings);
   const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
   const catalog = (catalogRows ?? []).map(rowToCatalogEntry);
@@ -147,6 +146,9 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
       <InternalTotalsCard
         totals={totals}
+        quote={quote}
+        clientName={client?.name ?? null}
+        quoteId={quoteRow.id}
         aside={<StatusPop quoteId={quoteRow.id} status={toStatus(quoteRow.status)} lostReason={toLostReason(quoteRow.lost_reason)} />}
       >
         {sent && quoteRow.sent_at && (
@@ -213,22 +215,29 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         }
       />
 
-      <QuoteSettingsSection
-        quoteId={quoteRow.id}
-        ownerId={user.id}
-        settings={settings}
-        defaults={{ vatRate: toVatRate(profile?.default_vat_rate), conditions: profile?.default_conditions ?? null }}
-        rooms={rooms}
-        excludedCount={quote.notIncluded.length}
-        startOpen={closed}
-      />
-
       <InspectionControls
         ownerId={user.id}
         inspectionId={inspection.id}
         status={inspection.status as "open" | "closed"}
         assigned={!!site}
-        quote={{ id: quoteRow.id, warnings: countWarnings(quote.warnings), missingBusiness: !profile?.business_name?.trim(), sent: !!sent }}
+        quote={{
+          id: quoteRow.id,
+          warnings: countWarnings(quote.warnings),
+          missingBusiness: !profile?.business_name?.trim(),
+          sent: !!sent,
+          options: {
+            quoteId: quoteRow.id,
+            ownerId: user.id,
+            settings,
+            defaults: {
+              includedNotes: profile?.default_included_notes ?? null,
+              excludedNotes: profile?.default_excluded_notes ?? null,
+              conditions: profile?.default_conditions ?? null,
+            },
+            rooms,
+            excludedCount: quote.notIncluded.length,
+          },
+        }}
       />
     </>
   );

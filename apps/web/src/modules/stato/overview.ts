@@ -1,7 +1,7 @@
 import type { Database } from "@/lib/supabase/database.types";
 import { rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
-import { settingsFor } from "@/modules/preventivo/settings";
+import { settingsFor, type ProfilePricing } from "@/modules/preventivo/settings";
 import { daysSince, needsFollowUp, toLostReason, toStatus, type LostReason, type QuoteStatus } from "./status";
 
 type ItemRow = Database["public"]["Tables"]["inspection_items"]["Row"];
@@ -17,12 +17,7 @@ export type RawInspection = {
   voice_notes: { status: string }[];
 };
 
-export type RawProfile = {
-  hourly_cost: number | null;
-  hourly_rate: number | null;
-  daily_rate: number | null;
-  default_vat_rate: number | null;
-} | null;
+export type RawProfile = (NonNullable<ProfilePricing> & { hourly_cost: number | null }) | null;
 
 /** Un lavoro: il sopralluogo con lo stato del suo preventivo e i conti, per l'elenco della Home. */
 export type Job = {

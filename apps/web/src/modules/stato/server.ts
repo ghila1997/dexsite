@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { PROFILE_PRICING } from "@/modules/preventivo/settings";
 import { buildOverview, type RawInspection } from "./overview";
 
 /**
@@ -14,7 +15,7 @@ export async function loadOverview(supabase: SupabaseClient<Database>, limit: nu
       .order("started_at", { ascending: false })
       .limit(limit),
     supabase.from("quotes").select("*"),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate").maybeSingle(),
+    supabase.from("profiles").select(PROFILE_PRICING).maybeSingle(),
   ]);
   if (error) return null;
   return buildOverview((inspections ?? []) as unknown as RawInspection[], quotes ?? [], profile, new Date());

@@ -8,6 +8,7 @@ import { formatTime, useRecorder, type Recorded } from "./recorder";
 import { pendingCount, syncNotes } from "./sync";
 import { Icon } from "@/modules/aspetto/icons";
 import { SendQuote } from "@/modules/invio/send-quote";
+import type { QuoteOptionsProps } from "@/modules/preventivo/quote-options";
 
 type Props = {
   ownerId: string;
@@ -15,7 +16,7 @@ type Props = {
   status: "open" | "closed";
   assigned: boolean;
   /** Il preventivo di questo sopralluogo: si invia dalla barra in basso. */
-  quote: { id: string; warnings: number; missingBusiness: boolean; sent: boolean };
+  quote: { id: string; warnings: number; missingBusiness: boolean; sent: boolean; options: Omit<QuoteOptionsProps, "onSaved"> };
 };
 
 /**
@@ -82,7 +83,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
     </>
   );
 
-  const sendProps = { quoteId: quote.id, warnings: quote.warnings, missingBusiness: quote.missingBusiness };
+  const sendProps = { quoteId: quote.id, warnings: quote.warnings, missingBusiness: quote.missingBusiness, options: quote.options };
   const noClient = assigned ? undefined : "Prima scegli di chi è";
 
   if (status === "closed") {

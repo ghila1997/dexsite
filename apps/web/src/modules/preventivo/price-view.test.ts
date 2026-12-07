@@ -57,7 +57,7 @@ describe("come il cliente vede i prezzi", () => {
   it("il patch si rilegge uguale dal database", () => {
     const patch = priceViewPatch("total", {}, []);
     const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
-    expect(priceView(rowToSettings(row))).toBe("total");
+    expect(priceView(rowToSettings(row, null))).toBe("total");
   });
 });
 

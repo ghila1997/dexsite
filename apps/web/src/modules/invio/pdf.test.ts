@@ -96,6 +96,15 @@ describe("renderQuotePdf", () => {
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
   }, 20_000);
 
+  it("firma per accettazione: c'e' di base, sparisce se tolta dal profilo", async () => {
+    expect(text(await renderQuotePdf(sample(1), null))).toContain("Firma per accettazione");
+    expect(text(await renderQuotePdf({ ...sample(1), signature: false }, null))).not.toContain("Firma per accettazione");
+    // Fotografie salvate prima del campo: la firma resta.
+    const { signature: _drop, ...old } = sample(1);
+    void _drop;
+    expect(text(await renderQuotePdf(old, null))).toContain("Firma per accettazione");
+  });
+
   it("bozza senza numero e senza impresa", async () => {
     const d = { ...sample(1), number: null, business: { name: null, vatNumber: null, phone: null, email: null, address: null } };
     const pdf = await renderQuotePdf(d, null);

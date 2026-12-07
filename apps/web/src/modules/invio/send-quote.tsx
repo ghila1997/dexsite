@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
+import { QuoteOptions, type QuoteOptionsProps } from "@/modules/preventivo/quote-options";
 
 type Props = {
   quoteId: string;
   /** Quante cose "Da controllare": non bloccano l'invio, si ricordano. */
   warnings: number;
   missingBusiness: boolean;
+  /** Come vede i prezzi, compreso e condizioni: si guardano qui, prima di condividere. */
+  options?: Omit<QuoteOptionsProps, "onSaved">;
 };
 
 type Ready = { file: File; url: string; canShare: boolean };
@@ -28,7 +31,7 @@ type TriggerProps = Props & {
   disabledReason?: string;
 };
 
-export function SendQuote({ quoteId, warnings, missingBusiness, variant, label = "Invia al cliente", disabledReason }: TriggerProps) {
+export function SendQuote({ quoteId, warnings, missingBusiness, options, variant, label = "Invia al cliente", disabledReason }: TriggerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -41,12 +44,12 @@ export function SendQuote({ quoteId, warnings, missingBusiness, variant, label =
           <Icon name="share" /> {label}
         </button>
       )}
-      {open && <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} onClose={() => setOpen(false)} />}
+      {open && <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} options={options} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function SendSheet({ quoteId, warnings, missingBusiness, onClose }: Props & { onClose: () => void }) {
+function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Props & { onClose: () => void }) {
   const router = useRouter();
   const [ready, setReady] = useState<Ready | null>(null);
   const [failed, setFailed] = useState(false);
@@ -120,6 +123,18 @@ function SendSheet({ quoteId, warnings, missingBusiness, onClose }: Props & { on
           <p className="warn-text">
             Nel PDF manca il nome della tua impresa. <Link href="/app/tu/impresa">Aggiungilo</Link>
           </p>
+        )}
+
+        {options && (
+          <QuoteOptions
+            {...options}
+            onSaved={() => {
+              // Cambiato qualcosa che finisce nel PDF: si rifa'.
+              setReady(null);
+              setFailed(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
         )}
 
         {!ready && !failed && (

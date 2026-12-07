@@ -2114,13 +2114,15 @@ input[type="checkbox"].tick:checked::after {
   padding-top: 10px;
 }
 
-/* Prezzi e condizioni: righe che dicono cosa contengono, ognuna apre il suo pannello */
-.settings-tile {
-  padding: 4px 16px;
+/* Opzioni del preventivo nel pannello d'invio: righe che dicono cosa contengono, ognuna apre il suo pannello */
+.quote-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.settings-head,
-.settings-row {
+.settings-row,
+.suggest-row {
   width: 100%;
   min-height: 56px;
   padding: 10px 0;
@@ -2132,8 +2134,8 @@ input[type="checkbox"].tick:checked::after {
   justify-content: space-between;
 }
 
-.settings-head svg,
-.settings-row svg {
+.settings-row svg,
+.suggest-row svg {
   color: var(--ink2);
   flex: none;
 }
@@ -2158,4 +2160,220 @@ input[type="checkbox"].tick:checked::after {
 .field-label {
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+/* Prezzo finale: il numero grande del totale si tocca per cambiare sconto e IVA. */
+.final-price-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.final-price-btn .small-cb {
+  background: var(--tile2);
+  color: var(--ink);
+}
+
+.price-lines,
+.price-preview {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.price-preview {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--tile2);
+}
+
+.pl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 28px;
+  font-size: 0.95rem;
+}
+
+.pl.accent {
+  font-weight: 700;
+}
+
+.pl.strong {
+  font-weight: 800;
+}
+
+.form label.amount-field,
+.sheet label.amount-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount-field input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.link-btn.danger {
+  color: var(--warn);
+}
+
+/* Il + verde in basso a destra, sopra la barra di "Registra vocale". */
+.add-fab {
+  position: fixed;
+  z-index: 21;
+  right: max(16px, calc((100vw - 36rem) / 2 + 12px));
+  bottom: calc(var(--dock-h) + 14px + var(--safe-b));
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acc-fill);
+  color: var(--on-acc);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--bg) 70%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+}
+
+.add-fab:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-fab {
+    transition: none;
+  }
+}
+
+.fab-space {
+  height: 72px;
+}
+
+/* Pannello "Aggiungi": ricerca nel listino e quantita' */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 6px 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--tile2);
+  border: 2px solid var(--acc-fill);
+  color: var(--ink2);
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 1.05rem;
+  color: var(--ink);
+  outline: none;
+}
+
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--tile2);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.chip-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.suggest {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.suggest li + li {
+  border-top: 1px solid var(--line);
+}
+
+.suggest .field-label {
+  display: block;
+  padding: 4px 0 6px;
+  border-top: 0;
+}
+
+.suggest-row {
+  gap: 10px;
+}
+
+.suggest-row .settings-t {
+  flex: 1;
+}
+
+.back-link {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.qty-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qty-stepper .cb {
+  width: 56px;
+  height: 56px;
+  background: var(--tile2);
+}
+
+.qty-stepper .minus {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.qty-stepper input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.add-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.add-total .num {
+  font-size: 1.3rem;
 }

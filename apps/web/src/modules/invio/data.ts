@@ -24,6 +24,8 @@ export type QuotePdfData = {
   includedNotes: string | null;
   excludedNotes: string | null;
   conditions: string | null;
+  /** Spazio per data e firma di accettazione; manca nelle fotografie salvate prima che si potesse togliere (= si'). */
+  signature?: boolean;
 };
 
 export type BusinessRow = {
@@ -32,6 +34,7 @@ export type BusinessRow = {
   phone?: string | null;
   contact_email?: string | null;
   address?: string | null;
+  pdf_signature?: boolean | null;
 };
 
 export function formatQuoteNumber(year: number | null | undefined, n: number | null | undefined): string | null {
@@ -73,6 +76,7 @@ export function buildPdfData(input: {
     includedNotes: input.settings.includedNotes,
     excludedNotes: input.settings.excludedNotes,
     conditions: input.settings.conditions,
+    signature: b?.pdf_signature ?? true,
   };
 }
 

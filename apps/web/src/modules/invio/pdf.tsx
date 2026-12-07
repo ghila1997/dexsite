@@ -193,10 +193,12 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
           </Block>
         )}
 
-        <View style={s.sign} wrap={false}>
-          <Text style={s.signBox}>Data</Text>
-          <Text style={s.signBox}>Firma per accettazione</Text>
-        </View>
+        {data.signature !== false && (
+          <View style={s.sign} wrap={false}>
+            <Text style={s.signBox}>Data</Text>
+            <Text style={s.signBox}>Firma per accettazione</Text>
+          </View>
+        )}
 
         <Text style={s.footLeft} fixed>
           {t([b.name, data.number ? `Preventivo n. ${data.number}` : "Bozza"].filter(Boolean).join(" · "))}

@@ -239,6 +239,12 @@ export type Database = {
           business_name: string | null;
           created_at: string;
           default_conditions: string | null;
+          default_markup: number | null;
+          price_rounding: string;
+          default_included_notes: string | null;
+          default_excluded_notes: string | null;
+          default_price_view: string;
+          pdf_signature: boolean;
           default_vat_rate: number;
           hourly_cost: number | null;
           hourly_rate: number | null;
@@ -257,6 +263,12 @@ export type Database = {
           business_name?: string | null;
           created_at?: string;
           default_conditions?: string | null;
+          default_markup?: number | null;
+          price_rounding?: string;
+          default_included_notes?: string | null;
+          default_excluded_notes?: string | null;
+          default_price_view?: string;
+          pdf_signature?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
@@ -274,6 +286,12 @@ export type Database = {
           business_name?: string | null;
           created_at?: string;
           default_conditions?: string | null;
+          default_markup?: number | null;
+          price_rounding?: string;
+          default_included_notes?: string | null;
+          default_excluded_notes?: string | null;
+          default_price_view?: string;
+          pdf_signature?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
