@@ -31,8 +31,6 @@ export const ACCENT_SETS: Record<ThemeAccentKey, { name: string; base: string }>
   lilla: { name: "Lilla", base: "#9b87f5" },
 };
 
-/** Colori fissi del foglio del preventivo: e' carta, non segue l'aspetto dell'app. */
-const PAPER = { paper: "#ffffff", "paper-ink": "#1d1e20", "paper-ink2": "#5f6368", "paper-line": "#d5d7da", "paper-warn": "#b3261e" };
 
 const WARN_BASE = "#ff6b52";
 const OK_BASE = "#2cc497";
@@ -147,7 +145,6 @@ export function resolveTheme(choice: ThemeChoice): ResolvedTheme {
     warn: fitTo(WARN_BASE, textSurfaces, MIN_TEXT, dark),
     ok: fitTo(OK_BASE, textSurfaces, MIN_TEXT, dark),
     backdrop: dark ? "rgb(0 0 0 / 0.6)" : "rgb(17 19 22 / 0.4)",
-    ...PAPER,
   };
 
   return {

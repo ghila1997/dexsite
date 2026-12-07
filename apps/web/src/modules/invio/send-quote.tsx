@@ -20,13 +20,27 @@ type Ready = { file: File; url: string; canShare: boolean };
  * su iPhone la condivisione di un file funziona solo subito dopo un tocco, quindi al tocco
  * di "Condividi" il file deve essere gia' pronto.
  */
-export function SendQuote({ quoteId, warnings, missingBusiness }: Props) {
+type TriggerProps = Props & {
+  /** "round": pulsante tondo accanto a "Registra vocale"; "wide": il pulsante grande in basso. */
+  variant: "round" | "wide";
+  label?: string;
+  /** Se c'e', il pulsante e' spento e dice perche'. */
+  disabledReason?: string;
+};
+
+export function SendQuote({ quoteId, warnings, missingBusiness, variant, label = "Invia al cliente", disabledReason }: TriggerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn send-quote-btn" onClick={() => setOpen(true)}>
-        <Icon name="share" size={20} /> Invia al cliente
-      </button>
+      {variant === "round" ? (
+        <button type="button" className="cb big" aria-label={label} title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
+          <Icon name="share" />
+        </button>
+      ) : (
+        <button type="button" className="cta" title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
+          <Icon name="share" /> {label}
+        </button>
+      )}
       {open && <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} onClose={() => setOpen(false)} />}
     </>
   );

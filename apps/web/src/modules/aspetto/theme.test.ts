@@ -60,10 +60,6 @@ describe("resolveTheme", () => {
     expect(t.vars["acc-fill"]).toBe(ACCENT_SETS.menta.base);
   });
 
-  it("il foglio del preventivo e' sempre bianco", () => {
-    for (const bg of THEME_BGS) expect(resolveTheme({ bg, accent: "lilla" }).vars.paper).toBe("#ffffff");
-  });
-
   it("dichiara lo schema chiaro o scuro per i controlli del telefono", () => {
     expect(themeCss(resolveTheme({ bg: "chiaro", accent: "menta" }))).toContain("color-scheme:light");
     expect(themeCss(resolveTheme({ bg: "notte", accent: "menta" }))).toContain("color-scheme:dark");

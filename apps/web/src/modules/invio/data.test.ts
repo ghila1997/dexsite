@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocItem } from "@/modules/documento/types";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
-import { buildPdfData, changedSince, countWarnings, formatQuoteNumber, parseSnapshot, pdfFileName, pdfText, romeDay } from "./data";
+import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot, pdfFileName, pdfText, romeDay } from "./data";
 
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
@@ -133,10 +133,3 @@ describe("pdfText: solo caratteri che il font del PDF sa scrivere", () => {
   });
 });
 
-describe("countWarnings", () => {
-  it("conta ogni cosa da controllare", () => {
-    const q = buildClientQuote([item({ title: "Senza prezzo" }), item({ title: "Interna", unitPrice: 5, visibility: "internal" })], DEFAULT_SETTINGS);
-    expect(countWarnings(q.warnings)).toBe(2);
-    expect(countWarnings(buildClientQuote([], DEFAULT_SETTINGS).warnings)).toBe(1);
-  });
-});

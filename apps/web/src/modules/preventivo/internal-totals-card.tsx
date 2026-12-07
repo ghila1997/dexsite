@@ -1,28 +1,24 @@
+import type { ReactNode } from "react";
 import { formatEuro, formatPct } from "@/modules/prezzi/format";
-import { LABOR_UNIT_PER } from "@/modules/prezzi/pricing";
 import type { InternalTotals } from "./build";
-import type { QuoteWarnings } from "./types";
 
 type Props = {
   totals: InternalTotals;
-  /** Nella scheda del sopralluogo: cosa manca, in breve (nel preventivo c'e' il riquadro "Da controllare"). */
-  warnings?: QuoteWarnings;
-  /** Conteggi mostrati in fondo al riquadro (scheda del sopralluogo). */
-  stats?: { label: string; value: number; warn?: boolean }[];
+  /** In alto a destra: lo stato del preventivo. */
+  aside?: ReactNode;
+  /** Sotto il margine: cosa controllare, quando e' partito. */
+  children?: ReactNode;
 };
 
-/** Totale, costi e margine: solo per l'artigiano, mai nel preventivo. Stessi numeri nella scheda e nel preventivo. */
-export function InternalTotalsCard({ totals: t, warnings: w, stats }: Props) {
-  const notes: string[] = [];
-  if (w && w.unpriced.length > 0) notes.push(`${w.unpriced.length} ${w.unpriced.length === 1 ? "voce" : "voci"} senza prezzo`);
-  for (const m of w?.missingQuantity ?? []) notes.push(`${m.title}: mancano le ore o giornate, per ora fuori dal totale`);
-  for (const m of w?.missingRate ?? []) notes.push(`${m.title}: manca la tariffa a ${LABOR_UNIT_PER[m.kind]}`);
-
+/** Totale, costi e margine: solo per l'artigiano, mai nel preventivo. Stessi numeri in Home e nel PDF. */
+export function InternalTotalsCard({ totals: t, aside, children }: Props) {
   return (
     <section className="tile hero totals" aria-label="Totale e margine, solo per te">
       <div className="hero-top">
-        <span className="label">{t.discount > 0 ? `Totale IVA esclusa, dopo lo sconto di ${formatEuro(t.discount)}` : "Totale IVA esclusa"}</span>
-        <span className="badge">Solo per te</span>
+        <span className="label">
+          {t.discount > 0 ? `Totale IVA esclusa, dopo lo sconto di ${formatEuro(t.discount)}` : "Totale IVA esclusa"} · solo per te
+        </span>
+        {aside}
       </div>
       <strong className="big num">{formatEuro(t.taxable)}</strong>
       <div className="hl">
@@ -37,23 +33,7 @@ export function InternalTotalsCard({ totals: t, warnings: w, stats }: Props) {
             : `Costi ${formatEuro(t.cost)} (materiali ${formatEuro(t.materials)}, manodopera ${formatEuro(t.labor)})`}
         </span>
       </div>
-      {notes.length > 0 && (
-        <ul className="hero-warn">
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
-      {stats && (
-        <div className="stats">
-          {stats.map((s) => (
-            <div key={s.label} className={s.warn ? "stat w" : "stat"}>
-              <b className="num">{s.value}</b>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {children}
     </section>
   );
 }

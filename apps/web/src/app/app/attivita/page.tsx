@@ -67,7 +67,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
               const wa = j.phone ? whatsappNumber(j.phone) : null;
               return (
                 <li key={j.inspectionId} className="row-item">
-                  <Link href={`/app/sopralluoghi/${j.inspectionId}/preventivo`} className="row-open">
+                  <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
                     <span className="row-text">
                       <span className="row-title">Risentire {j.clientName} per il preventivo</span>
                       <span className="row-sub">
@@ -86,7 +86,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                         WhatsApp
                       </a>
                     )}
-                    <Link className="chip action" href={`/app/sopralluoghi/${j.inspectionId}/preventivo`}>
+                    <Link className="chip action" href={`/app/sopralluoghi/${j.inspectionId}`}>
                       Segna l&apos;esito
                     </Link>
                   </div>

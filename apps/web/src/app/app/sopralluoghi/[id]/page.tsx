@@ -11,10 +11,18 @@ import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
-import { settingsFor } from "@/modules/preventivo/settings";
+import { ensureQuote } from "@/modules/preventivo/ensure";
+import { QuoteSettingsSection } from "@/modules/preventivo/quote-settings";
+import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
+import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
+import { countWarnings } from "@/modules/preventivo/summary";
+import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
+import { SentInfo } from "@/modules/invio/sent-info";
+import { StatusPop } from "@/modules/stato/status-pop";
+import { toLostReason, toStatus } from "@/modules/stato/status";
 import { Icon } from "@/modules/aspetto/icons";
 import { AssignBox } from "@/modules/stato/assign-box";
-import { ClosedBanner, InspectionMenu } from "@/modules/stato/inspection-menu";
+import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
 import { matchHint, parseHint } from "@/modules/stato/hint";
 
@@ -50,7 +58,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: itemRows },
     { data: catalogRows },
     { data: profile },
-    { data: quoteRow },
+    { data: existingQuote },
   ] = await Promise.all([
     sessionUser(supabase),
     supabase.from("inspections").select("id, status, started_at, closed_at, client_hint, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
@@ -61,14 +69,16 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       .order("created_at", { ascending: true }),
     supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions, business_name").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
   ]);
   if (!user) redirect("/login");
   if (!inspection) notFound();
   const items = (itemRows ?? []).map(rowToDocItem);
-  // Stessi conti del preventivo (anche prima che nasca): stesso totale nella scheda e nel preventivo.
-  const settings = settingsFor(quoteRow, profile);
+  // Il preventivo sta in questa scheda: nasce alla prima apertura.
+  const quoteRow = await ensureQuote(supabase, id, existingQuote, profile);
+  if (!quoteRow) throw new Error("Preventivo non disponibile");
+  const settings = rowToSettings(quoteRow);
   const quote = buildClientQuote(items, settings);
   const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
   const catalog = (catalogRows ?? []).map(rowToCatalogEntry);
@@ -95,12 +105,17 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       );
     }
   }
-  const quoteHref = `/app/sopralluoghi/${inspection.id}/preventivo`;
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
-  const tasksOpen = items.filter((i) => i.zone === "tasks" && !i.done).length;
   const closed = inspection.status === "closed";
-  const quoteSent = !!quoteRow && quoteRow.status !== "draft";
+  const quoteSent = quoteRow.status !== "draft";
+  const sent = parseSnapshot(quoteRow.sent_snapshot);
+  // Confronto con quello inviato: contano solo i contenuti per il cliente (data e numero no).
+  const changed = changedSince(
+    buildPdfData({ quote, settings, business: null, client: { name: client?.name ?? null, address: site?.address ?? null }, number: null, now: new Date() }),
+    sent,
+  );
+  const hasRooms = items.some((i) => i.zone === "items" && i.room?.trim());
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
 
   return (
@@ -127,18 +142,17 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         />
       </header>
 
-      {closed && <ClosedBanner inspectionId={inspection.id} closedAt={inspection.closed_at} quoteSent={quoteSent} clientName={client?.name ?? null} />}
       {!site && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
 
       <InternalTotalsCard
         totals={totals}
-        warnings={quote.warnings}
-        stats={[
-          { label: "voci", value: items.filter((i) => i.zone === "items" && !i.excluded).length },
-          { label: "attività aperte", value: tasksOpen, warn: tasksOpen > 0 },
-          { label: "vocali", value: notes?.length ?? 0 },
-        ]}
-      />
+        aside={<StatusPop quoteId={quoteRow.id} status={toStatus(quoteRow.status)} lostReason={toLostReason(quoteRow.lost_reason)} />}
+      >
+        {sent && quoteRow.sent_at && (
+          <SentInfo quoteId={quoteRow.id} number={formatQuoteNumber(quoteRow.number_year, quoteRow.number)} sentAt={quoteRow.sent_at} changed={changed} />
+        )}
+        <HeroWarnings inspectionId={inspection.id} warnings={quote.warnings} startOpen={closed} />
+      </InternalTotalsCard>
 
       {working.length > 0 && (
         <section className="tile" aria-label="Vocali in elaborazione">
@@ -198,12 +212,23 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         }
       />
 
+      <QuoteSettingsSection
+        quoteId={quoteRow.id}
+        ownerId={user.id}
+        settings={settings}
+        hasRooms={hasRooms}
+        defaults={{ vatRate: toVatRate(profile?.default_vat_rate), conditions: profile?.default_conditions ?? null }}
+        groups={quote.groups.map((g) => ({ key: g.key, label: g.label, totalOnly: g.totalOnly }))}
+        excludedCount={quote.notIncluded.length}
+        startOpen={closed}
+      />
+
       <InspectionControls
         ownerId={user.id}
         inspectionId={inspection.id}
         status={inspection.status as "open" | "closed"}
-        quoteHref={quoteHref}
         assigned={!!site}
+        quote={{ id: quoteRow.id, warnings: countWarnings(quote.warnings), missingBusiness: !profile?.business_name?.trim(), sent: !!sent }}
       />
     </>
   );

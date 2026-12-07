@@ -1,23 +1,24 @@
 import Link from "next/link";
 import { LABOR_UNIT_PER } from "@/modules/prezzi/pricing";
+import { Icon } from "@/modules/aspetto/icons";
+import { countWarnings } from "./summary";
 import type { QuoteWarnings } from "./types";
 
-/** Cosa manca prima di mandare il preventivo. Non blocca nulla: avvisa e porta alla riga. */
-export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: string; warnings: QuoteWarnings }) {
+/**
+ * Cosa manca prima di mandare il preventivo, dentro il riquadro del totale. Non blocca nulla.
+ * Chiuso in una riga durante il sopralluogo, aperto a sopralluogo chiuso; ogni avviso porta alla riga.
+ */
+export function HeroWarnings({ inspectionId, warnings, startOpen }: { inspectionId: string; warnings: QuoteWarnings; startOpen: boolean }) {
   const href = (itemId: string) => `/app/sopralluoghi/${inspectionId}#item-${itemId}`;
-  const any =
-    warnings.empty ||
-    warnings.unpriced.length > 0 ||
-    warnings.missingQuantity.length > 0 ||
-    warnings.missingRate.length > 0 ||
-    warnings.blockingTasks.length > 0 ||
-    warnings.internalPriced.length > 0 ||
-    warnings.discountTooHigh;
-  if (!any) return null;
+  const count = countWarnings(warnings);
+  if (count === 0) return null;
 
   return (
-    <div className="card warnings" role="status">
-      <strong>Da controllare</strong>
+    <details className="hero-warnings" open={startOpen}>
+      <summary>
+        {count === 1 ? "1 cosa da controllare" : `${count} cose da controllare`}
+        <Icon name="chevron" size={14} />
+      </summary>
       <ul className="warn-list">
         {warnings.empty && <li>Il preventivo è vuoto: aggiungi delle voci nel sopralluogo.</li>}
         {warnings.unpriced.length > 0 && (
@@ -60,6 +61,7 @@ export function QuoteWarningsBox({ inspectionId, warnings }: { inspectionId: str
         )}
         {warnings.discountTooHigh && <li>Lo sconto supera il totale: è stato limitato al totale.</li>}
       </ul>
-    </div>
+      <span className="small-note">Non bloccano l&apos;invio.</span>
+    </details>
   );
 }

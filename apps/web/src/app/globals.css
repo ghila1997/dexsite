@@ -5,7 +5,6 @@
  * --bg fondo · --tile riquadro · --hero riquadro in evidenza · --tile2 campo/elemento dentro un riquadro
  * --line linea · --ink testo · --ink2 testo secondario · --acc testo d'accento · --acc-fill pulsante
  * --on-acc testo sul pulsante · --warn avviso · --ok fatto · --backdrop velo dietro i pannelli
- * --paper* il foglio del preventivo (sempre bianco)
  */
 
 :root {
@@ -289,16 +288,6 @@ h3 {
 
 .hl .muted {
   font-weight: 500;
-}
-
-.hero-warn {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: var(--warn);
-  font-size: 0.85rem;
-  font-weight: 600;
 }
 
 .stats {
@@ -798,12 +787,6 @@ audio {
   align-items: flex-start;
 }
 
-.close-row {
-  display: flex;
-  justify-content: center;
-  padding-top: 8px;
-}
-
 /* ===== "Registra vocale" fisso in basso ===== */
 
 .dock {
@@ -1176,12 +1159,6 @@ audio {
   box-shadow: 0 0 0 1px var(--line);
 }
 
-/* ===== Preventivo ===== */
-
-.form.quote-form {
-  max-width: none;
-}
-
 .warnings {
   background: var(--tile);
 }
@@ -1196,75 +1173,6 @@ audio {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-/* Il foglio del cliente: carta bianca, non segue l'aspetto dell'app. */
-.quote-preview {
-  background: var(--paper);
-  color: var(--paper-ink);
-  border-radius: calc(var(--r) - 6px);
-  gap: 16px;
-  color-scheme: light;
-}
-
-.quote-preview .muted {
-  color: var(--paper-ink2);
-}
-
-.quote-preview .error {
-  color: var(--paper-warn);
-}
-
-.quote-preview .inline-label {
-  color: var(--paper-ink2);
-  margin-left: auto;
-}
-
-.quote-preview input[type="checkbox"] {
-  accent-color: var(--paper-ink);
-}
-
-.room-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  border-bottom: 1px solid var(--paper-line);
-  padding-bottom: 2px;
-}
-
-.quote-lines {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.quote-line {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.quote-subtotal {
-  border-top: 1px dashed var(--paper-line);
-  padding-top: 6px;
-}
-
-.quote-totals {
-  gap: 4px;
-  border-top: 1.5px solid var(--paper-ink);
-  padding-top: 10px;
-}
-
-.quote-grand {
-  font-size: 1.15rem;
-}
-
-.quote-notes {
-  gap: 4px;
-}
-
-.quote-notes h3 {
-  font-size: 0.95rem;
 }
 
 .pre {
@@ -2087,17 +1995,7 @@ input[type="checkbox"].tick:checked::after {
   display: flex;
   gap: 8px;
 }
-.closed-banner {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-.closed-t {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+
 .menu-error {
   position: fixed;
   left: 14px;
@@ -2133,14 +2031,8 @@ input[type="checkbox"].tick:checked::after {
 }
 
 /* ===== Invio del preventivo (tappa 7) ===== */
-.send-tile .send-quote-btn,
 .send-sheet .btn {
   width: 100%;
-}
-
-.send-tile .link-btn {
-  align-self: flex-start;
-  padding-left: 0;
 }
 
 .send-file {
@@ -2149,4 +2041,111 @@ input[type="checkbox"].tick:checked::after {
   gap: 8px;
   color: var(--ink2);
   word-break: break-word;
+}
+
+/* ===== Preventivo nella scheda del sopralluogo ===== */
+
+/* Stato: pastiglia nel riquadro del totale, si tocca per cambiarlo */
+.status-pop {
+  min-height: 36px;
+  padding: 0 12px;
+  gap: 4px;
+  font-size: 0.82rem;
+  background: var(--tile2);
+  color: var(--ink);
+  flex: none;
+}
+
+.status-pop.pill-sent,
+.status-pop.pill-accepted,
+.status-pop.pill-lost {
+  font-weight: 800;
+}
+
+.status-pop-error {
+  font-size: 0.8rem;
+}
+
+/* Cosa controllare: una riga che si apre */
+.hero-warnings {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-warnings summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-height: 32px;
+}
+
+.hero-warnings summary::-webkit-details-marker {
+  display: none;
+}
+
+.hero-warnings[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.hero-warnings .warn-list {
+  font-size: 0.88rem;
+  margin-top: 4px;
+}
+
+.totals .stack-xs {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+/* Prezzi e condizioni: righe che dicono cosa contengono, ognuna apre il suo pannello */
+.settings-tile {
+  padding: 4px 16px;
+}
+
+.settings-head,
+.settings-row {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  justify-content: space-between;
+}
+
+.settings-head svg,
+.settings-row svg {
+  color: var(--ink2);
+  flex: none;
+}
+
+.settings-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.settings-rows li {
+  border-top: 1px solid var(--line);
+}
+
+.field-label {
+  font-size: 0.9rem;
+  font-weight: 600;
 }

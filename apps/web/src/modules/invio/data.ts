@@ -1,4 +1,4 @@
-import type { ClientQuote, QuoteSettings, QuoteWarnings } from "@/modules/preventivo/types";
+import type { ClientQuote, QuoteSettings } from "@/modules/preventivo/types";
 
 /**
  * Tutto quello che finisce nel PDF, e niente di piu'. E' anche la "fotografia" salvata a ogni invio
@@ -131,15 +131,3 @@ export function imageFormat(bytes: Uint8Array): "png" | "jpg" | null {
   return null;
 }
 
-/** Quante cose "Da controllare": si ricordano nel pannello d'invio, non lo bloccano. */
-export function countWarnings(w: QuoteWarnings): number {
-  return (
-    (w.empty ? 1 : 0) +
-    w.unpriced.length +
-    w.missingQuantity.length +
-    w.missingRate.length +
-    w.blockingTasks.length +
-    w.internalPriced.length +
-    (w.discountTooHigh ? 1 : 0)
-  );
-}

@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { ActionMenu, ConfirmButton, type Action, type Confirm } from "@/modules/aspetto/action-pop";
-import { Icon } from "@/modules/aspetto/icons";
+import { ActionMenu, type Action, type Confirm } from "@/modules/aspetto/action-pop";
 import { forgetPending } from "@/modules/audio/forget";
+import { pendingCount } from "@/modules/audio/sync";
 import { assignInspection } from "./assign-box";
 import { deleteInspection, inspectionLines, reopenInspection, summarizeInspection } from "./remove";
 import { loadPickData, SitePickerSheet, type PickData } from "./site-picker";
@@ -35,7 +35,7 @@ function reopenConfirm(inspectionId: string, quoteSent: boolean, clientName: str
   };
 }
 
-/** Menu «⋯» del sopralluogo: Cambia cliente, Riapri, Elimina. */
+/** Menu «⋯» del sopralluogo: Cambia cliente, Chiudi o Riapri, Elimina. */
 export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clientName, backHref }: Props) {
   const router = useRouter();
   const [pick, setPick] = useState<PickData | null>(null);
@@ -48,8 +48,22 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
     setPick(d);
   }
 
+  async function closeInspection() {
+    setError(null);
+    // Un vocale ancora sul telefono arriverebbe su un sopralluogo chiuso.
+    if ((await pendingCount(inspectionId)) > 0) return setError("Aspetta che tutti i vocali siano inviati, poi chiudi.");
+    const { error: err } = await createClient()
+      .from("inspections")
+      .update({ status: "closed", closed_at: new Date().toISOString() })
+      .eq("id", inspectionId);
+    if (err) return setError("Non riesco a chiudere il sopralluogo. Riprova.");
+    router.refresh();
+  }
+
   const actions: Action[] = [];
   if (assigned && !closed) actions.push({ key: "client", label: "Cambia cliente", hint: "Un altro cliente o indirizzo", icon: "users", run: () => void openPicker() });
+  if (assigned && !closed)
+    actions.push({ key: "close", label: "Chiudi sopralluogo", hint: "Niente più vocali: si passa al preventivo", icon: "lock", run: () => void closeInspection() });
   if (closed)
     actions.push({
       key: "reopen",
@@ -102,25 +116,5 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
         />
       )}
     </>
-  );
-}
-
-/** Riga in cima a un sopralluogo chiuso, con «Riapri». */
-export function ClosedBanner({ inspectionId, closedAt, quoteSent, clientName }: { inspectionId: string; closedAt: string | null; quoteSent: boolean; clientName: string | null }) {
-  const router = useRouter();
-  const day = closedAt ? new Date(closedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" }) : null;
-  return (
-    <section className="tile closed-banner" aria-label="Sopralluogo chiuso">
-      <span className="action-ico">
-        <Icon name="lock" size={18} />
-      </span>
-      <span className="closed-t">
-        <b>{day ? `Chiuso il ${day}` : "Chiuso"}</b>
-        <span className="muted">Non accetta più vocali</span>
-      </span>
-      <ConfirmButton title="Riapri sopralluogo" className="btn small ghost" confirm={reopenConfirm(inspectionId, quoteSent, clientName, () => router.refresh())}>
-        Riapri
-      </ConfirmButton>
-    </section>
   );
 }

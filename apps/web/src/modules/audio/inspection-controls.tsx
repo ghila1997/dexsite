@@ -1,25 +1,30 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/browser";
 import { idbNoteStore } from "./idb-store";
 import type { PendingNote } from "./queue";
 import { formatTime, useRecorder, type Recorded } from "./recorder";
 import { pendingCount, syncNotes } from "./sync";
 import { Icon } from "@/modules/aspetto/icons";
+import { SendQuote } from "@/modules/invio/send-quote";
 
-type Props = { ownerId: string; inspectionId: string; status: "open" | "closed"; quoteHref: string; assigned: boolean };
+type Props = {
+  ownerId: string;
+  inspectionId: string;
+  status: "open" | "closed";
+  assigned: boolean;
+  /** Il preventivo di questo sopralluogo: si invia dalla barra in basso. */
+  quote: { id: string; warnings: number; missingBusiness: boolean; sent: boolean };
+};
 
 /**
  * Registrazione dei vocali: "Registra vocale" fisso in basso, schermata a tutto schermo mentre registra,
- * coda offline (i vocali partono appena c'e' rete) e chiusura del sopralluogo.
+ * coda offline (i vocali partono appena c'e' rete) e invio del preventivo. Chiudere il sopralluogo sta nel menu «⋯».
  */
-export function InspectionControls({ ownerId, inspectionId, status, quoteHref, assigned }: Props) {
+export function InspectionControls({ ownerId, inspectionId, status, assigned, quote }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(0);
-  const [closing, setClosing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const refreshPending = useCallback(async () => setPending(await pendingCount(inspectionId)), [inspectionId]);
@@ -62,18 +67,6 @@ export function InspectionControls({ ownerId, inspectionId, status, quoteHref, a
     return () => window.removeEventListener("online", run);
   }, [sync]);
 
-  async function closeInspection() {
-    setLocalError(null);
-    setClosing(true);
-    const { error: err } = await createClient()
-      .from("inspections")
-      .update({ status: "closed", closed_at: new Date().toISOString() })
-      .eq("id", inspectionId);
-    setClosing(false);
-    if (err) return setLocalError("Non riesco a chiudere il sopralluogo. Riprova.");
-    router.refresh();
-  }
-
   const notice = (
     <>
       {pending > 0 && (
@@ -89,14 +82,18 @@ export function InspectionControls({ ownerId, inspectionId, status, quoteHref, a
     </>
   );
 
+  const sendProps = { quoteId: quote.id, warnings: quote.warnings, missingBusiness: quote.missingBusiness };
+  const noClient = assigned ? undefined : "Prima scegli di chi è";
+
   if (status === "closed") {
     return (
       <div className="dock">
         {notice}
         <div className="dock-row">
-          <Link href={quoteHref} className="cta">
-            <Icon name="doc" /> Preventivo
-          </Link>
+          <SendQuote {...sendProps} variant="wide" label={quote.sent ? "Invia di nuovo" : "Invia al cliente"} disabledReason={noClient} />
+          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="cb big" aria-label="Vedi PDF">
+            <Icon name="eye" />
+          </a>
         </div>
       </div>
     );
@@ -104,27 +101,13 @@ export function InspectionControls({ ownerId, inspectionId, status, quoteHref, a
 
   return (
     <>
-      <div className="close-row">
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={closeInspection}
-          disabled={recording || pending > 0 || closing || !assigned}
-          title={!assigned ? "Prima scegli di chi è" : pending > 0 ? "Aspetta che tutti i vocali siano inviati" : undefined}
-        >
-          {closing ? "Chiusura…" : "Chiudi sopralluogo"}
-        </button>
-      </div>
-
       <div className="dock">
         {notice}
         <div className="dock-row">
           <button type="button" className="cta" onClick={() => void start()} disabled={recording}>
             <Icon name="mic" /> Registra vocale
           </button>
-          <Link href={quoteHref} className="cb big" aria-label="Preventivo">
-            <Icon name="doc" />
-          </Link>
+          <SendQuote {...sendProps} variant="round" disabledReason={noClient} />
         </div>
       </div>
 

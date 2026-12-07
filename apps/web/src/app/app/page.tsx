@@ -163,7 +163,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <ul className="tile group rows">
             {followUps.slice(0, 3).map((j) => (
               <li key={j.inspectionId}>
-                <Link href={`/app/sopralluoghi/${j.inspectionId}/preventivo`} className="row-open">
+                <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
                   <span className="row-text">
                     <span className="row-title">
                       {j.clientName} · {j.address}

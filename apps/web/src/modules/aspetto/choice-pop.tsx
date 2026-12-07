@@ -60,7 +60,7 @@ export function ChoicePop({ title, options, current, onPick, children, className
   );
 }
 
-function ChoiceList({
+export function ChoiceList({
   options,
   current,
   search,
