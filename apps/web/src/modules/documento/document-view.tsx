@@ -34,6 +34,8 @@ type Props = {
   /** Elenco dei vocali, nella scheda "Vocali". */
   notes: ReactNode;
   notesCount: number;
+  /** Numero di ogni riga come nel PDF (vedi lineNumbers); le righe che non vanno al cliente non ci sono. */
+  numbers: Record<string, number>;
 };
 
 type Tab = Zone | "photos" | "notes";
@@ -48,7 +50,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "notes", label: "Vocali" },
 ];
 
-export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount }: Props) {
+export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -223,6 +225,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     <ItemRow
       key={item.id}
       item={item}
+      number={numbers[item.id]}
       voci={items.filter((i) => i.zone === "items")}
       catalog={catalog}
       pricing={pricing}
@@ -310,6 +313,8 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
 
 type RowProps = {
   item: DocItem;
+  /** Numero nel PDF; assente se la riga non va al cliente. */
+  number?: number;
   voci: DocItem[];
   catalog: CatalogEntry[];
   pricing: PricingContext;
@@ -337,7 +342,7 @@ const COST_HELP: Record<ItemKind, string> = {
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
-function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
+function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
@@ -415,12 +420,14 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   // Riga di sintesi sotto il titolo: quantita', prezzo unitario o tariffa, ambiente.
   const facts: string[] = [];
   if (isItem) facts.push(kindText(item.kind, item.materialIncluded));
-  if (item.quantity !== null) facts.push(`${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim());
-  if (isItem && figures.source === "rate" && figures.price !== null) {
-    facts.push(`tariffa ${formatEuro(figures.price)}/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}`);
-  } else if (isItem && figures.price !== null && item.quantity !== null) {
-    facts.push(`${formatEuro(figures.price)} cad.`);
-  }
+  // Quantita' x prezzo unitario, come nella riga del preventivo: "3 pz × 55,00 €", "6 h × 40,00 €/h".
+  const qty = item.quantity !== null ? `${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim() : null;
+  const each =
+    isItem && figures.price !== null
+      ? `${formatEuro(figures.price)}${figures.source === "rate" ? `/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}` : ""}`
+      : null;
+  if (qty && each) facts.push(`${qty} × ${each}`);
+  else if (qty) facts.push(qty);
   if (isItem && figures.source === "cost") facts.push("al costo");
   if (isItem && figures.source === "markup" && item.materialCost !== null) {
     facts.push(`acquisto ${formatEuro(item.materialCost)}${pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}`);
@@ -438,14 +445,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
 
   const tags: string[] = [];
   const linked = isItem && item.catalogItemId ? catalog.find((c) => c.id === item.catalogItemId) : undefined;
-  if (isItem && item.catalogItemId) tags.push("dal listino");
-  else if (isItem && !guess) tags.push("fuori listino");
   if (item.zone === "context") {
     tags.push(item.room ?? "generale");
     tags.push(item.visibility === "pdf" ? "nel preventivo" : "interna");
   } else if (item.visibility === "internal") tags.push("interna");
   if (item.excluded) tags.push("esclusa");
-  if (item.touched) tags.push("modificata");
 
   return (
     <li id={`item-${item.id}`} className={item.excluded ? "row-item excluded" : "row-item"}>
@@ -461,8 +465,8 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         )}
         <button type="button" className="row-open" onClick={() => { setWithMaterial(item.materialIncluded); setOpen(true); }} aria-haspopup="dialog">
           {isItem && (
-            <span className="kind-mark" title={KIND_LABEL[item.kind]}>
-              <Icon name={KIND_ICON[item.kind]} size={18} label={KIND_LABEL[item.kind]} />
+            <span className={number ? "row-num num" : "row-num none"} aria-label={number ? `Riga ${number}` : "Non nel preventivo"}>
+              {number ?? "–"}
             </span>
           )}
           <span className="row-text">
@@ -499,17 +503,6 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
           ))}
         </div>
       )}
-      {isItem && item.catalogItemId && item.spokenTitle && (
-        <div className="said">
-          <span>
-            Dettato: <q>{item.spokenTitle}</q>
-            {linked && linked.name !== item.title ? ` · listino: ${linked.name}` : ""}
-          </span>
-          <button type="button" className="btn small ghost" onClick={() => void onUnlinkCatalog()}>
-            Scollega
-          </button>
-        </div>
-      )}
       {guess && (
         <div className="guess">
           <span>
@@ -533,7 +526,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
       )}
 
       {open && (
-        <Sheet title={item.title} onClose={() => setOpen(false)}>
+        <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)}>
           <form className="form" onSubmit={save} noValidate>
             <label>
               Descrizione
@@ -784,6 +777,14 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 <Icon name="chevron" size={16} />
               </span>
             </ChoicePop>
+          )}
+          {isItem && item.catalogItemId && item.spokenTitle && (
+            <div className="said">
+              <span>
+                Dettato: <q>{item.spokenTitle}</q>
+                {linked && linked.name !== item.title ? ` · listino: ${linked.name}` : ""}
+              </span>
+            </div>
           )}
           <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
             Chiudi

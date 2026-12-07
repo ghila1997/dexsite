@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { PDF_COLORS } from "@/modules/aspetto/theme";
 import { formatEuro } from "@/modules/prezzi/format";
+import { lineNumbers } from "@/modules/preventivo/build";
 import type { ClientLine, ClientNote } from "@/modules/preventivo/types";
 import { pdfText, type QuotePdfData } from "./data";
 
@@ -22,6 +23,7 @@ const s = StyleSheet.create({
   label: { fontSize: 8, color: SOFT, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
   h3: { fontFamily: "Helvetica-Bold", fontSize: 11, marginTop: 10, marginBottom: 3 },
   line: { flexDirection: "row", paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: LINE },
+  lineNum: { width: 20, color: SOFT },
   lineText: { flex: 1, paddingRight: 12 },
   amount: { width: 90, textAlign: "right" },
   subtotal: { flexDirection: "row", justifyContent: "space-between", paddingTop: 5, fontFamily: "Helvetica-Bold" },
@@ -84,6 +86,8 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | null }) {
   const { business: b, client: c, quote: q } = data;
   const contacts = [b.phone, b.email].filter(Boolean).join(" · ");
+  // Lo stesso numero che l'artigiano vede sulla riga nella scheda del sopralluogo.
+  const numbers = lineNumbers(q);
   const title = data.number ? `Preventivo n. ${data.number}` : "Preventivo (bozza)";
   return (
     <Document title={title} author={b.name ?? undefined} creator="Cantiere" producer="Cantiere" language="it">
@@ -127,6 +131,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
               const sub = [qty, l.detail ? t(l.detail) : null].filter(Boolean).join(" · ");
               return (
                 <View key={l.id} style={s.line} wrap={false}>
+                  <Text style={s.lineNum}>{numbers[l.id]}</Text>
                   <View style={s.lineText}>
                     <Text>{t(l.title)}</Text>
                     {sub && <Text style={[s.soft, { fontSize: 9 }]}>{sub}</Text>}

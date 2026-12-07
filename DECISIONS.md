@@ -574,3 +574,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Tolte le frasi colloquiali** (rassicurazioni, "sto leggendo…", "ricordati di…", "l'hai corretta tu"): restano solo indicazioni brevi e operative.
 - Restano il "tu" nel rivolgersi all'artigiano, Buongiorno/Buonasera, lo slogan e "Home".
 - I prompt dell'AI non cambiano: sono istruzioni interne, non testi per l'utente.
+
+## 2026-12-07 — Righe del sopralluogo compatte e numerate come nel PDF
+
+- **Numero della riga al posto dell'icona del tipo**, lo stesso nel PDF: al telefono il cliente dice "la 3" e l'artigiano la ritrova. Il numero segue l'ordine del PDF (gruppi della vista scelta), non quello della lista: così coincide sempre. Interne, escluse e manodopera senza ore non vanno al cliente e non hanno numero ("–"). Il numero si calcola, non si salva: le copie dei preventivi già inviati non cambiano.
+- **Sintesi come una riga di preventivo**: tipo · quantità × prezzo · ambiente.
+- **In lista solo ciò che conta per il cliente o va sistemato**: avvisi, "interna", "esclusa". "Dal listino", "fuori listino", "modificata" e «Dettato: … · Scollega» erano controlli dell'artigiano che raddoppiavano l'altezza di ogni riga: il dettato va nel pannello della riga, sotto "Prezzi dal listino"; "Scollega dal listino" c'era già tra le azioni. Resta sulla riga il "Dal listino: …?" (Collega / Ignora), perché chiede una decisione.

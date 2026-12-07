@@ -10,7 +10,7 @@ import { DocumentView } from "@/modules/documento/document-view";
 import { PhotosProvider } from "@/modules/foto/photos";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
-import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
+import { buildClientQuote, internalTotals, lineNumbers, pricingOf } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { ensureQuote, PROFILE_QUOTE_DEFAULTS } from "@/modules/preventivo/ensure";
 import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
@@ -202,6 +202,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         items={items}
         catalog={catalog}
         pricing={pricingOf(settings)}
+        numbers={lineNumbers(quote)}
         notesCount={notes?.length ?? 0}
         notes={
           !notes || notes.length === 0 ? (

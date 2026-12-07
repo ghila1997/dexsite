@@ -2711,7 +2711,23 @@ input[type="checkbox"].tick:checked::after {
   color: var(--ink2);
 }
 
-/* Abbinamento al listino: le parole dette, per controllare */
+/* Numero della riga, lo stesso del PDF; "–" se non va al cliente */
+.row-num {
+  flex: none;
+  width: 1.75rem;
+  align-self: flex-start;
+  padding-top: 1px;
+  text-align: right;
+  font-weight: 800;
+  color: var(--ink2);
+}
+
+.row-num.none {
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+/* Abbinamento al listino: le parole dette, per controllare (nella scheda della riga) */
 .said {
   display: flex;
   flex-wrap: wrap;

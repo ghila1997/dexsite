@@ -174,3 +174,14 @@ export function internalTotals(items: DocItem[], quote: ClientQuote, hourlyCost:
     marginPct: quote.taxable > 0 ? margin / quote.taxable : null,
   };
 }
+
+/**
+ * Numero di ogni riga come compare nel PDF (1, 2, 3… nell'ordine dei gruppi). Lo stesso numero nella scheda:
+ * "la 3" e' la stessa riga per l'artigiano e per il cliente. Interne, escluse e senza quantita' non hanno numero.
+ */
+export function lineNumbers(quote: Pick<ClientQuote, "groups">): Record<string, number> {
+  const out: Record<string, number> = {};
+  let n = 0;
+  for (const g of quote.groups) for (const l of g.lines) out[l.id] = ++n;
+  return out;
+}

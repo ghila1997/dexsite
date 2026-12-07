@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocItem } from "@/modules/documento/types";
 import { inferKind } from "@/modules/listino/kind";
-import { buildClientQuote, internalTotals, parseGroupSettings, ALL_KEY } from "./build";
+import { buildClientQuote, internalTotals, lineNumbers, parseGroupSettings, ALL_KEY } from "./build";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 let seq = 0;
@@ -445,5 +445,19 @@ describe("costo d'acquisto obbligatorio", () => {
       { id: "a", title: "Pittura" },
       { id: "c", title: "Tinteggio" },
     ]);
+  });
+});
+
+describe("lineNumbers: il numero della riga come nel PDF", () => {
+  it("segue l'ordine dei gruppi; interne ed escluse senza numero", () => {
+    const rows = [
+      item({ id: "a", room: "Cucina", unitPrice: 10, quantity: 1, unit: "pz" }),
+      item({ id: "b", room: "Bagno", unitPrice: 10, quantity: 1, unit: "pz" }),
+      item({ id: "c", room: "Cucina", unitPrice: 10, quantity: 1, unit: "pz" }),
+      item({ id: "d", visibility: "internal", unitPrice: 10 }),
+      item({ id: "e", excluded: true, unitPrice: 10 }),
+    ];
+    expect(lineNumbers(buildClientQuote(rows, settings()))).toEqual({ a: 1, b: 2, c: 3 });
+    expect(lineNumbers(buildClientQuote(rows, settings({ groupMode: "room" })))).toEqual({ a: 1, c: 2, b: 3 });
   });
 });
