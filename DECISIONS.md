@@ -444,3 +444,13 @@ Sostituisce il punto "cerchio con le iniziali" di "Pagina Tu al posto delle Impo
 - Il suggerimento del cliente è una chiamata AI separata e piccola, solo per i sopralluoghi da assegnare: metterlo nella stessa risposta dell'estrazione peggiorava un caso esistente ("attività che blocca il prezzo", da 3/3 a 0/3 nell'eval). L'abbinamento al cliente lo decide il codice e lo conferma sempre l'artigiano.
 - Un sopralluogo da assegnare non si chiude (chiuso non si modifica più). Sotto i 2 secondi la registrazione si scarta (tocco per sbaglio).
 - Regola d'interfaccia: un riquadro o una scelta aperta da un pulsante si allarga da quel pulsante (`.morph-pop`); i pannelli lunghi con campi restano dal basso.
+
+## 2026-12-07 — Si elimina e si riapre
+
+Sostituisce "nessuna cancellazione" e "un sopralluogo chiuso non si riapre" di "Tappa 3: chiavi composite, permessi minimi e nessuna cancellazione".
+
+- **Si elimina**: cliente, cantiere, sopralluogo, vocale, voce/attività/nota. I figli vanno via a cascata nel database; i file audio li toglie l'app **prima** delle righe (se i file non si tolgono, non si elimina niente: niente registrazioni orfane). Serve per gli errori (registrazioni rapide sbagliate) e per la privacy (un cliente può chiedere di cancellare i suoi dati).
+- **Conferma sempre**, nel riquadro che si apre dal pulsante, con l'elenco di cosa sparisce; il rosso è solo per le eliminazioni. «Elimina cliente» sta in fondo al pannello Modifica, lontano da Salva. Niente "annulla dopo": costa molto (file già tolti) per l'uso che ha.
+- **Una voce eliminata non torna**: resta una traccia (`removed_items`, zona + titolo normalizzato) e il merge non la ricrea dai vocali successivi. Si confronta il titolo, non l'ambiente; un titolo detto in modo diverso passa. Eliminare un vocale toglie le voci nate da lui non corrette a mano, senza traccia.
+- **Riaprire** un sopralluogo chiuso passa da una funzione del database (`reopen_inspection`) che fa solo quello: la regola "chiuso = non si modifica" resta per tutto il resto. Se il preventivo era già inviato, la conferma ricorda di rimandarlo.
+- Non ora: archivio dei clienti, duplica sopralluogo. Prima del lancio: «Elimina account» (privacy e App Store).

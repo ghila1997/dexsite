@@ -90,12 +90,24 @@ function rowKey(zone: string, title: string, room: string | null): string {
   return `${zone}|${norm(title)}|${norm(room)}`;
 }
 
+/** Chiave di una voce eliminata a mano: zona e titolo (l'ambiente no, l'AI puo' dirlo in modo diverso). */
+export function removedKey(zone: string, title: string): string {
+  return `${zone}|${norm(title)}`.slice(0, 400);
+}
+
 /**
  * Trasforma l'output dell'AI in un piano di modifiche al documento, senza distruggere
  * il lavoro dell'utente: le righe toccate a mano non si aggiornano, i duplicati non si
- * aggiungono, i collegamenti sconosciuti si scartano. Non esistono cancellazioni.
+ * aggiungono, quelle eliminate a mano non si ricreano, i collegamenti sconosciuti si scartano.
  */
-export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, catalog: CatalogEntry[] = []): MergePlan {
+export function planMerge(
+  existing: DocItem[],
+  ai: AiOutput,
+  noteId: string,
+  catalog: CatalogEntry[] = [],
+  removed: string[] = [],
+): MergePlan {
+  const gone = new Set(removed);
   const byId = new Map(existing.map((i) => [i.id, i]));
   const catalogById = new Map(catalog.map((c) => [c.id, c]));
   const rooms = knownRooms(existing);
@@ -114,7 +126,7 @@ export function planMerge(existing: DocItem[], ai: AiOutput, noteId: string, cat
     if (!title) continue;
     const room = canonicalRoom(rooms, add.room);
     const key = rowKey(add.zone, title, room);
-    if (seen.has(key)) continue;
+    if (seen.has(key) || gone.has(removedKey(add.zone, title))) continue;
     seen.add(key);
     accepted.push({ ...add, title, room });
   }

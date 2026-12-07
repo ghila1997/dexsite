@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
-import { placePop, type Place } from "./pop-place";
+import { PopShell, usePopPlace } from "./pop-shell";
 
 export type Choice = { value: string; label: string; hint?: string };
 
@@ -27,14 +27,7 @@ type Props = {
  */
 export function ChoicePop({ title, options, current, onPick, children, className, disabled, pressed, searchAbove = 8 }: Props) {
   const btn = useRef<HTMLButtonElement>(null);
-  const [place, setPlace] = useState<Place | null>(null);
-
-  function open() {
-    const b = btn.current;
-    if (!b) return;
-    const r = b.getBoundingClientRect();
-    setPlace(placePop(r, window.innerWidth, window.innerHeight));
-  }
+  const { place, open, close } = usePopPlace(btn);
 
   return (
     <>
@@ -51,96 +44,63 @@ export function ChoicePop({ title, options, current, onPick, children, className
         {children}
       </button>
       {place && (
-        <PopDialog
-          title={title}
-          place={place}
-          options={options}
-          current={current}
-          search={options.length > searchAbove}
-          onClose={() => setPlace(null)}
-          onPick={(v) => {
-            setPlace(null);
-            onPick(v);
-          }}
-        />
+        <PopShell title={title} place={place} onClose={close}>
+          <ChoiceList
+            options={options}
+            current={current}
+            search={options.length > searchAbove}
+            onPick={(v) => {
+              close();
+              onPick(v);
+            }}
+          />
+        </PopShell>
       )}
     </>
   );
 }
 
-function PopDialog({
-  title,
-  place,
+function ChoiceList({
   options,
   current,
   search,
-  onClose,
   onPick,
 }: {
-  title: string;
-  place: Place;
   options: Choice[];
   current?: string | null;
   search: boolean;
-  onClose: () => void;
   onPick: (v: string) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
   const needle = q.trim().toLowerCase();
   const shown = needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
 
   return (
-    <dialog
-      ref={ref}
-      className="choice-pop"
-      aria-label={title}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="choice-card morph-pop"
-        tabIndex={-1}
-        autoFocus
-        style={{ top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, ["--from" as string]: place.from }}
-      >
-        <div className="choice-head">
-          <strong className="choice-title">{title}</strong>
-          <button type="button" className="cb pop-x" aria-label="Chiudi" onClick={onClose}>
-            <Icon name="close" />
-          </button>
-        </div>
-        {search && (
-          <input
-            type="search"
-            className="choice-search"
-            placeholder="Cerca…"
-            aria-label="Cerca"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        )}
-        <ul className="choice-list">
-          {shown.map((o) => (
-            <li key={o.value}>
-              <button type="button" className="choice-opt" aria-current={o.value === current || undefined} onClick={() => onPick(o.value)}>
-                <span className="choice-label">
-                  {o.label}
-                  {o.hint && <span className="muted choice-hint">{o.hint}</span>}
-                </span>
-                {o.value === current && <Icon name="check" />}
-              </button>
-            </li>
-          ))}
-          {shown.length === 0 && <li className="muted choice-empty">Nessuna voce</li>}
-        </ul>
-      </div>
-    </dialog>
+    <>
+      {search && (
+        <input
+          type="search"
+          className="choice-search"
+          placeholder="Cerca…"
+          aria-label="Cerca"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      )}
+      <ul className="choice-list">
+        {shown.map((o) => (
+          <li key={o.value}>
+            <button type="button" className="choice-opt" aria-current={o.value === current || undefined} onClick={() => onPick(o.value)}>
+              <span className="choice-label">
+                {o.label}
+                {o.hint && <span className="muted choice-hint">{o.hint}</span>}
+              </span>
+              {o.value === current && <Icon name="check" />}
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="muted choice-empty">Nessuna voce</li>}
+      </ul>
+    </>
   );
 }

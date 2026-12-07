@@ -1829,11 +1829,6 @@ input[type="checkbox"].tick:checked::after {
 .assign-acts .btn {
   flex: 1;
 }
-.link-btn.change-client {
-  align-self: flex-end;
-  min-height: 36px;
-  font-size: 0.85rem;
-}
 .unassigned .row-open > .cb {
   flex: none;
 }
@@ -1999,4 +1994,140 @@ input[type="checkbox"].tick:checked::after {
   justify-content: space-between;
   gap: 8px;
   padding-right: 2px;
+}
+
+/* Menu «⋯» e conferme (action-pop.tsx) */
+.action-opt {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.action-ico {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tile2);
+}
+.action-opt.danger {
+  color: var(--warn);
+}
+.action-opt.danger .action-ico {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+.action-opt.danger .ico {
+  color: var(--warn);
+}
+.action-opt .ico {
+  color: inherit;
+}
+.action-sep {
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--line);
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 8px 4px;
+}
+.confirm-q {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.confirm-lines {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 0.92rem;
+}
+.confirm-lines.danger li::marker {
+  color: var(--warn);
+}
+.confirm-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.confirm-foot {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.btn.danger {
+  background: var(--warn);
+  color: var(--bg);
+}
+/* Pulsante testuale rosso (es. «Elimina cliente» in fondo al pannello) */
+.link-danger {
+  background: transparent;
+  color: var(--warn);
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.sheet-danger-zone {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  display: flex;
+  justify-content: center;
+}
+.topbar-r {
+  display: flex;
+  gap: 8px;
+}
+.closed-banner {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.closed-t {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-error {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  top: 70px;
+  z-index: 30;
+}
+.note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.small-cb {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  color: var(--ink2);
+}
+.act.danger {
+  color: var(--warn);
+}
+.act.danger .cb {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+.site-head strong {
+  flex: 1;
+  min-width: 0;
+}
+.site-head .small-cb .ico {
+  color: var(--ink2);
 }

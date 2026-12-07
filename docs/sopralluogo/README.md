@@ -17,16 +17,19 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 - **Coda**: il vocale resta in IndexedDB (`idb-store.ts`) finché l'invio non è confermato. `createFlusher` (`queue.ts`) invia in ordine di registrazione, tiene in coda i falliti, non parte due volte in contemporanea. Riparte al caricamento della pagina e quando torna la rete (`online`).
 - **Invio idempotente** (`upload.ts`): carica il file in `{owner_id}/{sopralluogo}/{vocale}.{estensione}` e inserisce la riga in `voice_notes` con lo stesso id. Se file o riga esistono già (tentativo precedente arrivato a metà) li considera fatti.
 - **Interfaccia**: "Registra vocale" fisso in basso, accanto al pulsante del preventivo. Durante la registrazione una schermata a tutto schermo mostra il tempo in grande, Annulla (dopo 3 secondi chiede conferma, poi il vocale non si salva) e Fine (salva e invia). Nessuna lettura del volume dal microfono: su iPhone aprire un secondo uso del microfono è un rischio per la registrazione.
-- **Chiusura**: `status = closed` con `closed_at`. Il pulsante è disattivo durante la registrazione e finché ci sono vocali in coda. Da chiuso non si aggiungono vocali né si riapre (lo impone il database).
+- **Chiusura**: `status = closed` con `closed_at`. Il pulsante è disattivo durante la registrazione e finché ci sono vocali in coda. Da chiuso non si aggiungono vocali (lo impone il database); si riapre solo con «Riapri» (riga "Chiuso il…" in cima o menu «⋯»), che passa dalla funzione `reopen_inspection`: se il preventivo era già inviato, ricorda di rimandarlo.
+- **Menu «⋯»** in alto a destra (`modules/stato/inspection-menu.tsx`): Cambia cliente (aperto e assegnato), Riapri (chiuso), Elimina sopralluogo (con vocali, audio, voci e preventivo; la conferma dice quanti). Eliminando, i vocali ancora in coda sul telefono per quel sopralluogo si scartano (`audio/forget.ts`).
+- **Eliminare un vocale**: cestino accanto al vocale, solo a elaborazione finita o in errore. Toglie audio, trascrizione e le voci nate da lui non corrette a mano; quelle corrette restano.
+- **Eliminare una voce, attività o nota**: «Elimina» nel pannello della riga, con conferma.
 - **Riascolto**: la pagina genera link firmati a scadenza di 10 minuti (il bucket è privato).
-- **Storage**: bucket `audio` privato, limite 25 MB, tipi audio consentiti; regole solo di lettura e inserimento nella propria cartella (prima parte del percorso = `auth.uid()`).
+- **Storage**: bucket `audio` privato, limite 25 MB, tipi audio consentiti; regole di lettura, inserimento e cancellazione solo nella propria cartella (prima parte del percorso = `auth.uid()`).
 
 ## Registrazione rapida (microfono della barra)
 
 - Il microfono al centro della barra in basso registra subito (`record-fab.tsx`), con un riquadro che si allarga dal pulsante: tempo, Annulla, Fine. Sotto i 2 secondi non salva nulla.
 - Con "Fine" l'id del sopralluogo nasce sul telefono; il vocale va in coda con `createInspection`: la coda crea il sopralluogo senza cantiere ("Da assegnare") e poi invia il vocale, anche dopo, quando torna la rete (`upload.ts`, idempotente). Con rete si apre subito il sopralluogo.
 - Una sola coda per tutta l'app (`sync.ts`); `QueueSync` nel layout `/app` la svuota all'apertura, al ritorno della rete e quando si torna sull'app. Registratore condiviso in `recorder.ts` (`useRecorder`).
-- Il sopralluogo da assegnare mostra "Di chi è?" (`modules/stato/assign-box.tsx`): proposta dal vocale da confermare, "Scegli il cliente", "Nuovo cliente" (`/app/clienti/nuovo?assegna=<id>`, con nome e indirizzo detti già scritti). Non si chiude finché non è assegnato. Su uno aperto e assegnato c'è "Cambia cliente"; uno chiuso non si modifica più (RLS).
+- Il sopralluogo da assegnare mostra "Di chi è?" (`modules/stato/assign-box.tsx`): proposta dal vocale da confermare, "Scegli il cliente", "Nuovo cliente" (`/app/clienti/nuovo?assegna=<id>`, con nome e indirizzo detti già scritti). Non si chiude finché non è assegnato. Su uno aperto e assegnato "Cambia cliente" sta nel menu «⋯»; uno chiuso non si modifica (RLS) finché non si riapre.
 - `inspections.site_id` è facoltativo; `inspections.client_hint` (nome e indirizzo detti) lo scrive l'elaborazione con una chiamata AI piccola e separata (`modules/stato/client-prompt.ts`), solo su sopralluoghi da assegnare. Il confronto con i clienti lo fa il codice (`modules/stato/hint.ts`): propone un cantiere solo se è l'unico possibile, mai assegna da solo.
 
 ## Come si prova
@@ -46,7 +49,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Registrazione offline-first nella PWA"
 ## Trappole note / attenzioni
 
 - **iOS**: se si blocca lo schermo o si cambia app durante la registrazione, Safari la ferma; l'invio dalla coda parte solo ad app aperta (niente sincronizzazione in background). L'app lo scrive nella pagina.
-- Il database non cancella i file su Storage: oggi nessuna cancellazione, ma quando arriverà serve rimuovere anche i file.
+- Il database non cancella i file su Storage: lo fa `modules/stato/remove.ts` prima di eliminare le righe. Un file tolto e una riga rimasta (rete caduta a metà) lascia un vocale "File non disponibile": si elimina di nuovo.
 - Un vocale in coda che il server rifiuta in modo permanente (es. sopralluogo chiuso da un altro dispositivo) riprova all'infinito: non c'è ancora un limite di tentativi né un'azione "scarta".
 - Il tipo del file va salvato senza parametri (`audio/webm`, non `audio/webm;codecs=opus`) perché il bucket lo rifiuta altrimenti (`baseMime`).
 - Test: `mime.test.ts` (scelta del formato), `queue.test.ts` (ordine, errori, niente doppi invii), `upload.test.ts` (percorso e "già esistente"). Il flusso completo (microfono, rete assente, iPhone) si verifica solo a mano.

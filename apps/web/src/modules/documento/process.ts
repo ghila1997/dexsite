@@ -22,6 +22,8 @@ export type ProcessDeps = {
   signedUrl(storagePath: string): Promise<string>;
   transcribe(audioUrl: string): Promise<string>;
   loadItems(inspectionId: string): Promise<DocItem[]>;
+  /** Chiavi delle voci eliminate a mano in questo sopralluogo (vedi removedKey). */
+  loadRemoved(inspectionId: string): Promise<string[]>;
   loadCatalog(): Promise<CatalogEntry[]>;
   extract(transcript: string, items: DocItem[], catalog: CatalogEntry[]): Promise<unknown>;
   apply(note: ClaimedNote, plan: MergePlan): Promise<void>;
@@ -81,8 +83,8 @@ export async function processVoiceNote(noteId: string, deps: ProcessDeps): Promi
     const ai = parseAiOutput(raw);
 
     // L'AI ci mette secondi: nel frattempo l'utente puo' aver toccato delle righe.
-    const fresh = await deps.loadItems(note.inspectionId);
-    const plan = planMerge(fresh, ai, note.id, catalog);
+    const [fresh, removed] = await Promise.all([deps.loadItems(note.inspectionId), deps.loadRemoved(note.inspectionId)]);
+    const plan = planMerge(fresh, ai, note.id, catalog, removed);
     await deps.apply(note, plan);
 
     await suggestClient(note, transcript, deps);

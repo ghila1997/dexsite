@@ -15,6 +15,8 @@ import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { ChoicePop } from "@/modules/aspetto/choice-pop";
+import { ConfirmButton } from "@/modules/aspetto/action-pop";
+import { deleteItem } from "@/modules/stato/remove";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
@@ -166,6 +168,10 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       onMove={(dir) => reorder(item.zone, item.id, dir)}
       onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
       onSaveToCatalog={() => saveToCatalog(item)}
+      onDelete={async () => {
+        await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
+        router.refresh();
+      }}
     />
   );
 
@@ -263,9 +269,13 @@ type RowProps = {
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
+  /** Elimina la riga (lancia un errore leggibile se non riesce). */
+  onDelete: () => Promise<void>;
 };
 
-function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog }: RowProps) {
+const KIND: Record<Zone, string> = { items: "voce", tasks: "attività", context: "nota" };
+
+function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -541,6 +551,24 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 Nel listino
               </button>
             )}
+            <ConfirmButton
+              title={`Elimina ${KIND[item.zone]}`}
+              className="act danger"
+              confirm={{
+                question: `Eliminare «${item.title}»?`,
+                lines: ["Se ne riparli in un vocale, l'app non la ricrea"],
+                button: "Elimina",
+                run: async () => {
+                  await onDelete();
+                  setOpen(false);
+                },
+              }}
+            >
+              <span className="cb">
+                <Icon name="trash" />
+              </span>
+              Elimina
+            </ConfirmButton>
           </div>
 
           <ChoicePop

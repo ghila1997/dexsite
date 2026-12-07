@@ -39,6 +39,7 @@ function makeDeps(over: Partial<ProcessDeps> = {}): ProcessDeps & { statuses: st
     signedUrl: vi.fn(async () => "https://signed"),
     transcribe: vi.fn(async () => "Pareti del salotto trenta metri quadri"),
     loadItems: vi.fn(async () => [] as DocItem[]),
+    loadRemoved: vi.fn(async () => [] as string[]),
     loadCatalog: vi.fn(async () => []),
     extract: vi.fn(async () => aiAdd),
     apply: vi.fn(async () => {}),

@@ -36,14 +36,7 @@ begin
     raise exception 'A ha potuto cambiare owner_id';
   exception when insufficient_privilege then null;
   end;
-  begin
-    delete from public.clients where id = ca;
-    raise exception 'A ha potuto cancellare un cliente';
-  exception when insufficient_privilege then null;
-  end;
-  delete from storage.objects where bucket_id = 'audio';
-  get diagnostics n = row_count;
-  if n <> 0 then raise exception 'A ha cancellato % file', n; end if;
+  -- (Eliminare i propri dati ora si puo': vedi in fondo.)
 
   -- ===== B non vede e non tocca nulla di A =====
   reset role;
@@ -125,6 +118,48 @@ begin
   update public.inspections set status = 'open', closed_at = null where id = ia;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'A ha riaperto un sopralluogo chiuso'; end if;
+
+  -- ===== Riaprire: solo con la funzione, solo il proprio =====
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if public.reopen_inspection(ia) then raise exception 'B ha riaperto il sopralluogo di A'; end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if not public.reopen_inspection(ia) then raise exception 'A non riesce a riaprire il proprio sopralluogo'; end if;
+
+  -- ===== Eliminare: B non tocca niente di A =====
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from public.voice_notes where inspection_id = ia;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'B ha eliminato vocali di A'; end if;
+  delete from public.inspections where id = ia;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'B ha eliminato il sopralluogo di A'; end if;
+  delete from public.clients where id = ca;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'B ha eliminato il cliente di A'; end if;
+  begin
+    insert into public.removed_items (owner_id, inspection_id, title_key) values (b, ia, 'items|x');
+    raise exception 'B ha scritto una voce eliminata sul sopralluogo di A';
+  exception when foreign_key_violation or insufficient_privilege then null;
+  end;
+
+  -- ===== A elimina il cliente: va via tutto a cascata =====
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from public.clients where id = ca;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a eliminare il proprio cliente'; end if;
+  select count(*) into n from public.inspections where id = ia;
+  if n <> 0 then raise exception 'Il sopralluogo e'' rimasto dopo aver eliminato il cliente'; end if;
+  select count(*) into n from public.voice_notes where inspection_id = ia;
+  if n <> 0 then raise exception 'I vocali sono rimasti dopo aver eliminato il cliente'; end if;
 
   -- ===== anonimo: nessun accesso =====
   reset role;

@@ -121,6 +121,12 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
     transcribe: (url) => transcribeUrl(env, url),
     loadItems,
 
+    async loadRemoved(inspectionId) {
+      const { data, error } = await supabase.from("removed_items").select("title_key").eq("inspection_id", inspectionId);
+      if (error) throw new Error("Lettura delle voci eliminate non riuscita");
+      return (data ?? []).map((r) => r.title_key);
+    },
+
     async loadCatalog() {
       const { data, error } = await supabase.from("catalog_items").select("*").order("name").limit(300);
       if (error) throw new Error("Lettura del listino non riuscita");

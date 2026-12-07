@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAiOutput, planMerge } from "./merge";
+import { parseAiOutput, planMerge, removedKey } from "./merge";
 import type { DocItem } from "./types";
 
 function item(over: Partial<DocItem> & { id: string }): DocItem {
@@ -57,6 +57,26 @@ describe("parseAiOutput", () => {
 });
 
 describe("planMerge", () => {
+  it("non ricrea una voce eliminata a mano, anche con maiuscole, spazi o ambiente diversi", () => {
+    const removed = [removedKey("items", "Stuccare crepe")];
+    const plan = planMerge(
+      [],
+      parseAiOutput({
+        add: [
+          { ...emptyAdd, ref: "a", zone: "items", title: "  stuccare   CREPE ", room: "Bagno" },
+          { ...emptyAdd, ref: "b", zone: "tasks", title: "Stuccare crepe" },
+          { ...emptyAdd, ref: "c", zone: "items", title: "Soffitto" },
+        ],
+        update: [],
+      }),
+      "n",
+      [],
+      removed,
+    );
+    // Stessa voce nelle voci: scartata. Come attivita' e' un'altra cosa: resta.
+    expect(plan.inserts.map((i) => `${i.zone}:${i.title}`)).toEqual(["tasks:Stuccare crepe", "items:Soffitto"]);
+  });
+
   it("aggiunge righe nuove in fondo alla loro zona, con l'origine del vocale", () => {
     const existing = [item({ id: "e1", zone: "items", sortOrder: 2000 })];
     const plan = planMerge(existing, parseAiOutput({ add: [{ ...emptyAdd, ref: "n1", title: "Soffitto" }], update: [] }), "note-1");

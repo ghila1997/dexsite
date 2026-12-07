@@ -7,6 +7,7 @@ import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AddSiteForm } from "@/modules/clients/add-site-form";
+import { SiteMenu } from "@/modules/clients/site-menu";
 import { clientInitials, telNumber, whatsappNumber } from "@/modules/clients/contact";
 import { EditClientButton } from "@/modules/clients/edit-client";
 import { StartInspectionButton } from "@/modules/clients/start-inspection-button";
@@ -112,6 +113,7 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
             <div className="row site-head">
               <Icon name="pin" />
               <strong>{site.address}</strong>
+              <SiteMenu site={{ id: site.id, address: site.address }} />
             </div>
             {own.length > 0 && (
               <ul className="rows">

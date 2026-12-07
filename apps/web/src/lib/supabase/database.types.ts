@@ -367,6 +367,31 @@ export type Database = {
           },
         ];
       };
+      removed_items: {
+        Row: {
+          created_at: string;
+          id: string;
+          inspection_id: string;
+          owner_id: string;
+          title_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          inspection_id: string;
+          owner_id?: string;
+          title_key: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          inspection_id?: string;
+          owner_id?: string;
+          title_key?: string;
+        };
+        Relationships: [];
+      };
       sites: {
         Row: {
           address: string;
@@ -462,7 +487,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      reopen_inspection: {
+        Args: { p_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

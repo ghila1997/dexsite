@@ -10,13 +10,21 @@ export type Suggestion =
   | { kind: "site"; siteId: string; clientName: string; address: string }
   | { kind: "new"; name: string | null; address: string | null };
 
-type Props = { inspectionId: string; assigned: boolean; suggestion: Suggestion | null; waiting: boolean };
+type Props = { inspectionId: string; suggestion: Suggestion | null; waiting: boolean };
+
+/** Assegna (o riassegna) un sopralluogo aperto a un cantiere. Restituisce il messaggio d'errore, o null. */
+export async function assignInspection(inspectionId: string, siteId: string): Promise<string | null> {
+  const { data: rows, error } = await createClient().from("inspections").update({ site_id: siteId }).eq("id", inspectionId).select("id");
+  // Nessuna riga aggiornata = sopralluogo chiuso (non si modifica piu') o non trovato.
+  if (error || !rows || rows.length === 0) return "Non riesco ad assegnarlo. Riprova.";
+  return null;
+}
 
 /**
  * "Di chi è?" in cima a un sopralluogo nato dal microfono: proposta dell'AI da confermare, "Scegli…",
- * "Nuovo cliente". Su un sopralluogo gia' assegnato resta solo "Cambia cliente" (per correggere un errore).
+ * "Nuovo cliente". Su un sopralluogo gia' assegnato "Cambia cliente" sta nel menu «⋯» (inspection-menu.tsx).
  */
-export function AssignBox({ inspectionId, assigned, suggestion, waiting }: Props) {
+export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
   const router = useRouter();
   const [data, setData] = useState<PickData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,9 +32,8 @@ export function AssignBox({ inspectionId, assigned, suggestion, waiting }: Props
   const newClientHref = `/app/clienti/nuovo?assegna=${inspectionId}`;
 
   async function assign(siteId: string): Promise<string | null> {
-    const { data: rows, error: err } = await createClient().from("inspections").update({ site_id: siteId }).eq("id", inspectionId).select("id");
-    // Nessuna riga aggiornata = sopralluogo chiuso (non si modifica piu') o non trovato.
-    if (err || !rows || rows.length === 0) return "Non riesco ad assegnarlo. Riprova.";
+    const err = await assignInspection(inspectionId, siteId);
+    if (err) return err;
     setData(null);
     router.refresh();
     return null;
@@ -52,22 +59,6 @@ export function AssignBox({ inspectionId, assigned, suggestion, waiting }: Props
   const picker = data && (
     <SitePickerSheet data={data} onClose={() => setData(null)} onPick={assign} title="Di chi è?" newClientHref={newClientHref} />
   );
-
-  if (assigned) {
-    return (
-      <>
-        <button type="button" className="link-btn change-client" onClick={() => void openPicker()} disabled={busy}>
-          <Icon name="edit" size={16} /> Cambia cliente
-        </button>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        {picker}
-      </>
-    );
-  }
 
   return (
     <section className="tile hero stack assign-box" aria-label="Di chi è questo sopralluogo">

@@ -14,6 +14,8 @@ import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { settingsFor } from "@/modules/preventivo/settings";
 import { Icon } from "@/modules/aspetto/icons";
 import { AssignBox } from "@/modules/stato/assign-box";
+import { ClosedBanner, InspectionMenu } from "@/modules/stato/inspection-menu";
+import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
 import { matchHint, parseHint } from "@/modules/stato/hint";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
@@ -51,7 +53,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: quoteRow },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("inspections").select("id, status, started_at, client_hint, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
+    supabase.from("inspections").select("id, status, started_at, closed_at, client_hint, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
     supabase
       .from("voice_notes")
       .select("id, storage_path, duration_ms, created_at, status, error, transcript")
@@ -97,11 +99,14 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
   const tasksOpen = items.filter((i) => i.zone === "tasks" && !i.done).length;
+  const closed = inspection.status === "closed";
+  const quoteSent = !!quoteRow && quoteRow.status !== "draft";
+  const backHref = client ? `/app/clienti/${client.id}` : "/app";
 
   return (
     <>
       <header className="topbar">
-        <Link href={client ? `/app/clienti/${client.id}` : "/app"} className="cb" aria-label={`Indietro: ${client?.name ?? "Home"}`}>
+        <Link href={backHref} className="cb" aria-label={`Indietro: ${client?.name ?? "Home"}`}>
           <Icon name="back" />
         </Link>
         <div className="ttl">
@@ -112,14 +117,18 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
             {inspection.status === "open" ? "aperto" : "chiuso"}
           </small>
         </div>
-        <Link href={quoteHref} className="cb" aria-label="Preventivo">
-          <Icon name="doc" />
-        </Link>
+        <InspectionMenu
+          inspectionId={inspection.id}
+          closed={closed}
+          assigned={!!site}
+          quoteSent={quoteSent}
+          clientName={client?.name ?? null}
+          backHref={backHref}
+        />
       </header>
 
-      {(!site || inspection.status === "open") && (
-        <AssignBox inspectionId={inspection.id} assigned={!!site} suggestion={suggestion} waiting={processing} />
-      )}
+      {closed && <ClosedBanner inspectionId={inspection.id} closedAt={inspection.closed_at} quoteSent={quoteSent} clientName={client?.name ?? null} />}
+      {!site && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
 
       <InternalTotalsCard
         totals={totals}
@@ -163,12 +172,16 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
                 const url = urlByPath.get(n.storage_path);
                 return (
                   <li key={n.id} className="row-item stack-sm">
-                    <span className="row-title">
-                      Vocale {i + 1}{" "}
-                      <span className="muted">
-                        · {formatDuration(n.duration_ms)} ·{" "}
-                        {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                    <span className="note-head">
+                      <span className="row-title">
+                        Vocale {i + 1}{" "}
+                        <span className="muted">
+                          · {formatDuration(n.duration_ms)} ·{" "}
+                          {new Date(n.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
                       </span>
+                      {/* Mentre l'AI lo sta elaborando non si elimina: lo farebbe a meta'. */}
+                      {(n.status === "done" || n.status === "error") && <VoiceNoteDelete noteId={n.id} label={`Vocale ${i + 1}`} />}
                     </span>
                     {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
                     {n.transcript && (

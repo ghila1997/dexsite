@@ -5,6 +5,9 @@ import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
+import { ConfirmButton } from "@/modules/aspetto/action-pop";
+import { forgetPending } from "@/modules/audio/forget";
+import { deleteClient, parentLines, summarizeClient } from "@/modules/stato/remove";
 import { clientFormSchema } from "./schema";
 
 type Props = { client: { id: string; name: string; phone: string | null; email: string | null; notes: string | null } };
@@ -70,6 +73,26 @@ export function EditClientButton({ client }: Props) {
               Salva
             </button>
           </form>
+          {/* Lontano da Salva: si usa di rado e non deve capitare per sbaglio. */}
+          <div className="sheet-danger-zone">
+            <ConfirmButton
+              title="Elimina cliente"
+              className="link-danger"
+              confirm={{
+                question: `Eliminare ${client.name}?`,
+                load: async () => parentLines(await summarizeClient(createClient(), client.id), true),
+                button: "Elimina tutto",
+                footnote: "Non si può annullare.",
+                run: async () => {
+                  await forgetPending(await deleteClient(createClient(), client.id));
+                  router.replace("/app/clienti");
+                  router.refresh();
+                },
+              }}
+            >
+              <Icon name="trash" size={18} /> Elimina cliente
+            </ConfirmButton>
+          </div>
         </Sheet>
       )}
     </>
