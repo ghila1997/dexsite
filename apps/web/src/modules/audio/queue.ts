@@ -12,12 +12,17 @@ export type PendingNote = {
   createInspection?: boolean;
 };
 
-/** Dove i vocali restano finche' l'invio non e' confermato (nel browser: IndexedDB). */
-export interface NoteStore {
-  put(note: PendingNote): Promise<void>;
-  getAll(): Promise<PendingNote[]>;
+/** Cio' che sta in una coda del telefono: vocali e foto. */
+export type Queued = { id: string; createdAt: number; attempts: number };
+
+/** Dove vocali e foto restano finche' l'invio non e' confermato (nel browser: IndexedDB). */
+export interface QueueStore<T extends Queued> {
+  put(item: T): Promise<void>;
+  getAll(): Promise<T[]>;
   remove(id: string): Promise<void>;
 }
+
+export type NoteStore = QueueStore<PendingNote>;
 
 export type FlushResult = { sent: string[]; failed: string[] };
 
@@ -26,10 +31,7 @@ export type FlushResult = { sent: string[]; failed: string[] };
  * toglie dalla coda solo quelli confermati, tiene gli altri. Se e' gia' in corso,
  * restituisce lo stesso risultato invece di partire una seconda volta.
  */
-export function createFlusher(
-  store: NoteStore,
-  upload: (note: PendingNote) => Promise<void>,
-): () => Promise<FlushResult> {
+export function createFlusher<T extends Queued>(store: QueueStore<T>, upload: (item: T) => Promise<void>): () => Promise<FlushResult> {
   let running: Promise<FlushResult> | null = null;
 
   async function run(): Promise<FlushResult> {

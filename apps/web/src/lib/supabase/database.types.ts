@@ -216,6 +216,51 @@ export type Database = {
           },
         ];
       };
+      inspection_photos: {
+        Row: {
+          created_at: string;
+          id: string;
+          inspection_id: string;
+          item_id: string | null;
+          owner_id: string;
+          size_bytes: number;
+          storage_path: string;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          inspection_id: string;
+          item_id?: string | null;
+          owner_id?: string;
+          size_bytes: number;
+          storage_path: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          inspection_id?: string;
+          item_id?: string | null;
+          owner_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inspection_photos_inspection_id_owner_id_fkey";
+            columns: ["inspection_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "inspections";
+            referencedColumns: ["id", "owner_id"];
+          },
+          {
+            foreignKeyName: "inspection_photos_item_id_inspection_id_owner_id_fkey";
+            columns: ["item_id", "inspection_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "inspection_items";
+            referencedColumns: ["id", "inspection_id", "owner_id"];
+          },
+        ];
+      };
       inspections: {
         Row: {
           closed_at: string | null;

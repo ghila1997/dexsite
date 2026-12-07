@@ -25,8 +25,8 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Auth | Accesso con email e password (Supabase Auth) | attivo | [README](docs/auth/README.md) |
 | Tenancy | Isolamento dati per attività (`owner_id` + RLS) | attivo | [README](docs/tenancy/README.md) |
 | Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | attivo | [README](docs/clienti/README.md) |
-| Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto rimandate | attivo | [README](docs/sopralluogo/README.md) |
-| Storage | Salvataggio file audio (attivo, vedi Sopralluogo) e foto (rimandate) | parziale | [README](docs/sopralluogo/README.md) |
+| Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto per voce e del sopralluogo, solo per l'artigiano | attivo | [README](docs/sopralluogo/README.md) |
+| Storage | Salvataggio file audio e foto (vedi Sopralluogo) | attivo | [README](docs/sopralluogo/README.md) |
 | Job asincroni | Stato di elaborazione per vocale su `voice_notes` e rotta server con presa in carico atomica e ripresa (nessuna coda dedicata) | attivo | [README](docs/documento/README.md) |
 | Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone; aggiunta a mano dal + verde con ricerca nel listino | attivo | [README](docs/documento/README.md) |
 | Estrazione | Trascrizione (Deepgram) + estrazione AI (OpenAI) che alimenta il documento con merge non distruttivo | attivo | [README](docs/documento/README.md) |

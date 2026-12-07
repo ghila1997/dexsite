@@ -6,12 +6,13 @@ import type { Zone } from "@/modules/documento/types";
 type Db = SupabaseClient<Database>;
 
 /**
- * Eliminazioni. Ordine sempre uguale: prima i file audio (cosi' non restano registrazioni orfane
+ * Eliminazioni. Ordine sempre uguale: prima i file audio e le foto (cosi' non restano file orfani
  * se qualcosa va storto dopo), poi le righe; i figli (vocali, voci, preventivo) vanno via a cascata nel database.
  * Ogni funzione lancia un errore in italiano, pronto da mostrare.
  */
 
 const AUDIO_ERROR = "Non riesco a togliere i file audio. Controlla la connessione e riprova.";
+const PHOTO_ERROR = "Non riesco a togliere le foto. Controlla la connessione e riprova.";
 const DB_ERROR = "Non riesco a eliminare. Controlla la connessione e riprova.";
 
 async function idsOf(query: PromiseLike<{ data: { id: string }[] | null; error: unknown }>): Promise<string[]> {
@@ -34,6 +35,24 @@ async function removeAudio(db: Db, paths: string[]): Promise<void> {
   }
 }
 
+/** Le foto dei sopralluoghi: i file vanno tolti prima, le righe spariscono a cascata. */
+async function removePhotos(db: Db, inspectionIds: string[]): Promise<void> {
+  if (inspectionIds.length === 0) return;
+  const { data, error } = await db.from("inspection_photos").select("storage_path").in("inspection_id", inspectionIds);
+  if (error) throw new Error(DB_ERROR);
+  const paths = (data ?? []).map((p) => p.storage_path);
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error: err } = await db.storage.from("photos").remove(paths.slice(i, i + 100));
+    if (err) throw new Error(PHOTO_ERROR);
+  }
+}
+
+/** Tutti i file dei sopralluoghi: audio e foto. */
+async function removeFiles(db: Db, inspectionIds: string[]): Promise<void> {
+  await removeAudio(db, await audioPathsOf(db, inspectionIds));
+  await removePhotos(db, inspectionIds);
+}
+
 async function deleteRow(db: Db, table: "clients" | "sites" | "inspections" | "voice_notes" | "inspection_items", id: string) {
   const { data, error } = await db.from(table).delete().eq("id", id).select("id");
   if (error || !data || data.length !== 1) throw new Error(DB_ERROR);
@@ -46,7 +65,7 @@ async function inspectionsOfSites(db: Db, siteIds: string[]): Promise<string[]> 
 
 /** Elimina un sopralluogo con vocali, audio, voci e preventivo. Restituisce gli id eliminati. */
 export async function deleteInspection(db: Db, inspectionId: string): Promise<string[]> {
-  await removeAudio(db, await audioPathsOf(db, [inspectionId]));
+  await removeFiles(db, [inspectionId]);
   await deleteRow(db, "inspections", inspectionId);
   return [inspectionId];
 }
@@ -54,7 +73,7 @@ export async function deleteInspection(db: Db, inspectionId: string): Promise<st
 /** Elimina un cantiere con tutti i suoi sopralluoghi. Restituisce i sopralluoghi eliminati. */
 export async function deleteSite(db: Db, siteId: string): Promise<string[]> {
   const inspections = await inspectionsOfSites(db, [siteId]);
-  await removeAudio(db, await audioPathsOf(db, inspections));
+  await removeFiles(db, inspections);
   await deleteRow(db, "sites", siteId);
   return inspections;
 }
@@ -63,7 +82,7 @@ export async function deleteSite(db: Db, siteId: string): Promise<string[]> {
 export async function deleteClient(db: Db, clientId: string): Promise<string[]> {
   const sites = await idsOf(db.from("sites").select("id").eq("client_id", clientId));
   const inspections = await inspectionsOfSites(db, sites);
-  await removeAudio(db, await audioPathsOf(db, inspections));
+  await removeFiles(db, inspections);
   await deleteRow(db, "clients", clientId);
   return inspections;
 }
@@ -98,7 +117,7 @@ export async function reopenInspection(db: Db, inspectionId: string): Promise<vo
 
 // ===== Cosa sparisce: il testo della conferma =====
 
-export type InspectionSummary = { notes: number; items: number; tasks: number; context: number; quoteSent: boolean };
+export type InspectionSummary = { notes: number; items: number; tasks: number; context: number; photos?: number; quoteSent: boolean };
 export type VoiceNoteSummary = { removed: number; kept: string[] };
 export type ParentSummary = { sites: number; inspections: number; notes: number };
 
@@ -109,6 +128,7 @@ function plural(n: number, one: string, many: string): string {
 export function inspectionLines(s: InspectionSummary): string[] {
   const lines: string[] = [];
   if (s.notes > 0) lines.push(`${plural(s.notes, "vocale", "vocali")}, con audio e trascrizioni`);
+  if (s.photos) lines.push(plural(s.photos, "foto", "foto"));
   const parts = [
     s.items > 0 ? plural(s.items, "voce", "voci") : null,
     s.tasks > 0 ? plural(s.tasks, "attività", "attività") : null,
@@ -143,8 +163,9 @@ async function count(query: PromiseLike<{ count: number | null; error: unknown }
 }
 
 export async function summarizeInspection(db: Db, inspectionId: string): Promise<InspectionSummary> {
-  const [notes, items, quote] = await Promise.all([
+  const [notes, photos, items, quote] = await Promise.all([
     count(db.from("voice_notes").select("id", { count: "exact", head: true }).eq("inspection_id", inspectionId)),
+    count(db.from("inspection_photos").select("id", { count: "exact", head: true }).eq("inspection_id", inspectionId)),
     db.from("inspection_items").select("zone").eq("inspection_id", inspectionId),
     db.from("quotes").select("status").eq("inspection_id", inspectionId).maybeSingle(),
   ]);
@@ -154,6 +175,7 @@ export async function summarizeInspection(db: Db, inspectionId: string): Promise
   const sent = !!quote.data && quote.data.status !== "draft";
   return {
     notes,
+    photos,
     items: zones.filter((z) => z === "items").length,
     tasks: zones.filter((z) => z === "tasks").length,
     context: zones.filter((z) => z === "context").length,

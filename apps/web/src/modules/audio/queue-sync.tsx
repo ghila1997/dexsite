@@ -2,19 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { syncPhotos } from "@/modules/foto/sync";
 import { syncNotes } from "./sync";
 
 /**
- * In ogni pagina dell'app: invia i vocali rimasti in coda all'apertura, quando torna la rete e quando si
+ * In ogni pagina dell'app: invia i vocali (e le foto) rimasti in coda all'apertura, quando torna la rete e quando si
  * torna sull'app. Serve soprattutto alle registrazioni rapide fatte senza rete (il sopralluogo nasce qui).
  */
 export function QueueSync() {
   const router = useRouter();
   useEffect(() => {
-    const run = () =>
+    const run = () => {
       void syncNotes(() => router.refresh()).then((r) => {
         if (r.sent.length > 0) router.refresh();
       });
+      // Anche le foto scattate senza rete.
+      void syncPhotos().then((r) => {
+        if (r.sent.length > 0) router.refresh();
+      });
+    };
     const onVisible = () => {
       if (document.visibilityState === "visible") run();
     };

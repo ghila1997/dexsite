@@ -1,10 +1,12 @@
 "use client";
 
+import { forgetPhotos } from "@/modules/foto/sync";
 import { idbNoteStore } from "./idb-store";
 
-/** Toglie dalla coda del telefono i vocali di sopralluoghi eliminati: non vanno piu' inviati. */
+/** Toglie dalla coda del telefono i vocali (e le foto) di sopralluoghi eliminati: non vanno piu' inviati. */
 export async function forgetPending(inspectionIds: string[]): Promise<void> {
   if (inspectionIds.length === 0) return;
+  await forgetPhotos(inspectionIds);
   try {
     const ids = new Set(inspectionIds);
     const all = await idbNoteStore.getAll();

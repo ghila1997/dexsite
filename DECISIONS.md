@@ -548,3 +548,11 @@ Sostituisce il "mai assegnato da solo" del cliente nominato nel vocale.
 - **Il nome del cliente non va nelle Note**: era un doppione della proposta.
 - **Scelta del cantiere: prima il cliente**, con la ricerca sempre presente. Un solo cantiere: un tocco (scelto dall'utente: zero tocchi in più). Più cantieri: si sceglie quale o se ne aggiunge uno. Il "+" sulla riga aggiunge un cantiere a quel cliente. Tolto "Altro indirizzo di un cliente".
 - "Di chi è?" diventa **"Cliente e cantiere"** (riquadro) e **"Scegli il cliente"** (pannello): più professionale.
+
+## 2026-12-07 — Foto del sopralluogo
+
+Toglie le foto da "Esplicitamente rimandato" (decisione 2026-12-05): l'artigiano le ha chieste per l'uso vero (com'è ora, come lo vuole il cliente).
+- **Su una voce o del sopralluogo**: la foto si scatta dentro la voce (tapparelle, bagno) o nella scheda "Foto" senza voce, e si sposta dopo. Scartato: solo foto libere (in cantiere non si ritrovano) e solo per voce (le foto si scattano prima di sapere le voci).
+- **Solo per l'artigiano**: niente foto nel preventivo né nel PDF per ora. Si aggiungeranno se l'uso lo chiede.
+- **Coda offline come i vocali**: in cantiere la rete manca. Rimpicciolite sul telefono a 1600 px JPEG (circa 300 KB): caricano in fretta e il bucket resta piccolo.
+- **Massimo 10 foto per voce**, private (RLS e bucket per cartella), aggiunte solo a sopralluogo aperto. Eliminando la voce la foto resta senza voce.

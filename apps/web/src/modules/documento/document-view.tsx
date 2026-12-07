@@ -21,6 +21,7 @@ import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import { deleteItem } from "@/modules/stato/remove";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 import { AddFab, type NewRow } from "./add-sheet";
+import { AddPhotoButton, PhotoError, PhotosTab, PhotoThumbs, usePhotoCount } from "@/modules/foto/photos";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
 
@@ -35,7 +36,7 @@ type Props = {
   notesCount: number;
 };
 
-type Tab = Zone | "notes";
+type Tab = Zone | "photos" | "notes";
 
 /** Numero nei campi con la virgola, come lo scrive un italiano. */
 const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
@@ -43,6 +44,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "items", label: "Voci" },
   { key: "tasks", label: "Attività" },
   { key: "context", label: "Note" },
+  { key: "photos", label: "Foto" },
   { key: "notes", label: "Vocali" },
 ];
 
@@ -213,8 +215,9 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     });
   }
 
-  const count = (t: Tab) => (t === "notes" ? notesCount : items.filter((i) => i.zone === t).length);
-  const zone = tab === "notes" ? null : tab;
+  const photoCount = usePhotoCount();
+  const count = (t: Tab) => (t === "notes" ? notesCount : t === "photos" ? photoCount : items.filter((i) => i.zone === t).length);
+  const zone = tab === "notes" || tab === "photos" ? null : tab;
   const rows = zone ? items.filter((i) => i.zone === zone).sort((a, b) => a.sortOrder - b.sortOrder) : [];
   const renderRow = (item: DocItem) => (
     <ItemRow
@@ -237,7 +240,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
 
   return (
     <section className="stack" aria-label="Documento del sopralluogo">
-      <div className="tabs" role="tablist" aria-label="Parti del sopralluogo">
+      <div className="tabs doc-tabs" role="tablist" aria-label="Parti del sopralluogo">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -262,7 +265,9 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       )}
 
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="stack">
-        {zone === null ? (
+        {tab === "photos" ? (
+          <PhotosTab />
+        ) : zone === null ? (
           notes
         ) : (
           <>
@@ -479,6 +484,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
           )}
         </button>
       </div>
+      {isItem && <PhotoThumbs itemId={item.id} max={4} />}
       {(warns.length > 0 || tags.length > 0) && (
         <div className="chips">
           {warns.map((w) => (
@@ -660,6 +666,17 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               Salva
             </button>
           </form>
+
+          {isItem && (
+            <div className="stack-sm sheet-photos">
+              <span className="sheet-photos-head">
+                <b>Foto</b>
+                <AddPhotoButton itemId={item.id} label="Aggiungi" className="btn small ghost" />
+              </span>
+              <PhotoThumbs itemId={item.id} />
+              <PhotoError />
+            </div>
+          )}
 
           <div className="sheet-acts" aria-label="Altre azioni">
             <button type="button" className="act" onClick={() => void act(() => onMove("up"))}>

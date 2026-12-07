@@ -7,6 +7,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { InspectionControls } from "@/modules/audio/inspection-controls";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { DocumentView } from "@/modules/documento/document-view";
+import { PhotosProvider } from "@/modules/foto/photos";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventivo/build";
@@ -61,6 +62,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: catalogRows },
     { data: profile },
     { data: existingQuote },
+    { data: photoRows },
   ] = await Promise.all([
     sessionUser(supabase),
     supabase.from("inspections").select("id, site_id, status, started_at, closed_at, client_hint, title, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
@@ -73,6 +75,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     supabase.from("catalog_items").select("*").order("name"),
     supabase.from("profiles").select(`${PROFILE_PRICING}, ${PROFILE_QUOTE_DEFAULTS}, business_name`).maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
+    supabase.from("inspection_photos").select("id, item_id, storage_path, created_at").eq("inspection_id", id).order("created_at", { ascending: true }),
   ]);
   if (!user) redirect("/login");
   if (!inspection) notFound();
@@ -88,10 +91,18 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   // Link firmati a scadenza breve: il bucket e' privato.
   const paths = (notes ?? []).map((n) => n.storage_path);
-  const { data: signed } = paths.length
-    ? await supabase.storage.from("audio").createSignedUrls(paths, 600)
-    : { data: [] };
+  const photoPaths = (photoRows ?? []).map((p) => p.storage_path);
+  const [{ data: signed }, { data: signedPhotos }] = await Promise.all([
+    paths.length ? supabase.storage.from("audio").createSignedUrls(paths, 600) : Promise.resolve({ data: [] }),
+    // Le foto restano aperte a lungo sullo schermo: link di un'ora.
+    photoPaths.length ? supabase.storage.from("photos").createSignedUrls(photoPaths, 3600) : Promise.resolve({ data: [] }),
+  ]);
   const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const photoUrl = new Map((signedPhotos ?? []).map((s) => [s.path, s.signedUrl]));
+  const photos = (photoRows ?? []).flatMap((p) => {
+    const url = photoUrl.get(p.storage_path);
+    return url ? [{ id: p.id, itemId: p.item_id, url, path: p.storage_path, pending: false, createdAt: Date.parse(p.created_at) }] : [];
+  });
 
   const site = inspection.sites;
   const client = site?.clients;
@@ -179,6 +190,13 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       )}
 
       <AutoRefresh active={processing} />
+      <PhotosProvider
+        inspectionId={inspection.id}
+        ownerId={user.id}
+        initial={photos}
+        canAdd={!closed}
+        voci={items.filter((i) => i.zone === "items").map((i) => ({ id: i.id, title: i.title }))}
+      >
       <DocumentView
         inspectionId={inspection.id}
         items={items}
@@ -219,6 +237,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
           )
         }
       />
+      </PhotosProvider>
 
       <InspectionControls
         ownerId={user.id}

@@ -1,14 +1,14 @@
-# Modulo: Sopralluogo (e Storage audio)
+# Modulo: Sopralluogo (e Storage audio e foto)
 
 > Descrive lo stato attuale del modulo, com'è davvero. Si aggiorna insieme al codice.
 
 ## Responsabilità
 
-Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati in sequenza, il loro salvataggio su Storage e la coda locale che li invia anche senza rete. Contiene il bucket privato `audio`. NON fa: foto (rimandate), trascrizione, estrazione, cancellazione di vocali, riapertura di un sopralluogo chiuso.
+Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati in sequenza, il loro salvataggio su Storage e la coda locale che li invia anche senza rete. Contiene i bucket privati `audio` e `photos` e le foto del sopralluogo. NON fa: foto nel preventivo o nel PDF, trascrizione, estrazione, cancellazione di vocali, riapertura di un sopralluogo chiuso.
 
 ## Interfacce
 
-- **Espone**: pagina `/app/sopralluoghi/[id]`; tabelle `inspections` e `voice_notes`; bucket `audio`; `InspectionControls` (registratore, coda, chiusura); `uploadVoiceNote`, `createFlusher`, `pickMimeType` in `src/modules/audio/`.
+- **Espone**: pagina `/app/sopralluoghi/[id]`; tabelle `inspections`, `voice_notes` e `inspection_photos`; bucket `audio` e `photos`; componenti foto in `src/modules/foto/`; `InspectionControls` (registratore, coda, chiusura); `uploadVoiceNote`, `createFlusher`, `pickMimeType` in `src/modules/audio/`.
 - **Consuma**: Clienti e cantieri (il sopralluogo parte da un cantiere), Tenancy, Supabase Storage.
 
 ## Come funziona
@@ -23,6 +23,18 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 - **Eliminare una voce, attività o nota**: «Elimina» nel pannello della riga, con conferma.
 - **Riascolto**: la pagina genera link firmati a scadenza di 10 minuti (il bucket è privato).
 - **Storage**: bucket `audio` privato, limite 25 MB, tipi audio consentiti; regole di lettura, inserimento e cancellazione solo nella propria cartella (prima parte del percorso = `auth.uid()`).
+
+## Foto
+
+- **Su una voce**: nel pannello della voce, sezione "Foto" con "Aggiungi" (sul telefono sceglie fotocamera o galleria, anche più foto insieme). Le miniature (fino a 4, poi "+N") stanno sotto la riga; un tocco apre la foto grande.
+- **Del sopralluogo**: scheda "Foto" accanto a Voci, Attività, Note e Vocali, con "Aggiungi foto" (senza voce) e tutte le foto divise per "Del sopralluogo" e per voce.
+- **Foto grande** (`PhotoViewer` in `modules/foto/photos.tsx`): "Di quale voce" la sposta su un'altra voce o tra quelle del sopralluogo; "Elimina" con conferma toglie prima il file e poi la riga.
+- **Solo per l'artigiano**: non vanno nel preventivo né nel PDF.
+- **Rimpicciolite sul telefono** (`shrink.ts`): lato lungo al massimo 1600 px, JPEG 0,8 (circa 300 KB), orientamento della fotocamera rispettato. Una foto che il browser non sa leggere (es. HEIC su Chrome) dà "Non riesco a leggere una foto".
+- **Coda come i vocali**: la foto va in IndexedDB (store `pending-photos`, database `cantiere` versione 2) e si vede subito, un po' spenta, finché non parte. `QueueSync` invia foto e vocali con lo stesso `createFlusher` generico. Invio idempotente (`upload.ts`): file in `{owner_id}/{sopralluogo}/{foto}.jpg`, riga con lo stesso id; se la voce nel frattempo è stata eliminata la foto arriva senza voce.
+- **Massimo 10 foto per voce** (controllo nell'app). Le foto si aggiungono solo a sopralluogo aperto (lo impone il database); spostare ed eliminare si può sempre.
+- Eliminando una voce la foto resta, senza voce (`on delete set null`). Eliminando sopralluogo, cantiere o cliente si tolgono anche i file delle foto (`modules/stato/remove.ts`), e la conferma dice quante foto. Le foto ancora in coda per quel sopralluogo si scartano.
+- **Link firmati di un'ora** generati dalla pagina; bucket `photos` privato, 10 MB, solo `image/jpeg`, regole sulla propria cartella come per l'audio.
 
 ## Registrazione rapida (microfono della barra)
 
@@ -41,7 +53,9 @@ Dall'iPhone, nella PWA installata:
 3. In modo aereo registra un vocale: compare "in attesa di invio"; riattiva la rete e parte da solo.
 4. Chiudi il sopralluogo, esci e rientra: i vocali ci sono.
 
-Test del database: [supabase/tests/rls_inspections.sql](../../supabase/tests/rls_inspections.sql) nel SQL Editor di Supabase, deve finire con `OK`.
+5. Apri una voce, "Aggiungi" nella sezione Foto, scatta: la miniatura compare sotto la riga. Toccala: la vedi grande, spostala tra quelle del sopralluogo (scheda "Foto"), poi eliminala.
+
+Test del database: [supabase/tests/rls_inspections.sql](../../supabase/tests/rls_inspections.sql) e [supabase/tests/rls_photos.sql](../../supabase/tests/rls_photos.sql) nel SQL Editor di Supabase, devono finire con `OK`.
 
 ## Decisioni rilevanti
 
@@ -53,4 +67,5 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Registrazione offline-first nella PWA"
 - Il database non cancella i file su Storage: lo fa `modules/stato/remove.ts` prima di eliminare le righe. Un file tolto e una riga rimasta (rete caduta a metà) lascia un vocale "File non disponibile": si elimina di nuovo.
 - Un vocale in coda che il server rifiuta in modo permanente (es. sopralluogo chiuso da un altro dispositivo) riprova all'infinito: non c'è ancora un limite di tentativi né un'azione "scarta".
 - Il tipo del file va salvato senza parametri (`audio/webm`, non `audio/webm;codecs=opus`) perché il bucket lo rifiuta altrimenti (`baseMime`).
-- Test: `mime.test.ts` (scelta del formato), `queue.test.ts` (ordine, errori, niente doppi invii), `upload.test.ts` (percorso e "già esistente"). Il flusso completo (microfono, rete assente, iPhone) si verifica solo a mano.
+- Le foto non si eliminano in SQL (Supabase vieta di cancellare da `storage.objects`): solo dalla Storage API, file prima della riga.
+- Test: `foto/upload.test.ts` (percorso, già esistente, voce sparita), `foto/shrink.test.ts` (misure), `mime.test.ts` (scelta del formato), `queue.test.ts` (ordine, errori, niente doppi invii), `upload.test.ts` (percorso e "già esistente"). Il flusso completo (microfono, rete assente, iPhone) si verifica solo a mano.
