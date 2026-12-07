@@ -3,7 +3,7 @@ import { groupByRoom, roomKey } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
 import { holdsMaterial, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { costsOf, rowFigures, type Costs } from "@/modules/prezzi/calc";
-import { round2, type PricingContext } from "@/modules/prezzi/pricing";
+import { isBelowCost, needsPurchaseCost, round2, type PricingContext } from "@/modules/prezzi/pricing";
 import type { ClientGroup, ClientLine, ClientNote, ClientQuote, GroupSettings, QuoteSettings } from "./types";
 
 export function pricingOf(s: Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding">): PricingContext {
@@ -109,6 +109,8 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
   const vat = round2((taxable * settings.vatRate) / 100);
   const total = round2(taxable + vat);
 
+  // Cio' che va al cliente (anche la manodopera ancora senza ore): qui il costo d'acquisto deve esserci.
+  const going = visible.filter((i) => !i.excluded);
   const titleById = new Map(voci.map((v) => [v.id, v.title]));
   const blockingTasks = sorted
     .filter((t) => t.zone === "tasks" && t.blocksPrice && !t.done && t.linkedItemId && titleById.has(t.linkedItemId))
@@ -137,6 +139,8 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
         .filter((i) => i.visibility === "internal" && !i.excluded && figures.get(i.id)!.price !== null)
         .map((i) => ({ id: i.id, title: i.title })),
       discountTooHigh: wanted > subtotal,
+      missingPurchase: going.filter(needsPurchaseCost).map((i) => ({ id: i.id, title: i.title, material: i.kind === "material" })),
+      belowCost: going.filter((i) => isBelowCost(i, figures.get(i.id)!.price)).map((i) => ({ id: i.id, title: i.title })),
     },
   };
 }

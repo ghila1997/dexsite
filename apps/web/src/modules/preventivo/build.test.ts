@@ -404,3 +404,46 @@ describe("materiale compreso", () => {
     expect("includedMaterial" in e).toBe(false);
   });
 });
+
+describe("costo d'acquisto obbligatorio", () => {
+  it("materiale senza acquisto e manodopera con materiale senza costo: bloccano; manodopera semplice no", () => {
+    const q = buildClientQuote(
+      [
+        item({ id: "m", title: "Stucco", kind: "material", quantity: 2, unit: "sacchi", unitPrice: 12 }),
+        item({ id: "t", title: "Tinteggio", kind: "work", materialIncluded: true, quantity: 30, unit: "mq", unitPrice: 9 }),
+        item({ id: "p", title: "Presa", kind: "work", quantity: 3, unit: "pz", unitPrice: 55 }),
+        item({ id: "s", title: "Smaltimento", kind: "expense", quantity: 1, unitPrice: 80 }),
+      ],
+      settings(),
+    );
+    expect(q.warnings.missingPurchase).toEqual([
+      { id: "m", title: "Stucco", material: true },
+      { id: "t", title: "Tinteggio", material: false },
+    ]);
+  });
+  it("escluse e interne non bloccano", () => {
+    const q = buildClientQuote(
+      [item({ kind: "material", unitPrice: 5, excluded: true }), item({ kind: "material", unitPrice: 5, visibility: "internal" })],
+      settings(),
+    );
+    expect(q.warnings.missingPurchase).toEqual([]);
+  });
+  it("manodopera a ore con materiale ancora senza ore: il costo serve lo stesso", () => {
+    const q = buildClientQuote([item({ id: "h", title: "Silicone", kind: "labor", unit: "ore", materialIncluded: true })], settings());
+    expect(q.warnings.missingPurchase.map((m) => m.id)).toEqual(["h"]);
+  });
+  it("prezzo scritto sotto l'acquisto: segnalato; al costo no", () => {
+    const q = buildClientQuote(
+      [
+        item({ id: "a", title: "Pittura", kind: "material", quantity: 2, unit: "l", unitPrice: 7, materialCost: 8 }),
+        item({ id: "b", title: "Colla", kind: "material", quantity: 1, unit: "pz", materialCost: 8 }),
+        item({ id: "c", title: "Tinteggio", kind: "work", materialIncluded: true, quantity: 30, unit: "mq", unitPrice: 2, materialCost: 80 / 30 }),
+      ],
+      settings({ markup: null }),
+    );
+    expect(q.warnings.belowCost).toEqual([
+      { id: "a", title: "Pittura" },
+      { id: "c", title: "Tinteggio" },
+    ]);
+  });
+});

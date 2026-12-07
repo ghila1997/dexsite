@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildClientQuote } from "./build";
 import type { DocItem } from "@/modules/documento/types";
-import { countWarnings, conditionsSummary, includedSummary, lookSummary } from "./summary";
+import { countWarnings, conditionsSummary, includedSummary, lookSummary, sendBlockers } from "./summary";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 const s = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, ...p });
@@ -58,5 +58,24 @@ describe("countWarnings", () => {
     const q = buildClientQuote([item({ title: "Senza prezzo" }), item({ title: "Interna", unitPrice: 5, visibility: "internal" })], DEFAULT_SETTINGS);
     expect(countWarnings(q.warnings)).toBe(2);
     expect(countWarnings(buildClientQuote([], DEFAULT_SETTINGS).warnings)).toBe(1);
+  });
+});
+
+describe("sendBlockers", () => {
+  it("dice cosa manca su ogni riga che blocca l'invio", () => {
+    const q = buildClientQuote(
+      [
+        item({ id: "m", title: "Stucco", kind: "material", quantity: 1, unitPrice: 12 }),
+        item({ id: "t", title: "Tinteggio", kind: "work", materialIncluded: true, quantity: 1, unitPrice: 9 }),
+        item({ id: "b", title: "Colla", kind: "material", quantity: 1, unitPrice: 3, materialCost: 5 }),
+        item({ id: "p", title: "Presa", kind: "work", quantity: 1, unitPrice: 55 }),
+      ],
+      DEFAULT_SETTINGS,
+    );
+    expect(sendBlockers(q.warnings)).toEqual([
+      { id: "m", title: "Stucco", text: "manca il prezzo d'acquisto" },
+      { id: "t", title: "Tinteggio", text: "manca quanto spendi di materiale" },
+      { id: "b", title: "Colla", text: "il prezzo è sotto il costo" },
+    ]);
   });
 });

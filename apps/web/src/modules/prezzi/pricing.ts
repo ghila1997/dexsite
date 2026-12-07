@@ -32,6 +32,8 @@ export type PricedInput = {
   materialCost: number | null;
   /** Tipo di voce: una spesa passa al cliente al costo, senza ricarico. */
   kind?: "work" | "material" | "labor" | "expense";
+  /** Manodopera con il materiale compreso: il suo costo d'acquisto e' obbligatorio. */
+  materialIncluded?: boolean;
 };
 
 /** Per i testi: "mancano le ore", "mancano le giornate". */
@@ -47,9 +49,34 @@ export function laborUnitOf(unit: string | null | undefined): LaborUnit | null {
   return null;
 }
 
-/** Riga di manodopera: a ore o a giornate e senza costo d'acquisto. */
+/**
+ * Riga di manodopera a tempo: a ore o a giornate. Con il tipo conta il tipo (anche con il materiale dentro resta a
+ * tariffa); senza tipo (righe vecchie) vale la regola di prima: a ore o a giornate e senza costo d'acquisto.
+ */
 export function laborKind(row: PricedInput): LaborUnit | null {
+  if (row.kind === "material" || row.kind === "expense") return null;
+  if (row.kind === "work" || row.kind === "labor") return laborUnitOf(row.unit);
   return row.materialCost === null ? laborUnitOf(row.unit) : null;
+}
+
+/** Manodopera (a misura o a tempo). */
+function isLabour(row: PricedInput): boolean {
+  return row.kind === "work" || row.kind === "labor";
+}
+
+/**
+ * Manca il costo d'acquisto di un materiale: della riga Materiale, o del materiale dentro una manodopera
+ * ("Con materiale"). Senza, il preventivo non si invia: il prezzo d'acquisto e' il minimo per non andare in perdita.
+ */
+export function needsPurchaseCost(row: PricedInput): boolean {
+  return row.materialCost === null && (row.kind === "material" || (isLabour(row) && row.materialIncluded === true));
+}
+
+/** Prezzo al cliente sotto il costo del materiale (per unita'): si andrebbe in perdita. Le spese no: passano al costo. */
+export function isBelowCost(row: PricedInput, price: number | null): boolean {
+  if (price === null || row.materialCost === null) return false;
+  if (row.kind !== "material" && !isLabour(row)) return false;
+  return price < row.materialCost - 0.000001;
 }
 
 export function rateFor(kind: LaborUnit, ctx: Pick<PricingContext, "hourlyRate" | "dailyRate">): number | null {
@@ -71,6 +98,12 @@ export function applyRounding(n: number, rounding: Rounding): number {
   return Math.round(Number((n * k).toPrecision(12))) / k;
 }
 
+/** Arrotonda per eccesso al passo scelto. */
+export function roundUp(n: number, rounding: Rounding): number {
+  const k = STEP[rounding];
+  return Math.ceil(Number((n * k).toPrecision(12))) / k;
+}
+
 /** Importi in euro: due decimali. */
 export function round2(n: number): number {
   return applyRounding(n, "cent");
@@ -88,7 +121,9 @@ export function effectivePrice(row: PricedInput, ctx: PricingContext): { price: 
   if (row.kind === "work") return { price: null, source: null };
   if (row.materialCost !== null) {
     const markup = ctx.markup ?? 0;
-    return { price: applyRounding(row.materialCost * (1 + markup / 100), ctx.rounding), source: "markup" };
+    const price = applyRounding(row.materialCost * (1 + markup / 100), ctx.rounding);
+    // L'arrotondamento non porta mai sotto l'acquisto: 2,40 al costo con "all'euro" fa 3, non 2.
+    return { price: price < row.materialCost ? roundUp(row.materialCost, ctx.rounding) : price, source: "markup" };
   }
   return { price: null, source: null };
 }

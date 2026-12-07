@@ -150,7 +150,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
             <span className="num">{formatEuro(preview.vat)}</span>
           </div>
           <div className="pl strong">
-            <span>Paga {clientName ?? "il cliente"}</span>
+            <span>Totale</span>
             <span className="num">{formatEuro(preview.total)}</span>
           </div>
         </div>

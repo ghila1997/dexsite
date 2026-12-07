@@ -1,18 +1,41 @@
 import Link from "next/link";
 import { LABOR_UNIT_PER } from "@/modules/prezzi/pricing";
 import { Icon } from "@/modules/aspetto/icons";
-import { countWarnings } from "./summary";
+import { countWarnings, sendBlockers } from "./summary";
 import type { QuoteWarnings } from "./types";
 
 /**
- * Cosa manca prima di mandare il preventivo, dentro il riquadro del totale. Non blocca nulla.
+ * Cosa manca prima di mandare il preventivo, dentro il riquadro del totale. In rosso, sempre aperto, cio' che blocca
+ * l'invio (costi d'acquisto); sotto gli avvisi che non bloccano.
  * Chiuso in una riga durante il sopralluogo, aperto a sopralluogo chiuso; ogni avviso porta alla riga.
  */
 export function HeroWarnings({ inspectionId, warnings, startOpen }: { inspectionId: string; warnings: QuoteWarnings; startOpen: boolean }) {
   const href = (itemId: string) => `/app/sopralluoghi/${inspectionId}#item-${itemId}`;
   const count = countWarnings(warnings);
-  if (count === 0) return null;
+  const blockers = sendBlockers(warnings);
+  if (count === 0 && blockers.length === 0) return null;
 
+  return (
+    <>
+      {blockers.length > 0 && (
+        <div className="hero-warnings hero-block" role="alert">
+          <b>Prima di inviare</b>
+          <ul className="warn-list">
+            {blockers.map((b) => (
+              <li key={b.id}>
+                <Link href={href(b.id)}>{b.title}</Link>: {b.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {count > 0 && <Warnings inspectionId={inspectionId} warnings={warnings} startOpen={startOpen} count={count} />}
+    </>
+  );
+}
+
+function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: string; warnings: QuoteWarnings; startOpen: boolean; count: number }) {
+  const href = (itemId: string) => `/app/sopralluoghi/${inspectionId}#item-${itemId}`;
   return (
     <details className="hero-warnings" open={startOpen}>
       <summary>

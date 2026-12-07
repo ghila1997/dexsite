@@ -1,4 +1,4 @@
-import { HOURS_PER_DAY, effectivePrice, laborKind, round2, type LaborUnit, type PriceSource, type PricingContext } from "./pricing";
+import { HOURS_PER_DAY, effectivePrice, laborKind, needsPurchaseCost, round2, type LaborUnit, type PriceSource, type PricingContext } from "./pricing";
 
 export type PricedRow = {
   quantity: number | null;
@@ -6,6 +6,7 @@ export type PricedRow = {
   unitPrice: number | null;
   materialCost: number | null;
   kind?: "work" | "material" | "labor" | "expense";
+  materialIncluded?: boolean;
   /** Solo per dire quali voci non hanno un costo. */
   title?: string;
 };
@@ -44,7 +45,10 @@ export type Costs = {
   cost: number;
   /** C'e' manodopera ma manca il suo costo: il margine non sarebbe vero, quindi non si mostra. */
   laborWithoutCost: boolean;
-  /** Voci con un prezzo ma senza costo (es. lavorazione al mq senza il costo del materiale): il margine sarebbe gonfiato. */
+  /**
+   * Voci senza il costo d'acquisto che serve: materiali e manodopera "Con materiale". La manodopera senza materiale
+   * non ne ha bisogno (il prezzo e' il lavoro). Righe senza tipo: quelle con un prezzo e nessun costo.
+   */
   missingCost: string[];
 };
 
@@ -62,14 +66,16 @@ export function costsOf(rows: PricedRow[], hourlyCost: number | null): Costs {
     const kind = laborKind(row);
     const qty = row.quantity ?? (kind ? null : 1);
     if (qty === null) continue;
+    if (row.kind === "expense") {
+      expenses += qty * (row.materialCost ?? row.unitPrice ?? 0);
+      continue;
+    }
     if (kind) {
       if (hourlyCost === null) laborWithoutCost = true;
       else labor += qty * hourlyCost * (kind === "day" ? HOURS_PER_DAY : 1);
-    } else if (row.kind === "expense") {
-      expenses += qty * (row.materialCost ?? row.unitPrice ?? 0);
-    } else if (row.materialCost !== null) {
-      materials += qty * row.materialCost;
-    } else if (row.unitPrice !== null && row.unitPrice > 0) {
+    }
+    if (row.materialCost !== null) materials += qty * row.materialCost;
+    else if (row.kind === undefined ? !kind && row.unitPrice !== null && row.unitPrice > 0 : needsPurchaseCost(row)) {
       missingCost.push(row.title ?? "");
     }
   }

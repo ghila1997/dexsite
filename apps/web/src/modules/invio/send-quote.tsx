@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { QuoteOptions, type QuoteOptionsProps } from "@/modules/preventivo/quote-options";
+import type { SendBlocker } from "@/modules/preventivo/summary";
 
 type Props = {
   quoteId: string;
@@ -29,9 +30,13 @@ type TriggerProps = Props & {
   label?: string;
   /** Se c'e', il pulsante e' spento e dice perche'. */
   disabledReason?: string;
+  /** Righe che impediscono l'invio (costo d'acquisto mancante o prezzo sotto il costo): il pannello le elenca e basta. */
+  blockers?: SendBlocker[];
+  /** Per i link alle righe bloccanti. */
+  inspectionId?: string;
 };
 
-export function SendQuote({ quoteId, warnings, missingBusiness, options, variant, label = "Invia al cliente", disabledReason }: TriggerProps) {
+export function SendQuote({ quoteId, warnings, missingBusiness, options, variant, label = "Invia al cliente", disabledReason, blockers = [], inspectionId }: TriggerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -44,8 +49,42 @@ export function SendQuote({ quoteId, warnings, missingBusiness, options, variant
           <Icon name="share" /> {label}
         </button>
       )}
-      {open && <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} options={options} onClose={() => setOpen(false)} />}
+      {open &&
+        (blockers.length > 0 ? (
+          <BlockedSheet blockers={blockers} inspectionId={inspectionId} onClose={() => setOpen(false)} />
+        ) : (
+          <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} options={options} onClose={() => setOpen(false)} />
+        ))}
     </>
+  );
+}
+
+/** Prima di inviare mancano dei costi: si dice quali, con il link alla riga. Il PDF non si prepara (niente numero). */
+function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlocker[]; inspectionId?: string; onClose: () => void }) {
+  return (
+    <Sheet title="Invia al cliente" onClose={onClose}>
+      <div className="stack send-sheet">
+        <h2>Prima di inviare</h2>
+        <p>Scrivi quanto ti costano i materiali: è il minimo da far pagare per non andare in perdita.</p>
+        <ul className="warn-list">
+          {blockers.map((b) => (
+            <li key={b.id}>
+              {inspectionId ? (
+                <Link href={`/app/sopralluoghi/${inspectionId}#item-${b.id}`} onClick={onClose}>
+                  {b.title}
+                </Link>
+              ) : (
+                b.title
+              )}
+              : {b.text}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Ho capito
+        </button>
+      </div>
+    </Sheet>
   );
 }
 

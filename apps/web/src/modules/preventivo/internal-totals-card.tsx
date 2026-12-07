@@ -49,7 +49,7 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
             <span className="num">{formatEuro(q.vat)}</span>
           </div>
           <div className="pl strong">
-            <span>Paga {clientName ?? "il cliente"}</span>
+            <span>Totale</span>
             <span className="num">{formatEuro(q.total)}</span>
           </div>
         </div>

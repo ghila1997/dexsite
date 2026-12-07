@@ -10,7 +10,8 @@ import { withSynonym } from "@/modules/listino/synonyms";
 import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
+import { materialPerUnit, materialTotal } from "./material-cost";
 import { groupByRoom, roomKey, roomsOf, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
@@ -319,24 +320,23 @@ type RowProps = {
 const KIND: Record<Zone, string> = { items: "voce", tasks: "attività", context: "nota" };
 
 /** Il costo di una voce, detto come lo pensa l'artigiano per quel tipo. */
-const COST_LABEL: Record<ItemKind, string> = {
-  work: "Quanto ti costa €/unità",
+const COST_LABEL: Record<"material" | "expense", string> = {
   material: "Acquisto €/unità",
-  labor: "Acquisto €/unità",
   expense: "Costo €/unità",
 };
 
 const COST_HELP: Record<ItemKind, string> = {
-  work: "Il prezzo al cliente resta fisso. Quanto ti costa (il materiale, anche 0) serve solo al tuo margine.",
-  material: "Il prezzo al cliente, se lo scrivi, resta fisso. Vuoto: acquisto più il ricarico di Tu › Prezzi.",
-  labor: "Vuoto: la tariffa a ora o a giornata di Tu › Prezzi.",
+  work: "Il prezzo al cliente resta fisso.",
+  material: "L'acquisto serve per inviare: è il minimo da far pagare. Al cliente vuoto: acquisto più il ricarico di Tu › Prezzi (senza ricarico, al costo).",
+  labor: "Al cliente vuoto: la tariffa a ora o a giornata di Tu › Prezzi.",
   expense: "Una spesa passa al cliente al costo, senza ricarico, se non scrivi un prezzo.",
 };
 
 function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [withMaterial, setWithMaterial] = useState(item.materialIncluded);
+  // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
+  const [withMaterial, setWithMaterial] = useState(item.materialIncluded || (holdsMaterial(item.kind) && item.materialCost !== null));
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -346,15 +346,31 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
     if (!title) return setError("Il titolo non può essere vuoto.");
     const quantity = parseDecimal(String(f.get("quantity") ?? ""));
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
-    const materialCost = parseDecimal(String(f.get("material_cost") ?? ""));
-    if ([quantity, unitPrice, materialCost].includes(undefined)) {
-      return setError("Quantità, prezzo e prezzo d'acquisto devono essere numeri (es. 12,50).");
+    const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
+    if ([quantity, unitPrice, typedCost].includes(undefined)) {
+      return setError("Quantità, prezzo e costo devono essere numeri (es. 12,50).");
+    }
+    const unit = String(f.get("unit") ?? "").trim() || null;
+    // Manodopera: il materiale si scrive in totale e si salva per unita'; senza "Con materiale" niente costo.
+    let materialCost = typedCost ?? null;
+    if (holdsMaterial(item.kind)) {
+      const per = withMaterial ? materialPerUnit(typedCost ?? null, quantity ?? null, laborUnitOf(unit) !== null) : null;
+      if (per === "need_quantity") return setError("Scrivi prima le ore (o giornate): il materiale si divide su quelle.");
+      materialCost = per;
+    }
+    if (item.zone === "items" && item.kind !== "expense") {
+      const row = { kind: item.kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial };
+      const { price } = effectivePrice(row, pricing);
+      if (isBelowCost(row, price) && price !== null && materialCost !== null) {
+        return setError(
+          `Il prezzo al cliente (${formatEuro(price)}/unità) è sotto il costo del materiale (${formatEuro(materialCost)}/unità): andresti in perdita.`,
+        );
+      }
     }
     const linked = String(f.get("linked") ?? "") || null;
     const blocks = f.get("blocks") === "on";
     if (blocks && !linked) return setError("Per bloccare il prezzo scegli a quale voce collegare l'attività.");
 
-    const unit = String(f.get("unit") ?? "").trim() || null;
     await onUpdate(item.id, {
       title,
       detail: String(f.get("detail") ?? "").trim() || null,
@@ -366,7 +382,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             quantity: quantity ?? null,
             unit,
             unit_price: unitPrice ?? null,
-            material_cost: materialCost ?? null,
+            material_cost: materialCost,
             ...(holdsMaterial(item.kind)
               ? {
                   material_included: withMaterial,
@@ -412,6 +428,8 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   if (isItem && figures.laborKind && figures.qty === null) warns.push(`mancano le ${LABOR_UNIT_LABEL[figures.laborKind]}`);
   if (item.spokenPrice !== null) warns.push(`detto: ${formatEuro(item.spokenPrice)}`);
   if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
+  if (isItem && !item.excluded && needsPurchaseCost(item)) warns.push(item.kind === "material" ? "manca il prezzo d'acquisto" : "manca quanto spendi di materiale");
+  if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
 
   const tags: string[] = [];
   const linked = isItem && item.catalogItemId ? catalog.find((c) => c.id === item.catalogItemId) : undefined;
@@ -532,23 +550,28 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   </label>
                 </div>
                 <div className="fields">
-                  <label>
-                    {COST_LABEL[item.kind]}
-                    <input name="material_cost" inputMode="decimal" defaultValue={showNum(item.materialCost)} placeholder="facoltativo" />
-                  </label>
+                  {!holdsMaterial(item.kind) && (
+                    <label>
+                      {COST_LABEL[item.kind === "material" ? "material" : "expense"]}
+                      <input
+                        name="material_cost"
+                        inputMode="decimal"
+                        defaultValue={showNum(item.materialCost)}
+                        placeholder={item.kind === "material" ? "obbligatorio" : "facoltativo"}
+                      />
+                    </label>
+                  )}
                   <label>
                     Al cliente €/unità
                     <input
                       name="unit_price"
                       inputMode="decimal"
                       defaultValue={showNum(item.unitPrice)}
-                      placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : "calcolato"}
+                      placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : item.kind === "work" ? "" : "calcolato"}
                     />
                   </label>
                 </div>
-                <span className="muted">
-                  {COST_HELP[item.kind]}
-                </span>
+                <span className="muted">{COST_HELP[item.kind]}</span>
                 {holdsMaterial(item.kind) && (
                   <>
                     <label className="check">
@@ -556,10 +579,21 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                       compreso nel prezzo)
                     </label>
                     {withMaterial && (
-                      <label>
-                        Quale materiale (facoltativo)
-                        <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
-                      </label>
+                      <>
+                        <label>
+                          Quanto spendi di materiale (€, in tutto)
+                          <input
+                            name="material_cost"
+                            inputMode="decimal"
+                            defaultValue={showNum(materialTotal(item.materialCost, item.quantity))}
+                            placeholder="serve per inviare, anche 0"
+                          />
+                        </label>
+                        <label>
+                          Quale materiale (facoltativo)
+                          <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
+                        </label>
+                      </>
                     )}
                   </>
                 )}

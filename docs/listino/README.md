@@ -15,8 +15,8 @@ Il listino personale dell'artigiano (voci di quattro tipi, con prezzi, unità e 
 
 - **Tipi di voce** (`kind.ts`), con un'icona del mestiere a sinistra di ogni riga e il nome del tipo scritto in testa alla riga di sintesi, nel listino e nel sopralluogo. L'artigiano ne sceglie tre (`PICK_KINDS`):
   - **Manodopera** (cazzuola o orologio): il lavoro. Dentro restano due tipi tecnici decisi dall'unità: `work` a misura (mq, punti, a corpo: prezzo al cliente, facoltativo "Quanto ti costa" solo per il margine, anche 0) e `labor` a ore o a giornate (tariffe di Tu › Prezzi). La parola "Lavorazione" non compare da nessuna parte.
-  - **Manodopera + materiale**: la stessa manodopera con l'interruttore "Con materiale" acceso (`material_included`): il materiale è compreso nel prezzo. Facoltativo il nome del materiale ("Quale materiale", `included_material`), che compare sotto la riga come "Materiale: …".
-  - **Materiale** (barattolo): prezzo d'acquisto; prezzo al cliente facoltativo (vuoto = acquisto + ricarico).
+  - **Manodopera + materiale**: la stessa manodopera con l'interruttore "Con materiale" acceso (`material_included`): il materiale è compreso nel prezzo. Facoltativo il nome del materiale ("Quale materiale", `included_material`), che compare sotto la riga come "Materiale: …". Nel listino "Quanto spendi di materiale" è per unità e facoltativo; sulla riga è in totale e serve per inviare. Spento, la manodopera non ha costo.
+  - **Materiale** (barattolo): prezzo d'acquisto obbligatorio (senza non si salva: è il minimo da far pagare); prezzo al cliente facoltativo (vuoto = acquisto + ricarico; senza ricarico, al costo), mai sotto l'acquisto.
   - **Spesa** (scontrino): smaltimento, noleggio, trasferta. Un importo che passa al cliente al costo, mai con il ricarico.
   Le righe e le voci nate prima dei tipi l'hanno preso dai valori (`inferKind`, stessa regola della migrazione): a ore o a giornate senza acquisto = manodopera, solo acquisto = materiale, il resto manodopera a misura.
 - **Voce di listino**: nome (unico per utente, maiuscole e spazi a parte), tipo, prezzi secondo il tipo, unità, sinonimi ("detta anche") e, per la manodopera, l'interruttore "Con materiale" (`material_included`) con il nome del materiale facoltativo (`included_material`, testo libero).
@@ -24,10 +24,10 @@ Il listino personale dell'artigiano (voci di quattro tipi, con prezzi, unità e 
 - **Manodopera nel profilo** (in Tu › Prezzi): tariffa a ora e tariffa a giornata, facoltative e indipendenti; costo orario facoltativo, con la spiegazione ⓘ su come calcolarlo. Tariffe, ricarico e arrotondamento stanno in Tu › Prezzi e valgono subito per tutti i preventivi da preparare (quelli inviati tengono i loro); il costo orario serve solo al margine (una giornata conta 8 ore).
 - **Prezzo effettivo di una riga** (`effectivePrice`), in quest'ordine:
   1. prezzo scritto sulla riga (a mano o di vendita copiato dal listino): fisso;
-  2. riga a ore o a giornate senza prezzo d'acquisto: la tariffa di quell'unità, mai convertita dall'altra; se manca, la riga resta senza prezzo con "manca la tariffa a ora/giorno";
+  2. manodopera a ore o a giornate (anche con il materiale dentro; le righe senza tipo: senza prezzo d'acquisto): la tariffa di quell'unità, mai convertita dall'altra; se manca, la riga resta senza prezzo con "manca la tariffa a ora/giorno";
   3. spesa con un importo: quell'importo, al costo ("al costo");
   4. manodopera a misura senza prezzo scritto: nessun prezzo ("da prezzare"), anche se ha il costo del materiale, che serve solo al margine;
-  5. prezzo d'acquisto × (1 + ricarico del profilo), con l'arrotondamento del profilo;
+  5. prezzo d'acquisto × (1 + ricarico del profilo; vuoto = 0), con l'arrotondamento del profilo, mai sotto l'acquisto (allora per eccesso);
   6. altrimenti senza prezzo.
   Svuotando il prezzo scritto la riga torna al calcolo. Una riga a ore o a giornate senza quantità resta fuori dal totale ("mancano le ore/giornate"); le altre righe senza quantità valgono 1 (a corpo).
 - **Unità**: un solo elenco (`units.ts`) riconosce le scritture diverse della stessa unità ("m2" = "mq", "h" = "ore", "gg" = "giornate"); lo usano sia l'abbinamento sia il prezzo.

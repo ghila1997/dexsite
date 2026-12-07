@@ -37,6 +37,10 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   const s = await start(context);
   if ("error" in s) return s.error;
+  // Un materiale senza prezzo d'acquisto (o sotto il costo) blocca l'invio anche qui, non solo nel pannello.
+  const before = await loadQuoteForPdf(s.supabase, s.id, new Date());
+  if (!before) return Response.json({ error: "not_found" }, { status: 404 });
+  if (before.blockers.length > 0) return Response.json({ error: "blocked", blockers: before.blockers }, { status: 409 });
   // Con i permessi dell'utente: un preventivo di un altro non esiste e il numero non si assegna.
   const number = await reserveNumber(s.supabase, s.id);
   if (!number) return Response.json({ error: "not_found" }, { status: 404 });

@@ -3,6 +3,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { PROFILE_PRICING, rowToSettings } from "@/modules/preventivo/settings";
+import { sendBlockers, type SendBlocker } from "@/modules/preventivo/summary";
 import { toStatus, type QuoteStatus } from "@/modules/stato/status";
 import { buildPdfData, formatQuoteNumber, imageFormat, parseSnapshot, type QuotePdfData } from "./data";
 import type { PdfLogo } from "./pdf";
@@ -17,6 +18,8 @@ export type LoadedQuote = {
   /** Quello partito all'ultimo invio. */
   sent: QuotePdfData | null;
   logoPath: string | null;
+  /** Righe che impediscono l'invio: con qualcosa qui il numero non si assegna e non si segna "Inviato". */
+  blockers: SendBlocker[];
 };
 
 /**
@@ -36,8 +39,9 @@ export async function loadQuoteForPdf(supabase: Db, quoteId: string, now: Date):
 
   const settings = rowToSettings(q, profile);
   const site = inspection.sites;
+  const quote = buildClientQuote((itemRows ?? []).map(rowToDocItem), settings);
   const current = buildPdfData({
-    quote: buildClientQuote((itemRows ?? []).map(rowToDocItem), settings),
+    quote,
     settings,
     business: profile,
     client: { name: site?.clients?.name ?? null, address: site?.address ?? null },
@@ -45,7 +49,7 @@ export async function loadQuoteForPdf(supabase: Db, quoteId: string, now: Date):
     now,
   });
 
-  return { quoteId: q.id, status: toStatus(q.status), current, sent: parseSnapshot(q.sent_snapshot), logoPath: profile?.logo_path ?? null };
+  return { quoteId: q.id, status: toStatus(q.status), current, sent: parseSnapshot(q.sent_snapshot), logoPath: profile?.logo_path ?? null, blockers: sendBlockers(quote.warnings) };
 }
 
 /** Assegna il numero se manca (una volta sola) e lo restituisce come "2026-001". */

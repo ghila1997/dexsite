@@ -2635,3 +2635,12 @@ input[type="checkbox"].tick:checked::after {
 .catalog-search {
   order: 0;
 }
+
+/* Cio' che blocca l'invio: sempre aperto, in rosso. */
+.hero-block b {
+  color: var(--warn);
+}
+
+.hero-block .warn-list {
+  font-size: 0.88rem;
+}

@@ -84,6 +84,10 @@ export type QuoteWarnings = {
   /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
   internalPriced: { id: string; title: string }[];
   discountTooHigh: boolean;
+  /** Materiali (e manodopera "Con materiale") senza costo d'acquisto: bloccano l'invio. */
+  missingPurchase: { id: string; title: string; material: boolean }[];
+  /** Prezzo al cliente sotto il costo d'acquisto: blocca l'invio. */
+  belowCost: { id: string; title: string }[];
 };
 
 /** Il preventivo come lo vedra' il cliente (usato anche dal PDF). */

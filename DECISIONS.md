@@ -530,3 +530,12 @@ Sostituisce, per i nomi dei tipi e i gruppi della vista "Per tipo", [Tipi di voc
 - **"Manodopera + materiale" è un interruttore**, "Con materiale", sulla manodopera, spento di serie: acceso dice che il materiale è compreso nel prezzo, con il nome del materiale facoltativo sotto la riga ("Materiale: …") e nel PDF ("Materiale compreso: …"). Scartati: tenere "Lavorazione" (parola da preventivista, non da artigiano) e tre tipi distinti manodopera / materiale / misto (troppi concetti per una scelta che è un sì o un no).
 - **Dentro non cambia il conto**: la manodopera a misura (`work`) e a tempo (`labor`) restano separate e le decide l'unità, perché le tariffe valgono solo a ore e a giornate. Colonna nuova `material_included`; le righe che avevano già un materiale compreso l'hanno acceso.
 - **"Per tipo" ha tre gruppi**: Lavori (tutta la manodopera), Materiali, Spese.
+
+## 2026-12-07 — Il prezzo d'acquisto è obbligatorio e blocca l'invio
+
+- **Il prezzo d'acquisto è il minimo da far pagare**: un preventivo non si invia finché un materiale non ha il prezzo d'acquisto, o una manodopera "Con materiale" non ha quanto spendi di materiale, o un prezzo al cliente sta sotto il costo. Il blocco è sull'invio, non sulla scheda: si continua a dettare e correggere. È anche sul server (409 `blocked`), così il numero non si assegna. Scartato: bloccare tutta la scheda finché mancano i costi (impedirebbe proprio di scriverli).
+- **Si parte al costo**: con il ricarico vuoto il materiale si vende al prezzo d'acquisto; un ricarico in Tu › Prezzi lo alza su tutti. L'arrotondamento non scende mai sotto l'acquisto. Un prezzo scritto sotto l'acquisto non si salva.
+- **La manodopera senza materiale non chiede un costo**: il prezzo è il lavoro. Prima finiva in "Margine da completare" e chiedeva un costo che non esiste.
+- **Niente sottorighe di materiale dentro la manodopera**: troppe per il cantiere e l'AI sbaglierebbe le quantità. Si scrive quanto spendi di materiale **in totale** ("2 secchi da 40 = 80 €") e l'app lo divide per la quantità. Chi vuole il dettaglio detta il materiale a parte, con la quantità: diventa una riga Materiale.
+- **"Totale" al posto di "Paga {cliente}"** nel riquadro: il nome è già in testa alla scheda.
+- Limite accettato: con un materiale nuovo di cui non si sa ancora il prezzo non si invia; si scrive una stima o si esclude la riga.

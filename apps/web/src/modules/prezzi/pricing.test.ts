@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRounding, effectivePrice, laborKind, laborUnitOf, type PricingContext } from "./pricing";
+import { applyRounding, effectivePrice, isBelowCost, laborKind, laborUnitOf, needsPurchaseCost, type PricingContext } from "./pricing";
 
 const ctx = (over: Partial<PricingContext> = {}): PricingContext => ({
   markup: null,
@@ -73,5 +73,35 @@ describe("effectivePrice", () => {
   });
   it("niente prezzo, niente costo: senza prezzo", () => {
     expect(effectivePrice(row({ unit: "mq" }), ctx({ markup: 30 }))).toEqual({ price: null, source: null });
+  });
+});
+
+describe("prezzo d'acquisto: il minimo per non andare in perdita", () => {
+  const base = { unit: "pz", unitPrice: null, materialCost: null };
+  it("materiale senza acquisto: manca", () => {
+    expect(needsPurchaseCost({ ...base, kind: "material" })).toBe(true);
+  });
+  it("manodopera con materiale senza costo: manca; senza materiale no", () => {
+    expect(needsPurchaseCost({ ...base, kind: "work", materialIncluded: true })).toBe(true);
+    expect(needsPurchaseCost({ ...base, unit: "ore", kind: "labor", materialIncluded: true })).toBe(true);
+    expect(needsPurchaseCost({ ...base, kind: "work", materialIncluded: false })).toBe(false);
+  });
+  it("spesa: mai", () => {
+    expect(needsPurchaseCost({ ...base, kind: "expense" })).toBe(false);
+  });
+  it("costo scritto 0: c'e'", () => {
+    expect(needsPurchaseCost({ ...base, materialCost: 0, kind: "material" })).toBe(false);
+  });
+  it("sotto il costo: prezzo minore dell'acquisto", () => {
+    expect(isBelowCost({ ...base, materialCost: 10, kind: "material" }, 9.99)).toBe(true);
+    expect(isBelowCost({ ...base, materialCost: 10, kind: "material" }, 10)).toBe(false);
+    expect(isBelowCost({ ...base, materialCost: 2.67, kind: "work", materialIncluded: true }, 2)).toBe(true);
+    expect(isBelowCost({ ...base, materialCost: 10, kind: "expense" }, 5)).toBe(false);
+    expect(isBelowCost({ ...base, materialCost: 10, kind: "material" }, null)).toBe(false);
+  });
+  it("al costo con arrotondamento all'euro: per eccesso, mai sotto l'acquisto", () => {
+    const r = { unit: "pz", unitPrice: null, materialCost: 2.4, kind: "material" as const };
+    expect(effectivePrice(r, ctx({ markup: null, rounding: "euro" }))).toMatchObject({ price: 3, source: "markup" });
+    expect(effectivePrice(r, ctx({ markup: null, rounding: "cent" }))).toMatchObject({ price: 2.4 });
   });
 });

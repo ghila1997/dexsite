@@ -51,3 +51,21 @@ export function countWarnings(w: QuoteWarnings): number {
     (w.discountTooHigh ? 1 : 0)
   );
 }
+
+/** Una cosa che impedisce l'invio, con la riga a cui porta. */
+export type SendBlocker = { id: string; title: string; text: string };
+
+/**
+ * Cio' che blocca l'invio: un materiale senza prezzo d'acquisto o un prezzo sotto il costo (si andrebbe in perdita).
+ * Gli altri avvisi (in `countWarnings`) non bloccano.
+ */
+export function sendBlockers(w: QuoteWarnings): SendBlocker[] {
+  return [
+    ...w.missingPurchase.map((m) => ({
+      id: m.id,
+      title: m.title,
+      text: m.material ? "manca il prezzo d'acquisto" : "manca quanto spendi di materiale",
+    })),
+    ...w.belowCost.map((b) => ({ id: b.id, title: b.title, text: "il prezzo è sotto il costo" })),
+  ];
+}

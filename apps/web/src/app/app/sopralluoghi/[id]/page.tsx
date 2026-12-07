@@ -15,7 +15,7 @@ import { ensureQuote, PROFILE_QUOTE_DEFAULTS } from "@/modules/preventivo/ensure
 import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
 import { RepriceNotice } from "@/modules/preventivo/reprice";
 import { currentPricingPatch, PROFILE_PRICING, pricingChanged, rowToSettings } from "@/modules/preventivo/settings";
-import { countWarnings } from "@/modules/preventivo/summary";
+import { countWarnings, sendBlockers } from "@/modules/preventivo/summary";
 import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
 import { SentInfo } from "@/modules/invio/sent-info";
 import { StatusPop } from "@/modules/stato/status-pop";
@@ -228,6 +228,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         quote={{
           id: quoteRow.id,
           warnings: countWarnings(quote.warnings),
+          blockers: sendBlockers(quote.warnings),
           missingBusiness: !profile?.business_name?.trim(),
           sent: !!sent,
           options: {
