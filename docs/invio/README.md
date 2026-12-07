@@ -1,0 +1,39 @@
+# Modulo: Export e invio
+
+> Descrive lo stato attuale del modulo, com'è davvero. Si aggiorna insieme al codice.
+
+## Responsabilità
+
+Fare il PDF del preventivo e farlo partire dal menu "Condividi" del telefono (WhatsApp, Mail, qualunque app), con il numero progressivo, la copia di ciò che è partito e lo stato "Inviato" automatico. NON fa: invio di mail dal server, tracciamento dell'apertura, versioni multiple del preventivo (un nuovo invio sostituisce la copia), firma digitale.
+
+## Interfacce
+
+- **Espone**: rotte `GET /api/quotes/[id]/pdf` (guardare il PDF senza inviarlo; `?quale=inviato` quello partito all'ultimo invio), `POST /api/quotes/[id]/pdf` (prepara il PDF da inviare: assegna il numero, non segna "Inviato"), `POST /api/quotes/[id]/sent` (la condivisione è andata: salva la copia e lo stato); colonne `quotes.number`, `number_year`, `sent_snapshot`, `profiles.pdf_signature`; funzione `reserve_quote_number`; in `src/modules/invio/`: `data.ts` (`QuotePdfData`, `buildPdfData`, `changedSince`, `parseSnapshot`, `pdfFileName`, `pdfText`), `pdf.tsx` (`renderQuotePdf`), `send.ts` (`sendPatch`), `server.ts` (`loadQuoteForPdf`, `reserveNumber`, `loadLogo`), componenti `SendQuote`, `SentInfo`.
+- **Consuma**: Preventivo (`buildClientQuote`, `rowToSettings`, `QuoteOptions`), Stato (`statusPatch`), Tu (dati dell'impresa e logo), Clienti (nome e indirizzo).
+
+## Come funziona
+
+- **Pannello "Invia al cliente"** (in basso nella scheda del sopralluogo): appena si apre prepara il PDF (`POST …/pdf`), perché su iPhone la condivisione di un file funziona solo subito dopo un tocco e il file deve essere già pronto. Mostra gli avvisi ("Puoi inviarlo lo stesso"), il nome dell'impresa se manca, le opzioni "Prima di inviare, se serve" (vedi [Preventivo](../preventivo/README.md)), poi Vedi PDF e Condividi. Dove il browser non condivide file: Scarica PDF e "L'ho inviato: segna come inviato".
+- **Numero**: "Preventivo n. 2026-001", progressivo per artigiano e per anno (ora di Roma), assegnato alla prima preparazione e poi fisso. Lo scrive solo `reserve_quote_number` (security definer, solo preventivi di chi chiama, lock per non dare due volte lo stesso numero). Aprire il pannello quindi consuma un numero anche se poi non si invia.
+- **Dopo la condivisione** (`sendPatch`): Da preparare → Inviato con la data; già inviato → si aggiorna la data (il "Da risentire" riparte); accettato o perso → stato e data restano, cambia solo la copia. Chiudere il menu senza scegliere non segna niente.
+- **Copia di ciò che è partito** (`sent_snapshot`, versione `v: 1`): dati del preventivo, impresa e cliente come li ha ricevuti il cliente. La scheda mostra numero e data d'invio (`SentInfo`), il link al PDF inviato e "Modificato dopo l'invio" quando il contenuto per il cliente è cambiato (`changedSince`: contano cliente, righe, compreso, non compreso, condizioni; non contano numero, data e dati dell'impresa).
+- **PDF** (`@react-pdf/renderer`, Helvetica): intestazione con logo (solo PNG/JPG), dati dell'impresa, cliente e indirizzo, righe o gruppi come scelto in "Come vede i prezzi", totali con sconto e IVA, compreso, non compreso, condizioni e spazio per la firma di accettazione. La firma si toglie in Tu › Prezzi (`pdf_signature`); le copie salvate prima che esistesse l'opzione la mostrano. `pdfText` sostituisce i caratteri che Helvetica non ha (−, emoji…). Nome del file: "Preventivo 2026-001 - Anna.pdf".
+
+## Come si prova
+
+1. Tu › La tua impresa: nome e logo PNG. Apri un sopralluogo con voci prezzate.
+2. "Invia al cliente": il pannello prepara il PDF; Vedi PDF mostra il numero, il logo e la firma.
+3. Condividi → WhatsApp a te stesso: il preventivo diventa "Inviato" con la data.
+4. Cambia una quantità: la scheda dice "Modificato dopo l'invio"; il PDF inviato (dal link) è quello di prima.
+5. Test: `data.test.ts` (numero, nome file, testo per il PDF, copia, cambiato dopo l'invio), `pdf.test.ts` (il PDF si genera, firma sì/no, caratteri strani), `send.test.ts` (stati dopo l'invio); [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql) (numero non scrivibile dall'app, altro artigiano), deve finire con `OK`.
+
+## Decisioni rilevanti
+
+Vedi [DECISIONS.md](../../DECISIONS.md): "PDF condiviso dal telefono, numero all'apertura del pannello".
+
+## Trappole note / attenzioni
+
+- Su iPhone `navigator.share` con file va chiamato subito dopo il tocco: niente attese tra "Condividi" e la condivisione (per questo il PDF si prepara prima).
+- Il logo WEBP non si legge nel PDF: il bucket `logos` accetta solo PNG e JPG; un logo illeggibile non blocca il PDF.
+- Le rotte leggono con i permessi dell'utente: un preventivo di un altro artigiano risulta inesistente (404), e il numero non si assegna.
+- `sent_snapshot` è scrivibile dall'app (`grant update`): è la copia di ciò che l'artigiano ha mandato, non una prova verso il cliente.

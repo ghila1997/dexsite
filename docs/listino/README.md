@@ -13,12 +13,12 @@ Il listino personale dell'artigiano (voci con prezzo d'acquisto, prezzo di vendi
 
 ## Come funziona
 
-- **Voce di listino**: nome (unico per utente, maiuscole e spazi a parte), prezzo d'acquisto per unità, unità, prezzo di vendita facoltativo (vuoto = acquisto + ricarico del preventivo), sinonimi ("detta anche").
-- **Manodopera nel profilo** (riquadro in cima alla pagina): tariffa a ora e tariffa a giornata, facoltative e indipendenti; costo orario facoltativo, con la spiegazione ⓘ su come calcolarlo. Le tariffe si copiano nel preventivo quando nasce; il costo orario serve solo al margine (una giornata conta 8 ore).
+- **Voce di listino**: nome (unico per utente, maiuscole e spazi a parte), prezzo d'acquisto per unità, unità, prezzo di vendita facoltativo (vuoto = acquisto + ricarico del profilo), sinonimi ("detta anche").
+- **Manodopera nel profilo** (in Tu › Prezzi): tariffa a ora e tariffa a giornata, facoltative e indipendenti; costo orario facoltativo, con la spiegazione ⓘ su come calcolarlo. Tariffe, ricarico e arrotondamento stanno in Tu › Prezzi e valgono subito per tutti i preventivi; il costo orario serve solo al margine (una giornata conta 8 ore).
 - **Prezzo effettivo di una riga** (`effectivePrice`), in quest'ordine:
   1. prezzo scritto sulla riga (a mano o di vendita copiato dal listino): fisso;
   2. riga a ore o a giornate senza prezzo d'acquisto: la tariffa di quell'unità, mai convertita dall'altra; se manca, la riga resta senza prezzo con "manca la tariffa a ora/giorno";
-  3. prezzo d'acquisto × (1 + ricarico del preventivo), con l'arrotondamento scelto nel preventivo;
+  3. prezzo d'acquisto × (1 + ricarico del profilo), con l'arrotondamento del profilo;
   4. altrimenti senza prezzo.
   Svuotando il prezzo scritto la riga torna al calcolo. Una riga a ore o a giornate senza quantità resta fuori dal totale ("mancano le ore/giornate"); le altre righe senza quantità valgono 1 (a corpo).
 - **Unità**: un solo elenco (`units.ts`) riconosce le scritture diverse della stessa unità ("m2" = "mq", "h" = "ore", "gg" = "giornate"); lo usano sia l'abbinamento sia il prezzo.
@@ -31,7 +31,7 @@ Il listino personale dell'artigiano (voci con prezzo d'acquisto, prezzo di vendi
 
 ## Come si prova
 
-1. `/app/listino`: imposta tariffa a ora (es. 40) e a giornata (es. 250), e aggiungi 3-4 voci con prezzo d'acquisto (es. "Pittura lavabile", 8 €, l).
+1. Tu › Prezzi: imposta tariffa a ora (es. 40) e a giornata (es. 250); in `/app/listino` aggiungi 3-4 voci con prezzo d'acquisto (es. "Pittura lavabile", 8 €, l).
 2. In un sopralluogo registra un vocale con quelle voci (anche con i tuoi nomi) più una voce assente e un lavoro a ore ("sistemare la tapparella, due ore").
 3. Le voci riconosciute arrivano con il prezzo d'acquisto (prezzo = acquisto + ricarico), le incerte con "Forse: …?", la nuova senza l'etichetta "listino" e con "Nel listino" nel suo pannello; il lavoro a ore prende la tariffa a ora.
 4. Abbina a mano una riga: toccala e scegli in "Prendi i prezzi dal listino"; nel listino la voce mostra il nome usato tra i "detta anche".

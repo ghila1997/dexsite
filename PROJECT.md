@@ -1,11 +1,11 @@
 # Cantiere
 
 > Indice del progetto. Descrive lo stato attuale del sistema — non i piani.
-> Ultimo allineamento: 2026-12-06
+> Ultimo allineamento: 2026-12-07
 
 ## Cos'è
 
-App per artigiani: durante il sopralluogo (anche senza rete) l'artigiano registra più vocali; a ogni vocale un documento vivo a tre zone (Contesto, Voci di preventivo, Attività) si aggiorna. A sopralluogo chiuso mette prezzi (proposti dal suo listino), ordine, IVA, sconto e condizioni; il preventivo esce in PDF e si invia per mail con tracciamento dell'apertura. Modello: abbonamento flat mensile.
+App per artigiani: durante il sopralluogo (anche senza rete) l'artigiano registra più vocali; a ogni vocale un documento vivo a tre zone (Contesto, Voci di preventivo, Attività) si aggiorna. A sopralluogo chiuso mette prezzi (proposti dal suo listino), ordine, IVA, sconto e condizioni; il preventivo esce in PDF e parte dal menu "Condividi" del telefono (WhatsApp, Mail). Modello: abbonamento flat mensile.
 
 ## Scala e vincoli
 
@@ -28,14 +28,14 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto rimandate | attivo | [README](docs/sopralluogo/README.md) |
 | Storage | Salvataggio file audio (attivo, vedi Sopralluogo) e foto (rimandate) | parziale | [README](docs/sopralluogo/README.md) |
 | Job asincroni | Stato di elaborazione per vocale su `voice_notes` e rotta server con presa in carico atomica e ripresa (nessuna coda dedicata) | attivo | [README](docs/documento/README.md) |
-| Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone | attivo | [README](docs/documento/README.md) |
+| Documento sopralluogo | Documento vivo a 3 zone (Contesto, Voci, Attività): righe con origine, ambiente facoltativo, attributi, flag "toccata a mano", ordine, nota "PDF / interna", spostamento tra zone; aggiunta a mano dal + verde con ricerca nel listino | attivo | [README](docs/documento/README.md) |
 | Estrazione | Trascrizione (Deepgram) + estrazione AI (OpenAI) che alimenta il documento con merge non distruttivo | attivo | [README](docs/documento/README.md) |
 | Attività | Terza zona del documento, collegabile a una voce (`blocca il prezzo`); mancano scadenze e promemoria | parziale | [README](docs/documento/README.md) |
-| Listino | Voci personali (prezzo d'acquisto, prezzo di vendita facoltativo, unità, sinonimi); tariffe a ora e a giornata e costo orario nel profilo; parte vuoto e cresce con l'uso; abbina le voci estratte (certo con la stessa unità, identico o "Forse…?"); prezzo effettivo di ogni riga | attivo | [README](docs/listino/README.md) |
-| Preventivo | Preventivo come lo vede il cliente: ricarico, tariffe e arrotondamento per lavoro, gruppi facoltativi con "solo il totale", IVA, sconto, note e condizioni, avvisi; totali, costi e margine per l'artigiano, uguali nella scheda del sopralluogo | attivo | [README](docs/preventivo/README.md) |
+| Listino | Voci personali (prezzo d'acquisto, prezzo di vendita facoltativo, unità, sinonimi); ricarico, arrotondamento, tariffe a ora e a giornata e costo orario nel profilo (Tu › Prezzi), validi per tutti i preventivi; parte vuoto e cresce con l'uso; abbina le voci estratte (certo con la stessa unità, identico o "Forse…?"); prezzo effettivo di ogni riga | attivo | [README](docs/listino/README.md) |
+| Preventivo | Preventivo come lo vede il cliente, nella scheda del sopralluogo: voce per voce, per stanza o solo il totale, IVA, sconto calcolato dal prezzo finale, compreso/non compreso e condizioni (predefiniti dal profilo), avvisi; totali, costi e margine per l'artigiano | attivo | [README](docs/preventivo/README.md) |
 | Stato e statistiche | Stato del preventivo (da preparare, inviato, accettato, perso con motivo), Home con filtri per stato, sezione Attività con "Da risentire" dopo 7 giorni, statistiche dell'anno | attivo (in prova dall'utente) | [README](docs/stato/README.md) |
 | Aspetto | Interfaccia a riquadri, colori calcolati in un punto solo con contrasto garantito, fondo e accento scelti dall'artigiano e salvati nel profilo, barra in basso e icone | attivo (in prova dall'utente) | [README](docs/aspetto/README.md) |
-| Export e invio | PDF (con sezione "non compreso"), invio mail con tracciamento apertura (best effort) | pianificato | — |
+| Export e invio | PDF del preventivo (logo, numero progressivo per anno, non compreso, firma facoltativa) condiviso dal menu del telefono; copia di ciò che è partito, "Inviato" automatico, "Modificato dopo l'invio". Niente mail dal server né tracciamento apertura | attivo | [README](docs/invio/README.md) |
 | Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
 
 ## Documenti

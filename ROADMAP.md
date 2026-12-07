@@ -34,7 +34,7 @@
 ## Tappa 6 — Preventivo ✅ (2026-12-06)
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
-- Prezzi (decisioni 2026-12-06): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
+- Prezzi (decisioni 2026-12-06; dal 2026-12-07 ricarico, tariffe e arrotondamento stanno solo nel profilo): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 6b — Aspetto e interfaccia (costruita 2026-12-06, in prova sul telefono)
@@ -53,9 +53,9 @@
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o perso, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 
-## Tappa 7 — PDF e condivisione
+## Tappa 7 — PDF e condivisione ✅ (2026-12-07)
 
-- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail).
+- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail), numero progressivo per anno, copia di ciò che è partito, "Inviato" automatico. Con la tappa: sopralluogo e preventivo in una scheda sola, scelta di come il cliente vede i prezzi, + verde per aggiungere, prezzo finale con sconto calcolato, prezzi e predefiniti solo in Tu › Prezzi ([docs/invio](docs/invio/README.md)).
 - **Finito quando**: il cliente di prova riceve il PDF su WhatsApp e per mail
 
 ## Dopo la tappa 7 — Suggerimento delle ore

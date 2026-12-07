@@ -24,7 +24,13 @@ Il documento vivo di un sopralluogo: righe divise in tre zone (Contesto, Voci di
 
 ## Interfaccia
 
-La scheda del sopralluogo ha quattro schede (Voci, Attività, Contesto, Vocali). Ogni riga mostra titolo, una riga di sintesi (quantità, prezzo unitario o tariffa, ambiente, dettaglio), l'importo e solo le etichette utili (avvisi in colore, poi listino, interna, esclusa, modificata); "Forse…?" resta sulla riga. Un tocco apre un pannello dal basso (`<dialog>` nativo) con i campi e le azioni: Su, Giù, Escludi, Nel listino, Sposta in, Prendi i prezzi dal listino. Un link `#item-…` (dagli avvisi del preventivo) apre la scheda giusta e porta alla riga, una volta sola.
+La scheda del sopralluogo ha quattro schede (Voci, Attività, Note, Vocali; Note sono le righe della zona Contesto), sotto il riquadro del totale del [preventivo](../preventivo/README.md). Ogni riga mostra titolo, una riga di sintesi (quantità, prezzo unitario o tariffa, ambiente, dettaglio), l'importo e solo le etichette utili (avvisi in colore, poi listino, interna, esclusa, modificata); "Forse…?" resta sulla riga. Un tocco apre un pannello dal basso (`<dialog>` nativo) con i campi e le azioni: Su, Giù, Escludi, Nel listino, Sposta in, Prendi i prezzi dal listino. Un link `#item-…` (dagli avvisi del preventivo) apre la scheda giusta e porta alla riga, una volta sola.
+
+**Aggiungere a mano** (`add-sheet.tsx`, `add-search.ts`): il + verde fisso in basso a destra, sopra la barra, apre un pannello di ricerca.
+- Voci: cerca nel listino per nome e sinonimi (prima chi comincia con la parola, poi chi contiene tutte le parole; senza testo tutto il listino in ordine), scorciatoie "+ Giornate" e "+ Ore" con la tariffa, "Aggiungi «…» com'è" per una riga libera.
+- Poi un passo solo: quantità con − e + (parte da 1), stanza scelta tra quelle già usate o "+ Altra", anteprima del totale della riga; per la riga libera anche unità, prezzo e "Salva anche nel listino".
+- Attività e Note: solo il testo.
+- La riga nuova va in cima (`sort_order` sotto il minimo) ed è "toccata a mano", quindi i vocali non la sovrascrivono.
 
 ## Come si prova
 

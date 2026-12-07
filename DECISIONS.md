@@ -454,3 +454,36 @@ Sostituisce "nessuna cancellazione" e "un sopralluogo chiuso non si riapre" di "
 - **Una voce eliminata non torna**: resta una traccia (`removed_items`, zona + titolo normalizzato) e il merge non la ricrea dai vocali successivi. Si confronta il titolo, non l'ambiente; un titolo detto in modo diverso passa. Eliminare un vocale toglie le voci nate da lui non corrette a mano, senza traccia.
 - **Riaprire** un sopralluogo chiuso passa da una funzione del database (`reopen_inspection`) che fa solo quello: la regola "chiuso = non si modifica" resta per tutto il resto. Se il preventivo era già inviato, la conferma ricorda di rimandarlo.
 - Non ora: archivio dei clienti, duplica sopralluogo. Prima del lancio: «Elimina account» (privacy e App Store).
+
+## 2026-12-07 — PDF condiviso dal telefono, numero all'apertura del pannello
+
+Tappa 7. Dettagli in [docs/invio](docs/invio/README.md).
+
+- Il preventivo parte dal menu "Condividi" del telefono (WhatsApp, Mail, qualunque app), non da una mail mandata dal server: è il canale che gli artigiani usano già, e non serve un dominio di posta. Il tracciamento dell'apertura resta rimandato (serve l'SMTP, vedi ROADMAP).
+- Il PDF si prepara appena si apre il pannello, perché su iPhone la condivisione di un file funziona solo subito dopo un tocco. Per lo stesso motivo il numero progressivo per anno si assegna alla preparazione e poi resta fisso: un pannello aperto e chiuso consuma un numero. Accettato in cambio di un invio che funziona su iOS.
+- Il numero lo scrive solo una funzione del database (`reserve_quote_number`), mai l'app.
+- All'invio si salva una copia di ciò che è partito (`sent_snapshot`) e lo stato passa da solo a "Inviato". Una sola copia: un nuovo invio la sostituisce (niente versioni). La scheda avvisa "Modificato dopo l'invio".
+- Logo solo PNG e JPG: il generatore del PDF non legge il WEBP.
+
+## 2026-12-07 — Sopralluogo e preventivo in una scheda sola
+
+Sostituisce la pagina separata del preventivo della tappa 6.
+
+- Stato, totale, avvisi, righe e invio stanno nella scheda del sopralluogo: l'artigiano non deve capire la differenza tra "sopralluogo" e "preventivo", vede un lavoro solo. Il vecchio indirizzo `/preventivo` rimanda alla scheda.
+- "Chiudi sopralluogo" va nel menu ⋯; in basso "Registra vocale" e il pulsante di invio.
+
+## 2026-12-07 — Come vede i prezzi il cliente
+
+- Tre scelte: Voce per voce, Per stanza (con "solo il totale" stanza per stanza), Solo il totale. Usano i campi già esistenti `group_mode` e `group_settings`, senza colonne nuove.
+- La riga aggiunta a mano va in cima all'elenco, dove si sta guardando.
+
+## 2026-12-07 — Prezzi solo nel profilo, prezzo finale con sconto calcolato
+
+Sostituisce le parti "ricarico e tariffe per preventivo, copiati dal profilo" e "arrotondamento scelto nel preventivo" delle voci del 2026-12-06 sui prezzi.
+
+- **Ricarico, tariffe e arrotondamento sono impostazioni del listino** (Tu › Prezzi), mai del singolo lavoro: si toccano di rado e ripeterle in ogni scheda le metteva sullo stesso piano delle voci. Si leggono dal profilo a ogni calcolo, quindi valgono subito per tutti i preventivi. Le colonne del preventivo restano nel database, non usate. Per un prezzo diverso su un lavoro si usa il prezzo finale o il prezzo scritto sulla riga.
+- Conseguenza accettata per ora: anche i preventivi già inviati o accettati, in app e nelle statistiche, seguono i prezzi di oggi; il cliente ha la copia partita e la scheda dice "Modificato dopo l'invio".
+- **Predefiniti di ogni nuovo preventivo** nel profilo: IVA, come vede i prezzi, compreso, non compreso, condizioni, firma nel PDF (accesa di partenza: un preventivo firmato vale come accordo). Questi si copiano quando il preventivo nasce, perché sono testi che si adattano al cliente; si cambiano dal pannello d'invio, che offre anche di salvarli come predefiniti.
+- **Prezzo finale**: toccando il totale si scrive quanto si chiede (IVA esclusa, IVA inclusa o sconto %) e lo sconto in euro si calcola da solo; con l'IVA inclusa il totale torna al centesimo. Lo sconto resta un numero in euro sul preventivo, come prima. Una cifra sopra la somma delle voci non si accetta.
+- **Aggiungere a mano**: un + verde fisso in basso a destra al posto della riga "Aggiungi", con ricerca nel listino, scorciatoie per giornate e ore, riga libera (salvabile nel listino), quantità con − e +, stanza.
+- Scartato: un pannello "Prezzi di questo lavoro" nel menu ⋯ (scelta dell'utente: sono impostazioni del listino).
