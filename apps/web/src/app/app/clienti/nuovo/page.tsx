@@ -1,9 +1,8 @@
-import Link from "next/link";
+import { BackButton } from "@/modules/aspetto/back-button";
 import { Suspense } from "react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
-import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { NewClientForm } from "@/modules/clients/new-client-form";
 import { parseHint } from "@/modules/stato/hint";
@@ -16,9 +15,7 @@ export default function NewClientPage({ searchParams }: { searchParams: Search }
   return (
     <main className="page">
       <header className="topbar">
-        <Link href="/app/clienti" className="cb" aria-label="Indietro: Clienti">
-          <Icon name="back" />
-        </Link>
+        <BackButton fallback="/app/clienti" />
         <div className="ttl">Nuovo cliente</div>
         <span className="cb-space" />
       </header>

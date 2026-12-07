@@ -1,3 +1,4 @@
+import { BackButton } from "@/modules/aspetto/back-button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -61,9 +62,7 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <header className="topbar">
-        <Link href="/app/clienti" className="cb" aria-label="Indietro: Clienti">
-          <Icon name="back" />
-        </Link>
+        <BackButton fallback="/app/clienti" />
         <span className="push" />
         <EditClientButton client={client} />
       </header>

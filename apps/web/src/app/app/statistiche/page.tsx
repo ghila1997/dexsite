@@ -1,8 +1,7 @@
-import Link from "next/link";
+import { BackButton } from "@/modules/aspetto/back-button";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
-import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { computeStats } from "@/modules/stato/overview";
@@ -15,9 +14,7 @@ export default function StatsPage() {
   return (
     <main className="page">
       <header className="topbar">
-        <Link href="/app" className="cb" aria-label="Indietro: Home">
-          <Icon name="back" />
-        </Link>
+        <BackButton fallback="/app" />
         <div className="ttl">Come va</div>
         <span className="cb-space" />
       </header>

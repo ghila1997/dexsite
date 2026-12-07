@@ -1,3 +1,4 @@
+import { BackButton } from "@/modules/aspetto/back-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -14,9 +15,7 @@ export default function TuPage() {
   return (
     <main className="page">
       <header className="topbar">
-        <Link href="/app" className="cb" aria-label="Indietro: Home">
-          <Icon name="back" />
-        </Link>
+        <BackButton fallback="/app" />
         <div className="ttl">Tu</div>
         <span className="cb-space" />
       </header>

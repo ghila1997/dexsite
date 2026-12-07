@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackButton } from "@/modules/aspetto/back-button";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
@@ -122,9 +122,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   return (
     <>
       <header className="topbar">
-        <Link href={backHref} className="cb" aria-label={`Indietro: ${client?.name ?? "Home"}`}>
-          <Icon name="back" />
-        </Link>
+        <BackButton fallback={backHref} />
         <div className="ttl">
           {site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}
           <small>
