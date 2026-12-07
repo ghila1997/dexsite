@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
-import { filterClients, filterSites, toPickSites, type PickClientRef, type PickSite } from "./pick";
+import { filterPickClients, toPickClients, toPickSites, type PickClient, type PickClientRef, type PickSite } from "./pick";
 
 export type PickData = { sites: PickSite[]; clients: PickClientRef[] };
 
@@ -20,9 +20,6 @@ export async function loadPickData(): Promise<PickData | null> {
   return { sites: toPickSites(sites ?? []), clients: clients ?? [] };
 }
 
-/** Oltre questo numero di cantieri compare la ricerca. */
-const SEARCH_FROM = 6;
-
 type PickerProps = {
   data: PickData;
   onClose: () => void;
@@ -31,20 +28,37 @@ type PickerProps = {
   title?: string;
   /** Pagina "Nuovo cliente" (es. con il sopralluogo da assegnare). */
   newClientHref?: string;
+  /** Apre direttamente sui cantieri di questo cliente (es. nominato nel vocale, con piu' cantieri). */
+  startClientId?: string;
+  /** Con `startClientId`: apre sul nuovo cantiere di quel cliente. */
+  startNewSite?: boolean;
+  /** Indirizzo gia' scritto nel nuovo cantiere (detto nel vocale). */
+  startAddress?: string;
 };
 
 /**
- * Scelta del cantiere: una riga per cantiere ("Anna · Via Olona, 13"), i piu' recenti in cima: un tocco e fatto.
- * In fondo "Nuovo cliente" e "Altro indirizzo di un cliente" (si sceglie il cliente, si scrive l'indirizzo).
+ * Scelta del cantiere in due passi, il secondo solo se serve: prima il cliente (ricerca sempre presente, i piu'
+ * usati in cima); un cliente con un solo cantiere si sceglie con un tocco, con piu' cantieri si sceglie quale o se
+ * ne aggiunge uno. Il "+" sulla riga aggiunge un cantiere a quel cliente. In fondo "Nuovo cliente".
  */
-export function SitePickerSheet({ data, onClose, onPick, title: firstTitle = "Di quale cantiere?", newClientHref = "/app/clienti/nuovo" }: PickerProps) {
+export function SitePickerSheet({
+  data,
+  onClose,
+  onPick,
+  title: firstTitle = "Di quale cantiere?",
+  newClientHref = "/app/clienti/nuovo",
+  startClientId,
+  startNewSite = false,
+  startAddress = "",
+}: PickerProps) {
+  const clients = useMemo(() => toPickClients(data.sites, data.clients), [data]);
+  const startClient = startClientId ? (clients.find((c) => c.id === startClientId) ?? null) : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  // Altro indirizzo: prima il cliente, poi l'indirizzo.
-  const [step, setStep] = useState<"sites" | "client" | "address">("sites");
-  const [client, setClient] = useState<PickClientRef | null>(null);
-  const [address, setAddress] = useState("");
+  const [client, setClient] = useState<PickClient | null>(startClient);
+  const [step, setStep] = useState<"clients" | "sites" | "address">(startClient ? (startNewSite ? "address" : "sites") : "clients");
+  const [address, setAddress] = useState(startAddress);
 
   async function start(siteId: string) {
     setError(null);
@@ -54,6 +68,22 @@ export function SitePickerSheet({ data, onClose, onPick, title: firstTitle = "Di
       setBusy(null);
       setError(err);
     }
+  }
+
+  function choose(c: PickClient) {
+    setError(null);
+    setClient(c);
+    // Un solo cantiere: e' quello, senza un passo in piu'.
+    if (c.sites.length === 1) return void start(c.sites[0].id);
+    setAddress("");
+    setStep(c.sites.length === 0 ? "address" : "sites");
+  }
+
+  function newSite(c: PickClient) {
+    setError(null);
+    setClient(c);
+    setAddress("");
+    setStep("address");
   }
 
   async function addSite(e: FormEvent) {
@@ -71,54 +101,55 @@ export function SitePickerSheet({ data, onClose, onPick, title: firstTitle = "Di
     await start(row.id);
   }
 
-  function go(next: "sites" | "client") {
+  function back() {
     setError(null);
-    setQuery("");
-    setStep(next);
+    if (step === "address" && client && client.sites.length > 1) return setStep("sites");
+    setStep("clients");
   }
 
-  const title = step === "sites" ? firstTitle : step === "client" ? "Di quale cliente?" : "Nuovo indirizzo";
-  const searchable = step === "sites" ? data.sites.length > SEARCH_FROM : step === "client" ? data.clients.length > SEARCH_FROM : false;
+  const title = step === "clients" ? firstTitle : step === "sites" ? `Quale cantiere di ${client?.name}?` : `Nuovo cantiere di ${client?.name}`;
 
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="row">
-        {step !== "sites" && (
-          <button type="button" className="cb" aria-label="Indietro" onClick={() => (step === "address" ? setStep("client") : go("sites"))}>
+        {step !== "clients" && (
+          <button type="button" className="cb" aria-label="Indietro" onClick={back}>
             <Icon name="back" />
           </button>
         )}
         <h2>{title}</h2>
       </div>
 
-      {searchable && (
-        <div className="search">
-          <Icon name="search" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={step === "sites" ? "Cerca cliente o indirizzo" : "Cerca un cliente"}
-            aria-label="Cerca"
-          />
-        </div>
-      )}
-
-      {step === "sites" && (
+      {step === "clients" && (
         <>
-          {data.sites.length === 0 ? (
-            <p className="muted">Nessun cantiere ancora.</p>
+          {clients.length > 0 && (
+            <div className="search">
+              <Icon name="search" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cerca cliente o indirizzo" aria-label="Cerca cliente" />
+            </div>
+          )}
+          {clients.length === 0 ? (
+            <p className="muted">Nessun cliente ancora.</p>
           ) : (
             <ul className="rows pick-list">
-              {filterSites(data.sites, query).map((s) => (
-                <li key={s.id}>
-                  <button type="button" className="row-open" onClick={() => void start(s.id)} disabled={busy !== null}>
+              {filterPickClients(clients, query).map((c) => (
+                <li key={c.id} className="pick-row">
+                  <button type="button" className="row-open" onClick={() => choose(c)} disabled={busy !== null}>
                     <Icon name="pin" size={18} />
                     <span className="row-text">
-                      <span className="row-title">{s.clientName}</span>
-                      <span className="row-sub">{s.address}</span>
+                      <span className="row-title">{c.name}</span>
+                      <span className="row-sub">
+                        {c.sites.length === 0
+                          ? "Nessun cantiere"
+                          : c.sites.length === 1
+                            ? c.sites[0].address
+                            : `${c.sites.length} cantieri · ${c.sites[0].address}`}
+                      </span>
                     </span>
-                    <span className="muted">{busy === s.id ? "…" : ""}</span>
+                    <span className="muted">{busy === c.sites[0]?.id ? "…" : ""}</span>
+                  </button>
+                  <button type="button" className="cb" aria-label={`Nuovo cantiere di ${c.name}`} onClick={() => newSite(c)} disabled={busy !== null}>
+                    <Icon name="plus" size={18} />
                   </button>
                 </li>
               ))}
@@ -128,43 +159,35 @@ export function SitePickerSheet({ data, onClose, onPick, title: firstTitle = "Di
             <Link href={newClientHref} className="btn">
               <Icon name="plus" size={18} /> Nuovo cliente
             </Link>
-            {data.clients.length > 0 && (
-              <button type="button" className="link-btn" onClick={() => go("client")}>
-                Altro indirizzo di un cliente
-              </button>
-            )}
           </div>
         </>
       )}
 
-      {step === "client" && (
-        <ul className="rows pick-list">
-          {filterClients(data.clients, query).map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                className="row-open"
-                onClick={() => {
-                  setClient(c);
-                  setAddress("");
-                  setError(null);
-                  setStep("address");
-                }}
-              >
-                <span className="row-text">
-                  <span className="row-title">{c.name}</span>
-                </span>
-                <Icon name="next" />
-              </button>
-            </li>
-          ))}
-        </ul>
+      {step === "sites" && client && (
+        <>
+          <ul className="rows pick-list">
+            {client.sites.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="row-open" onClick={() => void start(s.id)} disabled={busy !== null}>
+                  <Icon name="pin" size={18} />
+                  <span className="row-text">
+                    <span className="row-title">{s.address}</span>
+                  </span>
+                  <span className="muted">{busy === s.id ? "…" : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn ghost" onClick={() => newSite(client)} disabled={busy !== null}>
+            <Icon name="plus" size={18} /> Nuovo cantiere
+          </button>
+        </>
       )}
 
       {step === "address" && client && (
         <form className="form" onSubmit={(e) => void addSite(e)} noValidate>
           <label>
-            Indirizzo del nuovo cantiere di {client.name}
+            Indirizzo del nuovo cantiere
             <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Via, numero, città" autoComplete="street-address" />
           </label>
           <button type="submit" className="btn" disabled={busy !== null}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, matchHint, parseHint, type SiteRef } from "./hint";
+import { addressKey, autoSiteId, matchHint, parseHint, type SiteRef } from "./hint";
 
 const sites: SiteRef[] = [
   { id: "s1", address: "Via Olona, 13", clientId: "c1", clientName: "Anna Bianchi" },
@@ -42,8 +42,18 @@ describe("matchHint", () => {
   it("due Anna ma con l'indirizzo: quella giusta", () => {
     expect(matchHint({ name: "Anna", address: "via Dante 5" }, sites)).toMatchObject({ kind: "site", siteId: "s3" });
   });
-  it("cliente noto con piu' cantieri e senza indirizzo: nulla", () => {
-    expect(matchHint({ name: "Marco Gallo", address: null }, sites)).toBeNull();
+  it("cliente noto con piu' cantieri e senza indirizzo: il cliente, il cantiere lo sceglie l'artigiano", () => {
+    expect(matchHint({ name: "Marco Gallo", address: null }, sites)).toMatchObject({ kind: "client", clientName: "Marco Gallo", address: null });
+    expect(autoSiteId({ name: "Marco Gallo", address: null }, sites)).toBeNull();
+  });
+  it("cliente noto ma un indirizzo detto che non e' suo: il cliente con quell'indirizzo, mai il cantiere vecchio", () => {
+    expect(matchHint({ name: "Lucia", address: "via Garibaldi 8" }, sites)).toMatchObject({ kind: "client", clientName: expect.stringContaining("Luc"), address: "via Garibaldi 8" });
+    expect(autoSiteId({ name: "Lucia", address: "via Garibaldi 8" }, sites)).toBeNull();
+  });
+  it("assegna da solo solo con un cantiere unico", () => {
+    expect(autoSiteId({ name: "Lucia", address: null }, sites)).toBe("s2");
+    expect(autoSiteId({ name: "Anna", address: null }, sites)).toBeNull();
+    expect(autoSiteId({ name: "Giulia Fontana", address: null }, sites)).toBeNull();
   });
   it("nessuna corrispondenza: cliente nuovo con quello che e' stato detto", () => {
     expect(matchHint({ name: "Giulia Fontana", address: "Via Verdi 3" }, sites)).toEqual({ kind: "new", name: "Giulia Fontana", address: "Via Verdi 3" });

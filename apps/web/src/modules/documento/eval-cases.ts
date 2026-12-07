@@ -117,6 +117,15 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
+    name: "cliente e indirizzo non diventano note",
+    transcript: "Sono a casa di Massimiliano Iovino in via Garibaldi 8, devo mettere tre prese in cucina.",
+    check: (out) => {
+      const extra = out.add.filter((a) => a.zone !== "items" && /iovino|garibaldi/i.test(`${a.title} ${a.detail ?? ""}`));
+      if (extra.length > 0) return `cliente o indirizzo nelle note: ${describe(out)}`;
+      return items(out).some((a) => a.quantity === 3) ? null : `attese le 3 prese: ${describe(out)}`;
+    },
+  },
+  {
     name: "nessun prezzo inventato",
     transcript: "Smontaggio e rimontaggio dei termosifoni del soggiorno, sono quattro.",
     check: (out) => (out.add.some((a) => a.spoken_price !== null) ? "prezzo inventato" : null),

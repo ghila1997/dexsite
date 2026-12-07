@@ -1733,7 +1733,7 @@ input[type="checkbox"].tick:checked::after {
   line-height: 1.4;
 }
 
-/* "Di chi è?" */
+/* "Cliente e cantiere": sopralluogo da assegnare */
 .assign-box strong {
   font-size: 1.1rem;
 }
@@ -2643,4 +2643,30 @@ input[type="checkbox"].tick:checked::after {
 
 .hero-block .warn-list {
   font-size: 0.88rem;
+}
+
+/* Scelta del cliente: la riga si tocca per scegliere, il "+" aggiunge un cantiere a quel cliente. */
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pick-row > .cb {
+  flex: none;
+}
+
+/* "Dal vocale: Anna · Via Olona 13 · Cambia": assegnato da solo, si corregge con un tocco. */
+.from-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.from-voice-t {
+  min-width: 0;
 }

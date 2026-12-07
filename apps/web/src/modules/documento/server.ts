@@ -3,6 +3,7 @@ import { transcribeUrl } from "@/lib/deepgram";
 import type { ServerEnv } from "@/lib/env-server";
 import { extractClient, extractDocument } from "@/lib/openai";
 import { buildClientMessages } from "@/modules/stato/client-prompt";
+import { autoSiteId } from "@/modules/stato/hint";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { inferKind, toKind } from "@/modules/listino/kind";
@@ -113,6 +114,18 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
         .is("site_id", null)
         .is("client_hint", null);
       if (error) throw new Error("Salvataggio del suggerimento non riuscito");
+    },
+
+    async assignFromHint(inspectionId, hint) {
+      // Il codice decide, non l'AI: solo un cantiere unico (vedi matchHint). Si cambia da "Cambia".
+      const { data: rows, error } = await supabase.from("sites").select("id, address, clients(id, name)");
+      if (error || !rows) return;
+      const siteId = autoSiteId(
+        hint,
+        rows.flatMap((r) => (r.clients ? [{ id: r.id, address: r.address, clientId: r.clients.id, clientName: r.clients.name }] : [])),
+      );
+      if (!siteId) return;
+      await supabase.from("inspections").update({ site_id: siteId }).eq("id", inspectionId).is("site_id", null);
     },
 
     async saveTranscript(noteId, transcript) {

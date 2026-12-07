@@ -100,7 +100,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
     missingBusiness: quote.missingBusiness,
     options: quote.options,
   };
-  const noClient = assigned ? undefined : "Prima scegli di chi è";
+  const noClient = assigned ? undefined : "Prima assegna il cliente";
 
   if (status === "closed") {
     return (

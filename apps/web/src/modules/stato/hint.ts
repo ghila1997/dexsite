@@ -46,9 +46,10 @@ function nameTokens(s: string): string[] {
 export type SiteRef = { id: string; address: string; clientId: string; clientName: string };
 
 /**
- * Dal suggerimento al cantiere, deciso dal codice e mai dall'AI. Si propone un cantiere solo se e' l'unico
- * possibile: con due "Anna" o due indirizzi uguali non si propone nulla (sceglie l'artigiano).
- * Senza nessuna corrispondenza si propone un cliente nuovo con quello che e' stato detto.
+ * Dal suggerimento al cantiere, deciso dal codice e mai dall'AI. Un cantiere solo se e' l'unico possibile (e allora
+ * l'elaborazione lo assegna da sola, `autoSiteId`): con due "Anna" o due indirizzi uguali non si propone nulla.
+ * Un cliente noto con piu' cantieri, o con un indirizzo detto che non e' tra i suoi: si propone il cliente, e
+ * l'artigiano sceglie o aggiunge il cantiere. Senza corrispondenze: un cliente nuovo con quello che e' stato detto.
  */
 export function matchHint(hint: ClientHint | null, sites: SiteRef[]): Suggestion | null {
   if (!hint) return null;
@@ -77,12 +78,21 @@ export function matchHint(hint: ClientHint | null, sites: SiteRef[]): Suggestion
   if (hint.name && nameTokens(hint.name).length > 0) {
     const named = byName(sites);
     const clients = new Set(named.map((s) => s.clientId));
-    if (named.length === 1) return toSite(named[0]);
-    // Cliente noto ma con piu' cantieri, o piu' clienti con quel nome: decide l'artigiano.
-    if (clients.size >= 1) return null;
+    // Detto un indirizzo che non e' tra i cantieri: e' un cantiere nuovo di quel cliente, non quello vecchio.
+    const otherAddress = !!hint.address && addressKey(hint.address).length >= 3;
+    if (named.length === 1 && !otherAddress) return toSite(named[0]);
+    if (clients.size === 1) return { kind: "client", clientId: named[0].clientId, clientName: named[0].clientName, address: hint.address };
+    // Piu' clienti con quel nome: decide l'artigiano.
+    if (clients.size > 1) return null;
   }
 
   return { kind: "new", name: hint.name, address: hint.address };
+}
+
+/** Il cantiere da assegnare da solo: solo quando il suggerimento porta a un cantiere unico. */
+export function autoSiteId(hint: ClientHint | null, sites: SiteRef[]): string | null {
+  const s = matchHint(hint, sites);
+  return s?.kind === "site" ? s.siteId : null;
 }
 
 function toSite(s: SiteRef): Suggestion {

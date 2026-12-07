@@ -539,3 +539,12 @@ Sostituisce, per i nomi dei tipi e i gruppi della vista "Per tipo", [Tipi di voc
 - **Niente sottorighe di materiale dentro la manodopera**: troppe per il cantiere e l'AI sbaglierebbe le quantità. Si scrive quanto spendi di materiale **in totale** ("2 secchi da 40 = 80 €") e l'app lo divide per la quantità. Chi vuole il dettaglio detta il materiale a parte, con la quantità: diventa una riga Materiale.
 - **"Totale" al posto di "Paga {cliente}"** nel riquadro: il nome è già in testa alla scheda.
 - Limite accettato: con un materiale nuovo di cui non si sa ancora il prezzo non si invia; si scrive una stima o si esclude la riga.
+
+## 2026-12-07 — Il cliente detto nel vocale si assegna da solo; scelta del cantiere dal cliente
+
+Sostituisce il "mai assegnato da solo" del cliente nominato nel vocale.
+- **Assegna da solo quando il cantiere è uno solo possibile**: il nome (o l'indirizzo) detto porta a un solo cliente con un solo cantiere. Prima serviva "Conferma" e non lo si notava: sembrava che il cliente non venisse mai preso. Lo decide il codice, non l'AI; la scheda dice "Dal vocale: … · Cambia" finché è aperto. Con due clienti con lo stesso nome, o un indirizzo detto che non è tra i suoi cantieri, non assegna: propone.
+- **Cliente noto con più cantieri o un indirizzo nuovo**: si propone il cliente e si sceglie o si aggiunge il cantiere, con l'indirizzo detto già scritto.
+- **Il nome del cliente non va nelle Note**: era un doppione della proposta.
+- **Scelta del cantiere: prima il cliente**, con la ricerca sempre presente. Un solo cantiere: un tocco (scelto dall'utente: zero tocchi in più). Più cantieri: si sceglie quale o se ne aggiunge uno. Il "+" sulla riga aggiunge un cantiere a quel cliente. Tolto "Altro indirizzo di un cliente".
+- "Di chi è?" diventa **"Cliente e cantiere"** (riquadro) e **"Scegli il cliente"** (pannello): più professionale.

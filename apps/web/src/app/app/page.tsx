@@ -124,7 +124,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
                   <span className="row-text">
                     <span className="row-title">Vocale del {relativeDay(j.startedAt, now)}</span>
                     <span className="row-sub">
-                      {j.processing ? <span className="acc-text">in lavorazione</span> : "Tocca per scegliere di chi è"}
+                      {j.processing ? <span className="acc-text">in lavorazione</span> : "Tocca per assegnare il cliente"}
                       {j.itemCount > 0 && ` · ${j.itemCount} ${j.itemCount === 1 ? "voce" : "voci"}`}
                     </span>
                   </span>

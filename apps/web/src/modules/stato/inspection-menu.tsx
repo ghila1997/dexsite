@@ -107,7 +107,7 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
       {pick && (
         <SitePickerSheet
           data={pick}
-          title="Di chi è?"
+          title="Scegli il cliente"
           newClientHref={`/app/clienti/nuovo?assegna=${inspectionId}`}
           onClose={() => setPick(null)}
           onPick={async (siteId) => {

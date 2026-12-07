@@ -76,7 +76,7 @@ export function RecordFab() {
             <span className="quick-timer num" aria-live="off">
               {formatTime(elapsed)}
             </span>
-            <span className="muted quick-hint">Se vuoi, di&apos; di chi è: «sono da Anna, in via Olona…»</span>
+            <span className="muted quick-hint">Se vuoi, nomina il cliente: «sono da Anna, in via Olona…»</span>
             <div className="quick-acts">
               <button type="button" className="btn ghost" onClick={() => void cancel()}>
                 Annulla

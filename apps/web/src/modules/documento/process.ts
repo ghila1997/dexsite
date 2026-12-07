@@ -33,6 +33,8 @@ export type ProcessDeps = {
   extractClient(transcript: string): Promise<unknown>;
   /** Salva cliente e indirizzo nominati, solo su un sopralluogo ancora da assegnare. */
   saveClientHint(inspectionId: string, hint: { name: string | null; address: string | null }): Promise<void>;
+  /** Se il suggerimento porta a un solo cantiere possibile, assegna il sopralluogo (solo se ancora da assegnare). */
+  assignFromHint(inspectionId: string, hint: { name: string | null; address: string | null }): Promise<void>;
 };
 
 export type ProcessResult = "done" | "skipped" | "error";
@@ -45,7 +47,9 @@ async function suggestClient(note: ClaimedNote, transcript: string, deps: Proces
   try {
     if (!(await deps.needsClientHint(note.inspectionId))) return;
     const hint = parseClientOutput(await deps.extractClient(transcript));
-    if (hint) await deps.saveClientHint(note.inspectionId, hint);
+    if (!hint) return;
+    await deps.saveClientHint(note.inspectionId, hint);
+    await deps.assignFromHint(note.inspectionId, hint);
   } catch {
     // Il suggerimento e' un aiuto: se manca, il cliente si sceglie a mano.
   }
