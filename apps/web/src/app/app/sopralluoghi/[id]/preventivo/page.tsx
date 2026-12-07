@@ -14,6 +14,9 @@ import { toLostReason, toStatus } from "@/modules/stato/status";
 import { QuoteWarningsBox } from "@/modules/preventivo/quote-warnings";
 import { rowToSettings, toVatRate } from "@/modules/preventivo/settings";
 import { Icon } from "@/modules/aspetto/icons";
+import { buildPdfData, changedSince, countWarnings, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
+import { SendQuote } from "@/modules/invio/send-quote";
+import { SentInfo } from "@/modules/invio/sent-info";
 
 export const metadata = { title: "Preventivo · Cantiere" };
 
@@ -44,7 +47,7 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
   ] = await Promise.all([
     sessionUser(supabase),
     supabase.from("inspections").select("id, started_at, sites(address, clients(name))").eq("id", id).maybeSingle(),
-    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions").maybeSingle(),
+    supabase.from("profiles").select("hourly_cost, hourly_rate, daily_rate, default_vat_rate, default_conditions, business_name").maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
     supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
   ]);
@@ -77,6 +80,12 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
   const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
 
   const site = inspection.sites;
+  const sent = parseSnapshot(quoteRow.sent_snapshot);
+  // Confronto con quello inviato: contano solo i contenuti per il cliente (data e numero no).
+  const changed = changedSince(
+    buildPdfData({ quote, settings, business: null, client: { name: site?.clients?.name ?? null, address: site?.address ?? null }, number: null, now: new Date() }),
+    sent,
+  );
   const hasRooms = items.some((i) => i.zone === "items" && i.room?.trim());
 
   return (
@@ -97,6 +106,13 @@ async function QuoteDetail({ params }: { params: Promise<{ id: string }> }) {
       <InternalTotalsCard totals={totals} />
 
       <QuoteStatusControl quoteId={quoteRow.id} status={toStatus(quoteRow.status)} lostReason={toLostReason(quoteRow.lost_reason)} />
+
+      <section className="tile stack-sm send-tile" aria-label="Invio">
+        {sent && quoteRow.sent_at && (
+          <SentInfo quoteId={quoteRow.id} number={formatQuoteNumber(quoteRow.number_year, quoteRow.number)} sentAt={quoteRow.sent_at} changed={changed} />
+        )}
+        <SendQuote quoteId={quoteRow.id} warnings={countWarnings(quote.warnings)} missingBusiness={!profile?.business_name?.trim()} />
+      </section>
 
       <QuoteWarningsBox inspectionId={id} warnings={quote.warnings} />
 

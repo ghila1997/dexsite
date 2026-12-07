@@ -167,3 +167,6 @@ export function themeCss(t: ResolvedTheme): string {
 }
 
 export const DEFAULT_THEME = resolveTheme({ bg: DEFAULT_BG, accent: DEFAULT_ACCENT });
+
+/** Colori del PDF per il cliente: bianco e neutro, non seguono l'aspetto scelto nell'app. */
+export const PDF_COLORS = { ink: "#1a1a1a", soft: "#5c5c5c", line: "#d9d9d9" } as const;

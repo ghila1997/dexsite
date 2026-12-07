@@ -1,0 +1,43 @@
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { pdfResponse } from "@/modules/invio/http";
+import { renderQuotePdf } from "@/modules/invio/pdf";
+import { loadLogo, loadQuoteForPdf, reserveNumber } from "@/modules/invio/server";
+
+// Le rotte girano gia' su Node (Buffer, zlib per il PDF): con cacheComponents "runtime" non si dichiara.
+export const maxDuration = 30;
+
+async function start(context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  if (!z.uuid().safeParse(id).success) return { error: Response.json({ error: "bad_id" }, { status: 400 }) };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: Response.json({ error: "unauthorized" }, { status: 401 }) };
+  return { id, supabase };
+}
+
+/** Guardare il PDF senza inviarlo: com'e' adesso, oppure `?quale=inviato` quello partito all'ultimo invio. */
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const s = await start(context);
+  if ("error" in s) return s.error;
+  const loaded = await loadQuoteForPdf(s.supabase, s.id, new Date());
+  if (!loaded) return Response.json({ error: "not_found" }, { status: 404 });
+  const wantSent = new URL(request.url).searchParams.get("quale") === "inviato";
+  const data = wantSent ? loaded.sent : loaded.current;
+  if (!data) return Response.json({ error: "not_sent" }, { status: 404 });
+  return pdfResponse(await renderQuotePdf(data, await loadLogo(s.supabase, loaded.logoPath)), data);
+}
+
+/** Preparare il PDF da inviare: assegna il numero (una volta sola) e lo scrive nel PDF. Non segna "Inviato". */
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const s = await start(context);
+  if ("error" in s) return s.error;
+  // Con i permessi dell'utente: un preventivo di un altro non esiste e il numero non si assegna.
+  const number = await reserveNumber(s.supabase, s.id);
+  if (!number) return Response.json({ error: "not_found" }, { status: 404 });
+  const loaded = await loadQuoteForPdf(s.supabase, s.id, new Date());
+  if (!loaded) return Response.json({ error: "not_found" }, { status: 404 });
+  return pdfResponse(await renderQuotePdf(loaded.current, await loadLogo(s.supabase, loaded.logoPath)), loaded.current);
+}

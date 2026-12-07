@@ -1,0 +1,145 @@
+import type { ClientQuote, QuoteSettings, QuoteWarnings } from "@/modules/preventivo/types";
+
+/**
+ * Tutto quello che finisce nel PDF, e niente di piu'. E' anche la "fotografia" salvata a ogni invio
+ * (`quotes.sent_snapshot`): per questo e' JSON puro e ha una versione.
+ * Nasce solo da `ClientQuote` (la riga per il cliente non ha acquisto, ricarico, costi ne' margine)
+ * e senza gli avvisi, che possono nominare voci interne.
+ */
+export type QuotePdfData = {
+  v: 1;
+  /** "2026-001"; null = bozza. */
+  number: string | null;
+  /** Giorno del preventivo, "2026-12-07". */
+  date: string;
+  business: {
+    name: string | null;
+    vatNumber: string | null;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+  };
+  client: { name: string | null; address: string | null };
+  quote: Omit<ClientQuote, "warnings">;
+  includedNotes: string | null;
+  excludedNotes: string | null;
+  conditions: string | null;
+};
+
+export type BusinessRow = {
+  business_name?: string | null;
+  vat_number?: string | null;
+  phone?: string | null;
+  contact_email?: string | null;
+  address?: string | null;
+};
+
+export function formatQuoteNumber(year: number | null | undefined, n: number | null | undefined): string | null {
+  if (!year || !n) return null;
+  return `${year}-${String(n).padStart(3, "0")}`;
+}
+
+/** Giorno di Roma di `now`, "aaaa-mm-gg". */
+export function romeDay(now: Date): string {
+  // en-CA scrive le date come aaaa-mm-gg.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export function buildPdfData(input: {
+  quote: ClientQuote;
+  settings: Pick<QuoteSettings, "includedNotes" | "excludedNotes" | "conditions">;
+  business: BusinessRow | null;
+  client: { name: string | null; address: string | null };
+  number: string | null;
+  now: Date;
+}): QuotePdfData {
+  // Gli avvisi restano fuori: possono contenere titoli di voci interne.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { warnings, ...quote } = input.quote;
+  const b = input.business;
+  return {
+    v: 1,
+    number: input.number,
+    date: romeDay(input.now),
+    business: {
+      name: b?.business_name ?? null,
+      vatNumber: b?.vat_number ?? null,
+      phone: b?.phone ?? null,
+      email: b?.contact_email ?? null,
+      address: b?.address ?? null,
+    },
+    client: input.client,
+    quote,
+    includedNotes: input.settings.includedNotes,
+    excludedNotes: input.settings.excludedNotes,
+    conditions: input.settings.conditions,
+  };
+}
+
+/** Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data e dati dell'impresa non contano. */
+export function changedSince(current: QuotePdfData, sent: QuotePdfData | null): boolean {
+  if (!sent) return false;
+  const content = (d: QuotePdfData) => JSON.stringify([d.client, d.quote, d.includedNotes, d.excludedNotes, d.conditions]);
+  return content(current) !== content(sent);
+}
+
+/** Legge una fotografia salvata; null se manca o non e' di una versione nota. */
+export function parseSnapshot(v: unknown): QuotePdfData | null {
+  if (!v || typeof v !== "object") return null;
+  const d = v as Partial<QuotePdfData>;
+  if (d.v !== 1 || typeof d.date !== "string" || !d.quote || !d.business || !d.client) return null;
+  return d as QuotePdfData;
+}
+
+/** "Preventivo 2026-001 - Rossi.pdf": solo caratteri che ogni telefono accetta in un nome di file. */
+export function pdfFileName(number: string | null, clientName: string | null): string {
+  const who = (clientName ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^A-Za-z0-9 .'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40)
+    .trim();
+  const parts = ["Preventivo", number ?? "bozza"];
+  return `${parts.join(" ")}${who ? ` - ${who}` : ""}.pdf`;
+}
+
+/**
+ * Il font standard del PDF (Helvetica) conosce solo i caratteri dell'Europa occidentale (WinAnsi):
+ * accenti, €, ×, · ci sono; segni come − o le emoji no e uscirebbero come simboli strani.
+ * Si traducono i piu' comuni e si tolgono gli altri.
+ */
+const WIN_ANSI_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+const REPLACE: Record<string, string> = { "−": "-", "‐": "-", "‑": "-", "′": "'", "″": '"', "≤": "<=", "≥": ">=", "→": "->", " ": " " };
+
+export function pdfText(s: string): string {
+  let out = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    if (c === 10 || (c >= 32 && c <= 126) || (c >= 160 && c <= 255) || WIN_ANSI_EXTRA.includes(ch)) out += ch;
+    else if (REPLACE[ch]) out += REPLACE[ch];
+    else if (c === 9) out += " ";
+  }
+  return out;
+}
+
+/** Formato di un'immagine dai primi byte: il logo entra nel PDF solo se e' PNG o JPG davvero. */
+export function imageFormat(bytes: Uint8Array): "png" | "jpg" | null {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "png";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  return null;
+}
+
+/** Quante cose "Da controllare": si ricordano nel pannello d'invio, non lo bloccano. */
+export function countWarnings(w: QuoteWarnings): number {
+  return (
+    (w.empty ? 1 : 0) +
+    w.unpriced.length +
+    w.missingQuantity.length +
+    w.missingRate.length +
+    w.blockingTasks.length +
+    w.internalPriced.length +
+    (w.discountTooHigh ? 1 : 0)
+  );
+}

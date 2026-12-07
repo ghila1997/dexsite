@@ -10,8 +10,8 @@ do $$
 declare
   a constant uuid := '00000000-0000-0000-0000-00000000000a';
   b constant uuid := '00000000-0000-0000-0000-00000000000b';
-  ca uuid; sa uuid; ia uuid; qa uuid;
-  n int;
+  ca uuid; sa uuid; ia uuid; qa uuid; ia2 uuid; qa2 uuid;
+  n int; y smallint := extract(year from (now() at time zone 'Europe/Rome'))::smallint;
 begin
   -- ===== A: sopralluogo e preventivo =====
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -81,6 +81,31 @@ begin
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a salvare i predefiniti'; end if;
 
+  -- ===== Invio (tappa 7): numero progressivo e copia di cio' che e' partito =====
+  select r.number into n from public.reserve_quote_number(qa) r;
+  if n <> 1 then raise exception 'primo numero dell''anno: atteso 1, ottenuto %', n; end if;
+  select r.number into n from public.reserve_quote_number(qa) r;
+  if n <> 1 then raise exception 'il numero e'' cambiato al secondo invio (%)', n; end if;
+  insert into public.inspections (site_id) values (sa) returning id into ia2;
+  insert into public.quotes (inspection_id) values (ia2) returning id into qa2;
+  select r.number into n from public.reserve_quote_number(qa2) r;
+  if n <> 2 then raise exception 'secondo preventivo: atteso 2, ottenuto %', n; end if;
+  select count(*) into n from public.quotes where owner_id = a and number_year = y;
+  if n <> 2 then raise exception 'anno del numero sbagliato'; end if;
+  begin
+    update public.quotes set number = 99 where id = qa;
+    raise exception 'A ha potuto scegliere il numero a mano';
+  exception when insufficient_privilege then null;
+  end;
+  update public.quotes set sent_snapshot = '{"v":1}', status = 'sent', sent_at = now() where id = qa;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a salvare la copia inviata'; end if;
+  begin
+    update public.quotes set sent_snapshot = '[1]' where id = qa;
+    raise exception 'copia inviata non oggetto accettata';
+  exception when check_violation then null;
+  end;
+
   -- ===== B non vede e non tocca nulla di A =====
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -102,6 +127,26 @@ begin
   select count(*) into n from public.profiles where default_conditions is not null;
   if n <> 0 then raise exception 'LEAK: B legge le condizioni di A'; end if;
 
+  -- B non vede la copia inviata ne' assegna numeri ai preventivi di A
+  update public.quotes set sent_snapshot = '{}' where id = qa;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B modifica la copia inviata di A'; end if;
+  begin
+    perform public.reserve_quote_number(qa);
+    raise exception 'LEAK: B ha numerato il preventivo di A';
+  exception when no_data_found then null;
+  end;
+  -- il contatore di B parte da 1, indipendente da quello di A
+  declare cb uuid; sb uuid; ib uuid; qb uuid;
+  begin
+    insert into public.clients (name) values ('Cliente B') returning id into cb;
+    insert into public.sites (client_id, address) values (cb, 'Via B') returning id into sb;
+    insert into public.inspections (site_id) values (sb) returning id into ib;
+    insert into public.quotes (inspection_id) values (ib) returning id into qb;
+    select r.number into n from public.reserve_quote_number(qb) r;
+    if n <> 1 then raise exception 'il numero di B non parte da 1 (%)', n; end if;
+  end;
+
   -- B non puo' creare un preventivo sul sopralluogo di A
   begin
     insert into public.quotes (inspection_id) values (ia);
@@ -114,6 +159,8 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   begin perform 1 from public.quotes; raise exception 'anon legge quotes';
+  exception when insufficient_privilege then null; end;
+  begin perform public.reserve_quote_number(qa); raise exception 'anon usa reserve_quote_number';
   exception when insufficient_privilege then null; end;
   reset role;
 end;

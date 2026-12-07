@@ -23,6 +23,9 @@ const row = {
   sent_at: null,
   decided_at: null,
   lost_reason: null,
+  number: null,
+  number_year: null,
+  sent_snapshot: null,
 };
 
 describe("rowToSettings", () => {

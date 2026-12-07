@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import type { DocItem } from "@/modules/documento/types";
+import { buildClientQuote } from "@/modules/preventivo/build";
+import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
+import { buildPdfData, changedSince, countWarnings, formatQuoteNumber, parseSnapshot, pdfFileName, pdfText, romeDay } from "./data";
+
+let seq = 0;
+function item(p: Partial<DocItem>): DocItem {
+  seq++;
+  return {
+    id: `id-${seq}`,
+    zone: "items",
+    title: `Voce ${seq}`,
+    detail: null,
+    room: null,
+    quantity: null,
+    unit: null,
+    visibility: "pdf",
+    excluded: false,
+    touched: false,
+    done: false,
+    blocksPrice: false,
+    linkedItemId: null,
+    sortOrder: seq,
+    catalogItemId: null,
+    catalogGuessId: null,
+    unitPrice: null,
+    materialCost: null,
+    spokenPrice: null,
+    ...p,
+  };
+}
+
+const NOW = new Date("2026-12-07T10:00:00Z");
+
+function data(items: DocItem[], settings = DEFAULT_SETTINGS) {
+  return buildPdfData({
+    quote: buildClientQuote(items, settings),
+    settings,
+    business: { business_name: "Rossi Imbiancature", vat_number: "IT123", phone: null, contact_email: null, address: null },
+    client: { name: "Bianchi", address: "Via Roma 1" },
+    number: "2026-001",
+    now: NOW,
+  });
+}
+
+describe("buildPdfData: nel PDF solo quello che vede il cliente", () => {
+  it("niente acquisto, ricarico, costi, margine, voci interne ne' avvisi", () => {
+    const d = data(
+      [
+        item({ title: "Presa", quantity: 2, unit: "pz", unitPrice: 55, materialCost: 8.37 }),
+        item({ title: "Voce segreta", unitPrice: 999, visibility: "internal" }),
+        item({ title: "Nota segreta", zone: "context", visibility: "internal" }),
+        item({ title: "Attivita segreta", zone: "tasks", blocksPrice: true }),
+      ],
+      { ...DEFAULT_SETTINGS, markup: 37 },
+    );
+    const json = JSON.stringify(d);
+    expect(json).not.toContain("segret");
+    expect(json).not.toContain("8.37");
+    expect(json).not.toContain("materialCost");
+    expect(json).not.toContain("markup");
+    expect(json).not.toContain("warnings");
+    expect(json).not.toContain("999");
+    expect(d.quote.total).toBe(134.2); // 110 + IVA 22%
+  });
+
+  it("e' JSON puro: si salva e si rilegge uguale", () => {
+    const d = data([item({ title: "Presa", unitPrice: 50 })]);
+    expect(parseSnapshot(JSON.parse(JSON.stringify(d)))).toEqual(d);
+  });
+
+  it("dati dell'impresa e del cliente, data di Roma", () => {
+    const d = data([]);
+    expect(d.business.name).toBe("Rossi Imbiancature");
+    expect(d.client).toEqual({ name: "Bianchi", address: "Via Roma 1" });
+    expect(d.date).toBe("2026-12-07");
+  });
+});
+
+describe("changedSince", () => {
+  it("senza invio: niente da segnalare", () => {
+    expect(changedSince(data([]), null)).toBe(false);
+  });
+  it("cambia un prezzo: modificato", () => {
+    const sent = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
+    const now = data([item({ id: "a", title: "Presa", unitPrice: 60 })]);
+    expect(changedSince(now, sent)).toBe(true);
+  });
+  it("cambiano solo data, numero o dati dell'impresa: non modificato", () => {
+    const sent = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
+    const now = { ...sent, date: "2027-01-02", number: "2027-004", business: { ...sent.business, phone: "333" } };
+    expect(changedSince(now, sent)).toBe(false);
+  });
+});
+
+describe("parseSnapshot", () => {
+  it("rifiuta valori rotti", () => {
+    expect(parseSnapshot(null)).toBeNull();
+    expect(parseSnapshot({})).toBeNull();
+    expect(parseSnapshot({ v: 2, date: "x", quote: {}, business: {}, client: {} })).toBeNull();
+  });
+});
+
+describe("numero e nome del file", () => {
+  it("2026-001, null se manca", () => {
+    expect(formatQuoteNumber(2026, 1)).toBe("2026-001");
+    expect(formatQuoteNumber(2026, 1234)).toBe("2026-1234");
+    expect(formatQuoteNumber(null, 3)).toBeNull();
+    expect(formatQuoteNumber(2026, null)).toBeNull();
+  });
+  it("nome del file leggibile e sicuro", () => {
+    expect(pdfFileName("2026-001", "Rossi")).toBe("Preventivo 2026-001 - Rossi.pdf");
+    expect(pdfFileName("2026-001", "Niccolò D'Angelo / Srl")).toBe("Preventivo 2026-001 - Niccolo D'Angelo Srl.pdf");
+    expect(pdfFileName(null, null)).toBe("Preventivo bozza.pdf");
+    expect(pdfFileName("2026-002", "  ")).toBe("Preventivo 2026-002.pdf");
+  });
+  it("giorno di Roma anche a mezzanotte UTC", () => {
+    expect(romeDay(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
+  });
+});
+
+describe("pdfText: solo caratteri che il font del PDF sa scrivere", () => {
+  it("accenti, euro, per e punto in mezzo restano", () => {
+    expect(pdfText("Città: 1.250,50 € · 2 × 3 «ok» – già")).toBe("Città: 1.250,50 € · 2 × 3 «ok» – già");
+  });
+  it("il meno tipografico diventa un trattino, emoji e simboli strani spariscono", () => {
+    expect(pdfText("− 10 €")).toBe("- 10 €");
+    expect(pdfText("Fatto 👍 ✓")).toBe("Fatto  ");
+  });
+  it("gli a capo restano, le tabulazioni diventano spazi", () => {
+    expect(pdfText("a\nb\tc")).toBe("a\nb c");
+  });
+});
+
+describe("countWarnings", () => {
+  it("conta ogni cosa da controllare", () => {
+    const q = buildClientQuote([item({ title: "Senza prezzo" }), item({ title: "Interna", unitPrice: 5, visibility: "internal" })], DEFAULT_SETTINGS);
+    expect(countWarnings(q.warnings)).toBe(2);
+    expect(countWarnings(buildClientQuote([], DEFAULT_SETTINGS).warnings)).toBe(1);
+  });
+});

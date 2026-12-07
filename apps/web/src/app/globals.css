@@ -2131,3 +2131,22 @@ input[type="checkbox"].tick:checked::after {
 .site-head .small-cb .ico {
   color: var(--ink2);
 }
+
+/* ===== Invio del preventivo (tappa 7) ===== */
+.send-tile .send-quote-btn,
+.send-sheet .btn {
+  width: 100%;
+}
+
+.send-tile .link-btn {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.send-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+  word-break: break-word;
+}

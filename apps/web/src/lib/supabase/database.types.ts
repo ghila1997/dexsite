@@ -307,6 +307,9 @@ export type Database = {
           sent_at: string | null;
           decided_at: string | null;
           lost_reason: string | null;
+          number: number | null;
+          number_year: number | null;
+          sent_snapshot: Json | null;
           inspection_id: string;
           owner_id: string;
           updated_at: string;
@@ -330,6 +333,9 @@ export type Database = {
           sent_at?: string | null;
           decided_at?: string | null;
           lost_reason?: string | null;
+          number?: number | null;
+          number_year?: number | null;
+          sent_snapshot?: Json | null;
           inspection_id: string;
           owner_id?: string;
           updated_at?: string;
@@ -352,6 +358,9 @@ export type Database = {
           sent_at?: string | null;
           decided_at?: string | null;
           lost_reason?: string | null;
+          number?: number | null;
+          number_year?: number | null;
+          sent_snapshot?: Json | null;
           inspection_id?: string;
           owner_id?: string;
           updated_at?: string;
@@ -487,6 +496,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      reserve_quote_number: {
+        Args: { p_quote_id: string };
+        Returns: { number: number; number_year: number }[];
+      };
       reopen_inspection: {
         Args: { p_id: string };
         Returns: boolean;

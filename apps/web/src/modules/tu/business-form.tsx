@@ -32,7 +32,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     if (!file) return;
     setMessage(null);
     const ext = logoExt(file.type);
-    if (!ext || !(LOGO_TYPES as readonly string[]).includes(file.type)) return setMessage({ ok: false, text: "Il logo deve essere PNG, JPG o WEBP." });
+    if (!ext || !(LOGO_TYPES as readonly string[]).includes(file.type)) return setMessage({ ok: false, text: "Il logo deve essere PNG o JPG." });
     if (file.size > LOGO_MAX_BYTES) return setMessage({ ok: false, text: "Il logo pesa troppo: massimo 2 MB." });
     setBusy(true);
     const supabase = createClient();
@@ -87,7 +87,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
             </button>
           )}
         </span>
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden onChange={(e) => void upload(e.target.files?.[0])} />
       </section>
 
       <form className="form tile" onSubmit={save} noValidate>

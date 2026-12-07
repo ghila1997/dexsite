@@ -35,9 +35,10 @@ export function parseBusiness(input: Record<string, string>): { ok: true; value:
   return { ok: true, value: out };
 }
 
-export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+/** Solo PNG e JPG: il generatore del PDF non legge il WEBP. */
+export const LOGO_TYPES = ["image/png", "image/jpeg"] as const;
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
-export function logoExt(mime: string): "png" | "jpg" | "webp" | null {
-  return mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : null;
+export function logoExt(mime: string): "png" | "jpg" | null {
+  return mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : null;
 }

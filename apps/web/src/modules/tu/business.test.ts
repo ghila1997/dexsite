@@ -23,9 +23,10 @@ describe("parseBusiness", () => {
 });
 
 describe("logoExt", () => {
-  it("solo png, jpeg, webp", () => {
+  it("solo png e jpeg (il PDF non legge il webp)", () => {
     expect(logoExt("image/png")).toBe("png");
     expect(logoExt("image/jpeg")).toBe("jpg");
+    expect(logoExt("image/webp")).toBeNull();
     expect(logoExt("image/svg+xml")).toBeNull();
   });
 });
