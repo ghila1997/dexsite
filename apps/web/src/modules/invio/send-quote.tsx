@@ -155,7 +155,7 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
 
         {warnings > 0 && (
           <p className="warn-text">
-            {warnings === 1 ? "C'è 1 cosa da controllare" : `Ci sono ${warnings} cose da controllare`} (le trovi nel preventivo). Puoi inviarlo lo stesso.
+            {warnings === 1 ? "C'è 1 punto da verificare" : `Ci sono ${warnings} punti da verificare`} (le trovi nel preventivo). Puoi inviarlo lo stesso.
           </p>
         )}
         {missingBusiness && (

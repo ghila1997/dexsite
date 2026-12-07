@@ -39,7 +39,7 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
   return (
     <details className="hero-warnings" open={startOpen}>
       <summary>
-        {count === 1 ? "1 cosa da controllare" : `${count} cose da controllare`}
+        {count === 1 ? "1 punto da verificare" : `${count} punti da verificare`}
         <Icon name="chevron" size={14} />
       </summary>
       <ul className="warn-list">

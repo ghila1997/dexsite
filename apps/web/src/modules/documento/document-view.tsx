@@ -41,7 +41,7 @@ type Tab = Zone | "photos" | "notes";
 /** Numero nei campi con la virgola, come lo scrive un italiano. */
 const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
 const TABS: { key: Tab; label: string }[] = [
-  { key: "items", label: "Voci" },
+  { key: "items", label: "Lavori" },
   { key: "tasks", label: "Attività" },
   { key: "context", label: "Note" },
   { key: "photos", label: "Foto" },
@@ -253,7 +253,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
             onClick={() => setTab(t.key)}
           >
             {t.label}
-            <span className="tab-n">{count(t.key)}</span>
+            {count(t.key) > 0 && <span className="tab-n">{count(t.key)}</span>}
           </button>
         ))}
       </div>

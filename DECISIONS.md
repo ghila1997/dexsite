@@ -556,3 +556,10 @@ Toglie le foto da "Esplicitamente rimandato" (decisione 2026-12-05): l'artigiano
 - **Solo per l'artigiano**: niente foto nel preventivo né nel PDF per ora. Si aggiungeranno se l'uso lo chiede.
 - **Coda offline come i vocali**: in cantiere la rete manca. Rimpicciolite sul telefono a 1600 px JPEG (circa 300 KB): caricano in fretta e il bucket resta piccolo.
 - **Massimo 10 foto per voce**, private (RLS e bucket per cartella), aggiunte solo a sopralluogo aperto. Eliminando la voce la foto resta senza voce.
+
+## 2026-12-07 — Riepilogo economico compatto e parole da preventivo
+
+- **Il riquadro dei totali diventa una striscia** (imponibile, stato, costi e margine in euro) che apre un pannello con il dettaglio. Prima prendeva metà schermo del telefono sopra le righe, che in cantiere servono di più. Scartati: totale fisso in basso (una fascia in più sempre sopra "Registra vocale") e riquadro grande solo a sopralluogo chiuso (due aspetti per la stessa cosa).
+- **Costi e margine in euro nella striscia**, chiesti dall'artigiano per vedere quanto ci guadagna. Si scrive "Costi" e non "Costi materiali": dentro ci sono anche spese e ore (col costo orario), e il margine deve tornare con la cifra mostrata. Il pannello divide i costi.
+- **Parole da preventivo vero**: Subtotale, Imponibile, Totale IVA inclusa, Costi stimati, Margine lordo, "punti da verificare"; lo stato "Da preparare" diventa **Bozza**; la scheda "Voci" diventa **Lavori**.
+- Scartati per ora (proposti, non scelti): guadagno all'ora con le ore previste, sconto massimo e avviso sotto un minimo. Mai il "netto in tasca" dopo tasse e contributi: dipende dal regime fiscale, un numero sbagliato è peggio di nessuno.

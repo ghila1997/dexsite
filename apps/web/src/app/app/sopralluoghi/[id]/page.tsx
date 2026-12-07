@@ -135,14 +135,14 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar job-bar">
         <BackButton fallback={backHref} />
         <div className="ttl">
-          {site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}
+          <span>{site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}</span>
           <TitleEdit key={job.text ?? ""} inspectionId={inspection.id} title={job.text} provisional={job.provisional} />
           <small>
             {site ? `${site.address} · ` : ""}
-            {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
+            {new Date(inspection.started_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} ·{" "}
             {inspection.status === "open" ? "aperto" : "chiuso"}
           </small>
         </div>

@@ -4,7 +4,7 @@
 
 ## Responsabilità
 
-Il documento vivo di un sopralluogo: righe divise in tre zone (Contesto, Voci di preventivo, Attività) che si aggiornano a ogni vocale e che l'artigiano corregge a mano. Comprende la trascrizione (Deepgram), l'estrazione (OpenAI), il merge nel documento e lo stato di elaborazione di ogni vocale. NON fa: preventivo per il cliente, PDF, promemoria delle attività, ambienti come entità a sé (l'ambiente è un testo facoltativo sulla riga). Prezzi, abbinamento al listino e margine sono descritti in [docs/listino/README.md](../listino/README.md).
+Il documento vivo di un sopralluogo: righe divise in tre zone (Contesto, Lavori — le voci di preventivo —, Attività) che si aggiornano a ogni vocale e che l'artigiano corregge a mano. Comprende la trascrizione (Deepgram), l'estrazione (OpenAI), il merge nel documento e lo stato di elaborazione di ogni vocale. NON fa: preventivo per il cliente, PDF, promemoria delle attività, ambienti come entità a sé (l'ambiente è un testo facoltativo sulla riga). Prezzi, abbinamento al listino e margine sono descritti in [docs/listino/README.md](../listino/README.md).
 
 ## Interfacce
 

@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Icon } from "@/modules/aspetto/icons";
+import { Sheet } from "@/modules/aspetto/sheet";
 import { formatEuro, formatPct } from "@/modules/prezzi/format";
 import type { InternalTotals } from "./build";
 import { FinalPriceButton } from "./final-price-sheet";
@@ -6,59 +10,122 @@ import type { ClientQuote } from "./types";
 
 type Props = {
   totals: InternalTotals;
-  /** I conti del preventivo per il cliente: voci, sconto, IVA, totale. */
+  /** I conti del preventivo per il cliente: subtotale, sconto, IVA, totale. */
   quote: Pick<ClientQuote, "subtotal" | "discount" | "vatRate" | "vat" | "total">;
   clientName: string | null;
-  /** Il preventivo da cui si cambiano prezzo finale, sconto e IVA (toccando il numero grande). */
+  /** Il preventivo da cui si cambiano prezzo finale, sconto e IVA. */
   quoteId: string;
-  /** In alto a destra: lo stato del preventivo. */
+  /** A destra: lo stato del preventivo. */
   aside?: ReactNode;
-  /** Sotto il margine: cosa controllare, quando e' partito. */
+  /** Sotto: cosa verificare, quando e' partito. */
   children?: ReactNode;
 };
 
+/** Margine credibile solo con tutti i costi noti (costo orario per la manodopera a tempo, acquisto dei materiali). */
+const complete = (t: InternalTotals) => !t.laborWithoutCost && t.missingCost.length === 0;
+
 /**
- * Il totale in alto nella scheda: quanto chiedi (IVA esclusa), con voci, sconto, IVA e quanto paga il cliente;
- * sotto, solo per l'artigiano, costi e margine (mai nel preventivo).
+ * Riepilogo economico in cima alla scheda, solo per l'artigiano: una striscia con imponibile, costi e margine.
+ * Toccandola si apre il dettaglio (subtotale, sconto, IVA, totale, costi divisi, margine lordo, sconto e prezzo finale).
  */
 export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, aside, children }: Props) {
-  const pct = q.subtotal > 0 ? q.discount / q.subtotal : 0;
+  const [open, setOpen] = useState(false);
   return (
-    <section className="tile hero totals" aria-label="Totale e margine, solo per te">
-      <div className="hero-top">
-        <span className="label">Al cliente, IVA esclusa · solo per te</span>
+    <section className="tile hero summary" aria-label="Riepilogo economico, riservato">
+      <div className="sum-row">
+        <button type="button" className="sum-open" onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <span className="sum-price">
+            <strong className="num">{formatEuro(t.taxable)}</strong>
+            <span className="muted">IVA esclusa</span>
+            <span className="sum-chev" aria-hidden="true">
+              <Icon name="next" size={16} />
+            </span>
+          </span>
+          <span className="sum-costs">
+            <span>
+              <span className="muted">Costi</span> <b className="num">{formatEuro(t.cost)}</b>
+            </span>
+            {complete(t) ? (
+              <span>
+                <span className="muted">Margine</span>{" "}
+                <b className="num accent">
+                  {formatEuro(t.margin)}
+                  {t.marginPct !== null ? ` · ${formatPct(t.marginPct)}` : ""}
+                </b>
+              </span>
+            ) : (
+              <b className="warn-text">Margine da completare</b>
+            )}
+          </span>
+        </button>
         {aside}
       </div>
-      <FinalPriceButton quoteId={quoteId} clientName={clientName} subtotal={q.subtotal} discount={q.discount} vatRate={q.vatRate}>
-        <strong className="big num">{formatEuro(t.taxable)}</strong>
-      </FinalPriceButton>
-      {q.subtotal > 0 && (
-        <div className="price-lines">
-          <div className="pl">
-            <span className="muted">Voci</span>
-            <span className="num">{formatEuro(q.subtotal)}</span>
-          </div>
-          {q.discount > 0 && (
-            <div className="pl accent">
-              <span>Sconto {new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(pct * 100)}%</span>
-              <span className="num">− {formatEuro(q.discount)}</span>
-            </div>
-          )}
-          <div className="pl">
-            <span className="muted">IVA {q.vatRate}%</span>
-            <span className="num">{formatEuro(q.vat)}</span>
-          </div>
-          <div className="pl strong">
-            <span>Totale</span>
-            <span className="num">{formatEuro(q.total)}</span>
-          </div>
-        </div>
-      )}
-      <div className="hl">
-        <MarginLine t={t} />
-      </div>
       {children}
+      {open && (
+        <Sheet title="Riepilogo economico" onClose={() => setOpen(false)}>
+          <div className="stack">
+            <div>
+              <h2 className="sheet-h">Riepilogo economico</h2>
+              <span className="muted">Riservato: il cliente non lo vede.</span>
+            </div>
+            <div className="price-lines">
+              <Line label="Subtotale" value={q.subtotal} muted />
+              {q.discount > 0 && (
+                <div className="pl accent">
+                  <span>Sconto {new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format((q.discount / q.subtotal) * 100)}%</span>
+                  <span className="num">− {formatEuro(q.discount)}</span>
+                </div>
+              )}
+              <Line label="Imponibile" value={t.taxable} strong />
+              <Line label={`IVA ${q.vatRate}%`} value={q.vat} muted />
+              <Line label="Totale IVA inclusa" value={q.total} strong />
+            </div>
+            <div className="sum-box price-lines">
+              {t.materials > 0 && <Line label="Materiali" value={t.materials} muted />}
+              {t.labor > 0 && <Line label="Manodopera (tuo costo orario)" value={t.labor} muted />}
+              {t.expenses > 0 && <Line label="Spese" value={t.expenses} muted />}
+              <Line label="Costi stimati" value={t.cost} />
+              {complete(t) ? (
+                <div className="pl strong accent">
+                  <span>Margine lordo</span>
+                  <span className="num">
+                    {formatEuro(t.margin)}
+                    {t.marginPct !== null ? ` · ${formatPct(t.marginPct)}` : ""}
+                  </span>
+                </div>
+              ) : (
+                <div className="stack-sm">
+                  <b className="warn-text">Margine da completare</b>
+                  <span className="muted">
+                    {t.laborWithoutCost && "Manca il tuo costo orario (Tu › Prezzi). "}
+                    {t.missingCost.length > 0 && `Senza costo: ${names(t.missingCost)}. Tocca la riga e scrivi quanto ti costa (anche 0).`}
+                  </span>
+                </div>
+              )}
+            </div>
+            <FinalPriceButton
+              quoteId={quoteId}
+              clientName={clientName}
+              subtotal={q.subtotal}
+              discount={q.discount}
+              vatRate={q.vatRate}
+              className="btn ghost"
+            >
+              <Icon name="edit" size={18} /> Sconto e prezzo finale
+            </FinalPriceButton>
+          </div>
+        </Sheet>
+      )}
     </section>
+  );
+}
+
+function Line({ label, value, muted, strong }: { label: string; value: number; muted?: boolean; strong?: boolean }) {
+  return (
+    <div className={strong ? "pl strong" : "pl"}>
+      <span className={muted ? "muted" : undefined}>{label}</span>
+      <span className="num">{formatEuro(value)}</span>
+    </div>
   );
 }
 
@@ -66,38 +133,4 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
 function names(list: string[]): string {
   const shown = list.slice(0, 3).join(", ");
   return list.length > 3 ? `${shown} e altre ${list.length - 3}` : shown;
-}
-
-/**
- * Margine solo se i costi sono tutti noti: con la manodopera senza costo orario, o con voci che hanno un prezzo
- * ma nessun costo (una lavorazione al mq senza il materiale dentro), sarebbe gonfiato e si dice cosa manca.
- */
-function MarginLine({ t }: { t: InternalTotals }) {
-  const parts = [
-    t.materials > 0 && `materiali ${formatEuro(t.materials)}`,
-    t.labor > 0 && `manodopera ${formatEuro(t.labor)}`,
-    t.expenses > 0 && `spese ${formatEuro(t.expenses)}`,
-  ].filter(Boolean);
-  const costLine = `Costi ${formatEuro(t.cost)}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
-  if (t.laborWithoutCost || t.missingCost.length > 0) {
-    return (
-      <>
-        <span className="warn-text">Margine da completare</span>
-        <span className="muted">
-          {t.laborWithoutCost && "Manca il tuo costo orario (Tu › Prezzi). "}
-          {t.missingCost.length > 0 &&
-            `Senza costo: ${names(t.missingCost)}. Tocca la voce e scrivi quanto ti costa (anche 0). `}
-          {costLine}
-        </span>
-      </>
-    );
-  }
-  return (
-    <>
-      <span className="accent">
-        Margine {t.marginPct !== null ? formatPct(t.marginPct) : ""} · {formatEuro(t.margin)}
-      </span>
-      <span className="muted">{costLine}</span>
-    </>
-  );
 }

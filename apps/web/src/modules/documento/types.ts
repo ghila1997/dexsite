@@ -3,7 +3,7 @@ export type Zone = (typeof ZONES)[number];
 
 export const ZONE_LABELS: Record<Zone, string> = {
   context: "Contesto",
-  items: "Voci di preventivo",
+  items: "Lavori",
   tasks: "Attività",
 };
 

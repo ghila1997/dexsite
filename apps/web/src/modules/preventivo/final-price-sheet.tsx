@@ -32,15 +32,18 @@ function parseAmount(text: string): number | null | undefined {
 const pctText = (r: number) => `${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 1 }).format(r * 100)}%`;
 
 /** Il prezzo finale: si scrive la cifra che si vuole chiedere e lo sconto si calcola da solo. Qui anche l'IVA del lavoro. */
-export function FinalPriceButton({ quoteId, clientName, subtotal, discount, vatRate, children }: Props) {
+export function FinalPriceButton({ quoteId, clientName, subtotal, discount, vatRate, children, className }: Props & { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="final-price-btn" onClick={() => setOpen(true)} aria-label="Cambia prezzo finale, sconto e IVA">
+      {/* Con una classe propria e' un pulsante normale, con il suo testo; senza, il numero con la matita. */}
+      <button type="button" className={className ?? "final-price-btn"} onClick={() => setOpen(true)} aria-label={className ? undefined : "Cambia prezzo finale, sconto e IVA"}>
         {children}
-        <span className="cb small-cb" aria-hidden="true">
-          <Icon name="edit" size={16} />
-        </span>
+        {!className && (
+          <span className="cb small-cb" aria-hidden="true">
+            <Icon name="edit" size={16} />
+          </span>
+        )}
       </button>
       {open && (
         <Sheet title="Prezzo finale" onClose={() => setOpen(false)}>
@@ -102,7 +105,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
     <form className="form" onSubmit={submit} noValidate>
       <h2>Quanto chiedi{clientName ? ` a ${clientName}` : ""}?</h2>
       <p className="muted">
-        Le voci fanno {formatEuro(subtotal)}. Scrivi la cifra che vuoi: la differenza diventa sconto.
+        Subtotale {formatEuro(subtotal)}. Scrivi la cifra che vuoi: la differenza diventa sconto.
       </p>
       <div className="tabs fill" role="group" aria-label="Cosa scrivi">
         <button type="button" className="tab" aria-pressed={mode === "excl"} onClick={() => switchMode("excl")}>
@@ -136,7 +139,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
       {preview && (
         <div className="price-preview">
           <div className="pl">
-            <span className="muted">Voci</span>
+            <span className="muted">Subtotale</span>
             <span className="num">{formatEuro(subtotal)}</span>
           </div>
           {preview.discount > 0 && (
@@ -150,7 +153,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
             <span className="num">{formatEuro(preview.vat)}</span>
           </div>
           <div className="pl strong">
-            <span>Totale</span>
+            <span>Totale IVA inclusa</span>
             <span className="num">{formatEuro(preview.total)}</span>
           </div>
         </div>
