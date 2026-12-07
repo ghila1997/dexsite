@@ -9,7 +9,7 @@ import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { searchCatalog } from "@/modules/documento/add-search";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { KINDS, KIND_ICON, KIND_LABEL, KIND_PLURAL, holdsMaterial, type ItemKind } from "./kind";
+import { KIND_ICON, KIND_LABEL, KIND_PLURAL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "./kind";
 import type { CatalogEntry } from "./types";
 
 type Values = {
@@ -19,14 +19,12 @@ type Values = {
   price: number | null;
   material_cost: number | null;
   included_material: string | null;
+  material_included: boolean;
   synonyms: string[];
 };
 
-/** I tipi che si scelgono per una voce nuova: la manodopera a tempo sta nelle tariffe di Tu › Prezzi. */
-const NEW_KINDS: ItemKind[] = ["work", "material", "expense"];
-
 const KIND_HINT: Record<ItemKind, string> = {
-  work: "un lavoro: al mq, a punto, a corpo",
+  work: "il tuo lavoro: al mq, a punto, a corpo",
   material: "quello che compri e fornisci",
   labor: "tempo, a ore o a giornate",
   expense: "smaltimento, noleggio, trasferta",
@@ -39,8 +37,8 @@ const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: s
     firstLabel: "Prezzo al cliente (€)",
     firstHint: "per unità",
     second: "material_cost",
-    secondLabel: "Costo del materiale dentro (€, facoltativo)",
-    secondHint: "per il tuo margine, anche 0",
+    secondLabel: "Quanto ti costa (€, facoltativo)",
+    secondHint: "il materiale, per il margine; anche 0",
   },
   material: {
     first: "material_cost",
@@ -69,7 +67,7 @@ const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: s
 };
 
 /** Legge e valida il form di una voce. Restituisce i valori o un messaggio d'errore. */
-function readForm(form: HTMLFormElement, kind: ItemKind): Values | string {
+function readForm(form: HTMLFormElement, kind: ItemKind, withMaterial: boolean): Values | string {
   const f = new FormData(form);
   const name = String(f.get("name") ?? "").trim();
   if (!name) return "Il nome è obbligatorio.";
@@ -85,8 +83,9 @@ function readForm(form: HTMLFormElement, kind: ItemKind): Values | string {
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 20);
-  const included = holdsMaterial(kind) ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
-  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, included_material: included, synonyms };
+  const material = holdsMaterial(kind) && withMaterial;
+  const included = material ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
+  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, included_material: included, material_included: material, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
@@ -120,15 +119,15 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
   const [kind, setKind] = useState<ItemKind>(entry?.kind ?? "work");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [withMaterial, setWithMaterial] = useState(entry?.materialIncluded ?? false);
   const spec = FIELDS[kind];
   const valueOf = (field: "price" | "material_cost" | null) =>
     !entry || !field ? "" : showNum(field === "price" ? entry.price : entry.materialCost);
-  const kinds = entry?.kind === "labor" ? KINDS : NEW_KINDS;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const values = readForm(e.currentTarget, kind);
+    const values = readForm(e.currentTarget, kind, withMaterial);
     if (typeof values === "string") return setError(values);
     setBusy(true);
     const supabase = createClient();
@@ -144,8 +143,16 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
   return (
     <form className="form" onSubmit={submit} noValidate>
       <div className="kind-pick" role="radiogroup" aria-label="Tipo di voce">
-        {kinds.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} className="kind-opt" onClick={() => setKind(k)}>
+        {PICK_KINDS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={pickKind(kind) === k}
+            className="kind-opt"
+            // Una voce a tempo resta a tempo: "Manodopera" e' la stessa scelta.
+            onClick={() => setKind(k === "work" && kind === "labor" ? "labor" : k)}
+          >
             <Icon name={KIND_ICON[k]} size={22} />
             <b>{KIND_LABEL[k]}</b>
             <span>{KIND_HINT[k]}</span>
@@ -174,11 +181,19 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
         </label>
       )}
       {holdsMaterial(kind) && (
-        <label>
-          Materiale compreso (facoltativo)
-          <input name="included_material" defaultValue={entry?.includedMaterial ?? ""} placeholder="es. pittura lavabile" maxLength={200} />
-          <span className="small-note">Si vede sulla riga e nel PDF: il cliente sa che il materiale è già nel prezzo.</span>
-        </label>
+        <>
+          <label className="check">
+            <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Con materiale (il materiale è compreso
+            nel prezzo)
+          </label>
+          {withMaterial && (
+            <label>
+              Quale materiale (facoltativo)
+              <input name="included_material" defaultValue={entry?.includedMaterial ?? ""} placeholder="es. pittura lavabile" maxLength={200} />
+              <span className="small-note">Si vede sulla riga e nel PDF: il cliente sa che il materiale è già nel prezzo.</span>
+            </label>
+          )}
+        </>
       )}
       <label>
         Detta anche (separati da virgola)
@@ -213,8 +228,8 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
     router.refresh();
   }
 
-  const present = KINDS.filter((k) => entries.some((e) => e.kind === k));
-  const byKind = filter === "all" ? entries : entries.filter((e) => e.kind === filter);
+  const present = PICK_KINDS.filter((k) => entries.some((e) => pickKind(e.kind) === k));
+  const byKind = filter === "all" ? entries : entries.filter((e) => pickKind(e.kind) === filter);
   const shown = query.trim() ? searchCatalog(byKind, query, 200) : byKind;
   const unpriced = entries.filter((e) => entryPriceText(e).missing).length;
   const rateText =
@@ -260,7 +275,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
             </button>
             {present.map((k) => (
               <button key={k} type="button" role="tab" className="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>
-                {KIND_PLURAL[k]} <span className="tab-n">{entries.filter((e) => e.kind === k).length}</span>
+                {KIND_PLURAL[k]} <span className="tab-n">{entries.filter((e) => pickKind(e.kind) === k).length}</span>
               </button>
             ))}
           </div>
@@ -291,16 +306,18 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
               return (
                 <li key={entry.id} className="row-item">
                   <button type="button" className="row-open" onClick={() => setEditing(entry)} aria-haspopup="dialog">
-                    <span className="kind-mark" title={KIND_LABEL[entry.kind]}>
-                      <Icon name={KIND_ICON[entry.kind]} size={18} label={KIND_LABEL[entry.kind]} />
+                    <span className="kind-mark" title={kindText(entry.kind, entry.materialIncluded)}>
+                      <Icon name={KIND_ICON[entry.kind]} size={18} label={kindText(entry.kind, entry.materialIncluded)} />
                     </span>
                     <span className="row-text">
                       <span className="row-title">{entry.name}</span>
-                      <span className={price.missing ? "row-sub warn-text" : "row-sub"}>{price.text}</span>
-                      {entry.includedMaterial && holdsMaterial(entry.kind) && (
+                      <span className={price.missing ? "row-sub warn-text" : "row-sub"}>
+                        {kindText(entry.kind, entry.materialIncluded)} · {price.text}
+                      </span>
+                      {entry.materialIncluded && entry.includedMaterial && holdsMaterial(entry.kind) && (
                         <span className="row-incl">
                           <Icon name="bucket" size={14} />
-                          Compreso: {entry.includedMaterial}
+                          Materiale: {entry.includedMaterial}
                         </span>
                       )}
                       {entry.synonyms.length > 0 && <span className="row-sub">detta anche: {entry.synonyms.join(", ")}</span>}

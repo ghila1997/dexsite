@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from "./types";
 import type { DocItem } from "@/modules/documento/types";
 
 function voce(price: number): DocItem {
-  return { id: `v${price}`, zone: "items", title: "Voce", includedMaterial: null, detail: null, room: null, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work" };
+  return { id: `v${price}`, zone: "items", title: "Voce", includedMaterial: null, materialIncluded: false, detail: null, room: null, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work" };
 }
 
 describe("prezzo finale -> sconto", () => {

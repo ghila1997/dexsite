@@ -11,20 +11,37 @@ import type { IconName } from "@/modules/aspetto/icons";
 export const KINDS = ["work", "material", "labor", "expense"] as const;
 export type ItemKind = (typeof KINDS)[number];
 
+/**
+ * Come lo legge l'artigiano: cosa c'e' nel prezzo. Lavoro a misura (work) e a tempo (labor) sono tutti e due
+ * "Manodopera": li distingue solo il calcolo (prezzo scritto o tariffa), dall'unita'.
+ */
 export const KIND_LABEL: Record<ItemKind, string> = {
-  work: "Lavorazione",
+  work: "Manodopera",
   material: "Materiale",
   labor: "Manodopera",
   expense: "Spesa",
 };
 
-/** Plurale, per i filtri del listino. */
+/** Plurale, per i filtri del listino (manodopera a misura e a tempo insieme). */
 export const KIND_PLURAL: Record<ItemKind, string> = {
-  work: "Lavorazioni",
+  work: "Manodopera",
   material: "Materiali",
   labor: "Manodopera",
   expense: "Spese",
 };
+
+/** I tipi che si scelgono a mano: la manodopera a misura o a tempo e' una scelta sola. */
+export const PICK_KINDS: ItemKind[] = ["work", "material", "expense"];
+
+/** Il tipo per i filtri e le scelte: la manodopera a tempo sta con quella a misura. */
+export function pickKind(kind: ItemKind): ItemKind {
+  return kind === "labor" ? "work" : kind;
+}
+
+/** La parola sulla riga: "Manodopera + materiale" quando il materiale e' compreso. */
+export function kindText(kind: ItemKind, materialIncluded: boolean): string {
+  return holdsMaterial(kind) && materialIncluded ? "Manodopera + materiale" : KIND_LABEL[kind];
+}
 
 /** Oggetti del mestiere: cazzuola, barattolo, orologio, scontrino. */
 export const KIND_ICON: Record<ItemKind, IconName> = {

@@ -30,7 +30,7 @@ type Kind = "look" | "included" | "conditions";
 export const VIEW_HELP: Record<PriceView, string> = {
   items: "Ogni voce con il suo prezzo.",
   room: "Le voci divise per stanza, con il totale di ogni stanza. Togli la spunta dove vuoi mostrare solo il totale.",
-  kind: "Le voci divise in lavori, materiali, manodopera e spese, con il totale di ognuno. Togli la spunta dove vuoi mostrare solo il totale.",
+  kind: "Le voci divise in lavori, materiali e spese, con il totale di ognuno. Togli la spunta dove vuoi mostrare solo il totale.",
   total: "L'elenco dei lavori senza prezzi, e solo il totale finale.",
 };
 

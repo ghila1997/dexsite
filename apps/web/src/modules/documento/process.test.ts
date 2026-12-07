@@ -102,7 +102,7 @@ describe("processVoiceNote", () => {
 
   it("ricarica il documento dopo l'AI: una riga toccata nel frattempo non viene sovrascritta", async () => {
     const before: DocItem = {
-      id: "e1", zone: "items", title: "Pareti", includedMaterial: null, detail: null, room: null, quantity: 30, unit: "mq",
+      id: "e1", zone: "items", title: "Pareti", includedMaterial: null, materialIncluded: false, detail: null, room: null, quantity: 30, unit: "mq",
       visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1000,
       spokenTitle: null, kind: "work", catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
     };

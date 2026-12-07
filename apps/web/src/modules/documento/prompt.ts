@@ -54,6 +54,7 @@ Il listino è il vocabolario dell'artigiano.
 ## Materiale compreso
 Un materiale nominato come caratteristica di un lavoro ("tinteggio con lavabile bianca", "posa piastrelle 60x60 gres", "rubinetto compreso") non è una voce a sé: resta nella voce del lavoro, in included_material, con le parole dette ("lavabile bianca"). Il prezzo del lavoro lo comprende già: una voce separata lo farebbe pagare due volte.
 Il materiale diventa una voce sua (kind material) solo se l'artigiano ne dice la quantità ("dieci litri di pittura") o dice che va a parte ("la pittura la conto a parte", "il materiale lo metto a parte"). Nel dubbio resta nel lavoro.
+Se l'artigiano dice solo che il materiale è compreso, senza dire quale ("materiale compreso", "compresa la fornitura"), included_material è "compreso".
 included_material è null se non si nomina nessun materiale, e sempre null per materiali, spese, context e tasks.
 
 ## Tipo di voce

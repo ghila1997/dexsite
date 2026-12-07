@@ -16,6 +16,7 @@ export type Database = {
           material_cost: number | null;
           kind: string;
           included_material: string | null;
+          material_included: boolean;
           name: string;
           owner_id: string;
           price: number | null;
@@ -30,6 +31,7 @@ export type Database = {
           material_cost?: number | null;
           kind?: string;
           included_material?: string | null;
+          material_included?: boolean;
           name: string;
           owner_id?: string;
           price?: number | null;
@@ -43,6 +45,7 @@ export type Database = {
           material_cost?: number | null;
           kind?: string;
           included_material?: string | null;
+          material_included?: boolean;
           name?: string;
           owner_id?: string;
           price?: number | null;
@@ -93,6 +96,7 @@ export type Database = {
           kind: string | null;
           spoken_title: string | null;
           included_material: string | null;
+          material_included: boolean;
           unit_price: number | null;
           created_at: string;
           detail: string | null;
@@ -123,6 +127,7 @@ export type Database = {
           kind?: string | null;
           spoken_title?: string | null;
           included_material?: string | null;
+          material_included?: boolean;
           unit_price?: number | null;
           created_at?: string;
           detail?: string | null;
@@ -152,6 +157,7 @@ export type Database = {
           kind?: string | null;
           spoken_title?: string | null;
           included_material?: string | null;
+          material_included?: boolean;
           unit_price?: number | null;
           created_at?: string;
           detail?: string | null;

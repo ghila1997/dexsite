@@ -9,6 +9,7 @@ function item(over: Partial<DocItem> & { id: string }): DocItem {
     title: "Voce",
     detail: null,
     includedMaterial: null,
+    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -194,8 +195,8 @@ describe("planMerge", () => {
 });
 
 const catalog: CatalogEntry[] = [
-  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, kind: "work", includedMaterial: null, synonyms: [] },
-  { id: "cat-2", name: "Faretto a incasso", unit: "pz", price: 40, materialCost: null, kind: "work", includedMaterial: null, synonyms: ["faretto"] },
+  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, kind: "work", includedMaterial: null, materialIncluded: false, synonyms: [] },
+  { id: "cat-2", name: "Faretto a incasso", unit: "pz", price: 40, materialCost: null, kind: "work", includedMaterial: null, materialIncluded: false, synonyms: ["faretto"] },
 ];
 
 describe("planMerge con listino e prezzi detti", () => {
@@ -286,7 +287,7 @@ describe("planMerge: i tempi detti restano come li scrive l'AI", () => {
 });
 
 describe("planMerge: unita' diverse dal listino", () => {
-  const pittura: CatalogEntry = { id: "cat-p", name: "Pittura lavabile", unit: "l", price: null, materialCost: 10, kind: "material", includedMaterial: null, synonyms: [] };
+  const pittura: CatalogEntry = { id: "cat-p", name: "Pittura lavabile", unit: "l", price: null, materialCost: 10, kind: "material", includedMaterial: null, materialIncluded: false, synonyms: [] };
   it("50 mq abbinati dall'AI a una voce al litro: solo suggerimento, nessun valore copiato", () => {
     const plan = planMerge(
       [],
@@ -355,12 +356,25 @@ describe("planMerge: tipo di voce e parole dette", () => {
   });
 
   describe("materiale compreso", () => {
-    const tinteggio: CatalogEntry = { id: "cat-t", name: "Tinteggio pareti", unit: "mq", price: 9, materialCost: 3, kind: "work", includedMaterial: "pittura lavabile", synonyms: [] };
+    const tinteggio: CatalogEntry = { id: "cat-t", name: "Tinteggio pareti", unit: "mq", price: 9, materialCost: 3, kind: "work", includedMaterial: "pittura lavabile", materialIncluded: true, synonyms: [] };
     const upd = { id: "e1", title: null, detail: null, room: null, quantity: null, unit: null, spoken_price: null };
 
     it("detto nel vocale: resta sulla voce di lavoro", () => {
       const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio sala", kind: "work", included_material: " lavabile bianca " }], update: [] }), "n");
-      expect(plan.inserts[0].includedMaterial).toBe("lavabile bianca");
+      expect(plan.inserts[0]).toMatchObject({ includedMaterial: "lavabile bianca", materialIncluded: true });
+    });
+    it("detto solo 'materiale compreso': con materiale, senza nota", () => {
+      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Presa", kind: "work", included_material: "Materiale compreso" }], update: [] }), "n");
+      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: true });
+    });
+    it("listino con materiale ma senza nota: con materiale anche la riga", () => {
+      const presa: CatalogEntry = { ...tinteggio, id: "cat-p", name: "Presa", unit: "pz", includedMaterial: null };
+      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Presa", quantity: 2, unit: "pz", catalog_item_id: "cat-p" }], update: [] }), "n", [presa]);
+      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: true });
+    });
+    it("niente detto e listino senza materiale: solo manodopera", () => {
+      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio", kind: "work" }], update: [] }), "n");
+      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: false });
     });
     it("abbinata al listino senza materiale detto: prende quello del listino", () => {
       const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio pareti", quantity: 30, unit: "mq", catalog_item_id: "cat-t" }], update: [] }), "n", [tinteggio]);
@@ -388,7 +402,11 @@ describe("planMerge: tipo di voce e parole dette", () => {
         }),
         "n",
       );
-      expect(plan.inserts.map((i) => i.includedMaterial)).toEqual([null, null, null]);
+      expect(plan.inserts.map((i) => [i.includedMaterial, i.materialIncluded])).toEqual([
+        [null, false],
+        [null, false],
+        [null, false],
+      ]);
     });
     it("un aggiornamento aggiunge il materiale a una voce di lavoro non toccata", () => {
       const plan = planMerge([item({ id: "e1", title: "Tinteggio", kind: "work" })], parseAiOutput({ add: [], update: [{ ...upd, included_material: "lavabile" }] }), "n");

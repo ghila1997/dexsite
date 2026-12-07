@@ -15,16 +15,16 @@ const RUNS = 3;
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const CATALOG: CatalogEntry[] = [
-  { id: "cat-presa", name: "Presa Schuko", kind: "work", unit: "pz", price: 55, materialCost: null, includedMaterial: null, synonyms: [] },
-  { id: "cat-tinta", name: "Tinteggio pareti", kind: "work", unit: "mq", price: 9, materialCost: null, includedMaterial: null, synonyms: [] },
-  { id: "cat-pittura", name: "Pittura lavabile", kind: "material", unit: "l", price: null, materialCost: 10, includedMaterial: null, synonyms: [] },
+  { id: "cat-presa", name: "Presa Schuko", kind: "work", unit: "pz", price: 55, materialCost: null, includedMaterial: null, materialIncluded: false, synonyms: [] },
+  { id: "cat-tinta", name: "Tinteggio pareti", kind: "work", unit: "mq", price: 9, materialCost: null, includedMaterial: null, materialIncluded: false, synonyms: [] },
+  { id: "cat-pittura", name: "Pittura lavabile", kind: "material", unit: "l", price: null, materialCost: 10, includedMaterial: null, materialIncluded: false, synonyms: [] },
 ];
 
 type Case = { name: string; transcript: string; check: (rows: PlannedInsert[]) => string | null };
 const voci = (rows: PlannedInsert[]) => rows.filter((r) => r.zone === "items");
 const show = (rows: PlannedInsert[]) =>
   voci(rows)
-    .map((r) => `${r.title} [${r.kind}${r.catalogItemId ? ` · ${r.catalogItemId}` : r.catalogGuessId ? ` · forse ${r.catalogGuessId}` : ""}${r.spokenTitle ? ` · detto «${r.spokenTitle}»` : ""}${r.includedMaterial ? ` · compreso «${r.includedMaterial}»` : ""}]`)
+    .map((r) => `${r.title} [${r.kind}${r.catalogItemId ? ` · ${r.catalogItemId}` : r.catalogGuessId ? ` · forse ${r.catalogGuessId}` : ""}${r.spokenTitle ? ` · detto «${r.spokenTitle}»` : ""}${r.materialIncluded ? ` · con materiale${r.includedMaterial ? ` «${r.includedMaterial}»` : ""}` : ""}]`)
     .join("; ");
 const find = (rows: PlannedInsert[], re: RegExp) => voci(rows).find((r) => re.test(r.title.toLowerCase()));
 
@@ -66,7 +66,7 @@ const CASES: Case[] = [
       const tinta = find(rows, /tinteg|imbianc|pittura pareti/);
       if (!tinta) return `manca il tinteggio: ${show(rows)}`;
       if (voci(rows).some((r) => r.kind === "material")) return `materiale separato: ${show(rows)}`;
-      return /lavabile/i.test(tinta.includedMaterial ?? "") ? null : `materiale compreso perso: ${show(rows)}`;
+      return tinta.materialIncluded && /lavabile/i.test(tinta.includedMaterial ?? "") ? null : `materiale compreso perso: ${show(rows)}`;
     },
   },
   {
@@ -76,7 +76,16 @@ const CASES: Case[] = [
       const tinta = find(rows, /tinteg|imbianc/);
       const mat = voci(rows).find((r) => r.kind === "material");
       if (!tinta || !mat) return `mancano voci: ${show(rows)}`;
-      return tinta.includedMaterial === null ? null : `materiale anche compreso nel lavoro: ${show(rows)}`;
+      return !tinta.materialIncluded ? null : `materiale anche compreso nel lavoro: ${show(rows)}`;
+    },
+  },
+  {
+    name: "materiale compreso senza dire quale",
+    transcript: "In bagno sostituisco il miscelatore del lavandino, materiale compreso.",
+    check: (rows) => {
+      const v = voci(rows);
+      if (v.length !== 1) return `attesa 1 voce: ${show(rows)}`;
+      return v[0].materialIncluded ? null : `con materiale non acceso: ${show(rows)}`;
     },
   },
   {

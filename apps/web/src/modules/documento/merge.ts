@@ -61,6 +61,7 @@ export type PlannedInsert = {
   kind: ItemKind | null;
   detail: string | null;
   includedMaterial: string | null;
+  materialIncluded: boolean;
   room: string | null;
   quantity: number | null;
   unit: string | null;
@@ -78,7 +79,7 @@ export type PlannedInsert = {
 
 export type PlannedUpdate = {
   id: string;
-  patch: { title?: string; detail?: string; includedMaterial?: string; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
+  patch: { title?: string; detail?: string; includedMaterial?: string | null; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
 };
 
 export type MergePlan = {
@@ -104,15 +105,29 @@ export function removedKey(zone: string, title: string): string {
   return `${zone}|${norm(title)}`.slice(0, 400);
 }
 
+/** Parole che dicono solo "c'e' il materiale", senza dire quale: accendono "con materiale" senza nota. */
+const GENERIC_MATERIAL = new Set(["compreso", "incluso", "materiale", "materiale compreso", "materiale incluso", "materiali", "materiali compresi", "si", "sì"]);
+
+/** Il testo detto dall'AI: null se dice solo che il materiale c'e'. */
+export function materialNote(said: string | null | undefined): string | null {
+  const t = said?.trim().slice(0, 200) ?? "";
+  if (!t || GENERIC_MATERIAL.has(t.toLowerCase().replace(/[.!]+$/, ""))) return null;
+  return t;
+}
+
 /**
- * Materiale compreso: quello detto nel vocale vale piu' del predefinito del listino.
- * Un materiale o una spesa non "comprendono" materiale.
+ * "Con materiale" e la nota su quale: quello detto nel vocale vale piu' del predefinito del listino.
+ * Un materiale o una spesa non comprendono materiale.
  */
-export function includedMaterialOf(kind: ItemKind | null, said: string | null, entry: CatalogEntry | undefined): string | null {
-  if (!holdsMaterial(kind)) return null;
-  const spoken = said?.trim().slice(0, 200);
-  if (spoken) return spoken;
-  return entry?.includedMaterial?.trim() || null;
+export function materialOf(
+  kind: ItemKind | null,
+  said: string | null,
+  entry: CatalogEntry | undefined,
+): { included: boolean; note: string | null } {
+  if (!holdsMaterial(kind)) return { included: false, note: null };
+  if (said?.trim()) return { included: true, note: materialNote(said) };
+  if (entry?.materialIncluded) return { included: true, note: entry.includedMaterial?.trim() || null };
+  return { included: false, note: null };
 }
 
 /**
@@ -177,6 +192,7 @@ export function planMerge(
     const unit = a.unit?.trim() || entry?.unit || null;
     const said = a.said?.trim().slice(0, 200) || null;
     const kind: ItemKind | null = a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
+    const material = materialOf(kind, a.included_material, entry);
     return {
       ref: a.ref,
       zone: a.zone,
@@ -187,7 +203,8 @@ export function planMerge(
       // Il tipo: dal listino se abbinata, a tempo se a ore o a giornate, altrimenti quello proposto dall'AI.
       kind,
       detail: a.detail?.trim() || null,
-      includedMaterial: includedMaterialOf(kind, a.included_material, entry),
+      includedMaterial: material.note,
+      materialIncluded: material.included,
       room: a.room?.trim() || null,
       quantity: a.quantity,
       unit,
@@ -219,7 +236,7 @@ export function planMerge(
     if (u.title && u.title.trim()) patch.title = u.title.trim();
     if (u.detail && u.detail.trim()) patch.detail = u.detail.trim();
     if (u.included_material && u.included_material.trim() && row.zone === "items" && holdsMaterial(row.kind))
-      patch.includedMaterial = u.included_material.trim().slice(0, 200);
+      patch.includedMaterial = materialNote(u.included_material);
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
     if (u.quantity !== null) patch.quantity = u.quantity;
     if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();

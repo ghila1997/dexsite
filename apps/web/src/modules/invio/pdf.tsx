@@ -130,7 +130,9 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
                   <View style={s.lineText}>
                     <Text>{t(l.title)}</Text>
                     {sub && <Text style={[s.soft, { fontSize: 9 }]}>{sub}</Text>}
-                    {l.includedMaterial && <Text style={[s.soft, { fontSize: 9 }]}>Materiale compreso: {t(l.includedMaterial)}</Text>}
+                    {l.includedMaterial !== undefined && (
+                      <Text style={[s.soft, { fontSize: 9 }]}>{l.includedMaterial ? `Materiale compreso: ${t(l.includedMaterial)}` : "Materiale compreso"}</Text>
+                    )}
                   </View>
                   {l.showPrice && <Text style={s.amount}>{l.amount !== null ? formatEuro(l.amount) : ""}</Text>}
                 </View>

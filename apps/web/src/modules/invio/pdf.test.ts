@@ -19,6 +19,7 @@ function item(p: Partial<DocItem>): DocItem {
     title: `Voce ${seq}`,
     detail: null,
     includedMaterial: null,
+    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -110,7 +111,7 @@ describe("renderQuotePdf", () => {
 
   it("materiale compreso sotto la voce, in ogni vista", async () => {
     const items = [
-      item({ title: "Tinteggio pareti", kind: "work", quantity: 30, unit: "mq", unitPrice: 9, includedMaterial: "pittura lavabile bianca" }),
+      item({ title: "Tinteggio pareti", kind: "work", quantity: 30, unit: "mq", unitPrice: 9, materialIncluded: true, includedMaterial: "pittura lavabile bianca" }),
       item({ title: "Stucco", kind: "material", quantity: 2, unit: "sacchi", unitPrice: 12 }),
     ];
     for (const groupMode of ["none", "room", "kind"] as const) {

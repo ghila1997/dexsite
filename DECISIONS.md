@@ -522,3 +522,11 @@ Completa i due punti rimandati in "Tipi di voce e abbinamento al listino visibil
 - **Il materiale compreso si vede**: sotto la riga nella scheda e nel PDF ("Materiale compreso: …"), così il cliente sa cosa paga. Testo libero, sulla riga e come predefinito sulla voce di listino; quello detto vale più del listino.
 - **Tipi nel PDF solo come scelta**: quarta vista "Per tipo" (Lavori, Materiali, Manodopera, Spese con i totali e "solo il totale" per tipo), anche come predefinito. Nelle altre viste il cliente non vede etichette di tipo.
 
+
+## 2026-12-07 — Manodopera e materiale al posto di "Lavorazione"
+
+Sostituisce, per i nomi dei tipi e i gruppi della vista "Per tipo", [Tipi di voce e abbinamento al listino visibile](#2026-12-07--tipi-di-voce-e-abbinamento-al-listino-visibile) e [Materiale compreso visibile al posto dell'avviso, vista "Per tipo"](#2026-12-07--materiale-compreso-visibile-al-posto-dellavviso-vista-per-tipo).
+- **Provato al telefono, "Lavorazione" non si capiva**: accanto a "Manodopera" sembrava la stessa cosa, e la sola icona non diceva il tipo. Ora l'artigiano sceglie fra tre: **Manodopera**, **Materiale**, **Spesa**, scritti in testa alla riga.
+- **"Manodopera + materiale" è un interruttore**, "Con materiale", sulla manodopera, spento di serie: acceso dice che il materiale è compreso nel prezzo, con il nome del materiale facoltativo sotto la riga ("Materiale: …") e nel PDF ("Materiale compreso: …"). Scartati: tenere "Lavorazione" (parola da preventivista, non da artigiano) e tre tipi distinti manodopera / materiale / misto (troppi concetti per una scelta che è un sì o un no).
+- **Dentro non cambia il conto**: la manodopera a misura (`work`) e a tempo (`labor`) restano separate e le decide l'unità, perché le tariffe valgono solo a ore e a giornate. Colonna nuova `material_included`; le righe che avevano già un materiale compreso l'hanno acceso.
+- **"Per tipo" ha tre gruppi**: Lavori (tutta la manodopera), Materiali, Spese.

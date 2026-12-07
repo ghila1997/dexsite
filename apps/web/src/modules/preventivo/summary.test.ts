@@ -50,7 +50,7 @@ describe("riassunti di Prezzi e condizioni", () => {
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
   seq++;
-  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work", ...p };
+  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, materialIncluded: false, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work", ...p };
 }
 
 describe("countWarnings", () => {

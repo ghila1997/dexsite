@@ -15,6 +15,7 @@ function item(p: Partial<DocItem>): DocItem {
     title: `Voce ${seq}`,
     detail: null,
     includedMaterial: null,
+    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -357,9 +358,12 @@ describe("vista Per tipo", () => {
     expect(q.subtotal).toBe(220);
     expect(q.taxable).toBe(210);
   });
-  it("righe vecchie senza tipo: vanno nel gruppo del tipo dedotto", () => {
-    const q = buildClientQuote([item({ title: "Ore", quantity: 2, unit: "ore", unitPrice: 40 })], settings({ groupMode: "kind" }));
-    expect(q.groups.map((g) => g.label)).toEqual(["Manodopera"]);
+  it("manodopera a ore e a misura insieme in Lavori; righe vecchie senza tipo dal tipo dedotto", () => {
+    const q = buildClientQuote(
+      [item({ title: "Ore", quantity: 2, unit: "ore", unitPrice: 40 }), item({ title: "Tinteggio", kind: "work", quantity: 1, unitPrice: 9 })],
+      settings({ groupMode: "kind" }),
+    );
+    expect(q.groups.map((g) => [g.label, g.lines.map((l) => l.title)])).toEqual([["Lavori", ["Ore", "Tinteggio"]]]);
   });
   it("solo il totale per un tipo: le righe restano senza prezzo", () => {
     const q = buildClientQuote(
@@ -381,18 +385,22 @@ describe("vista Per tipo", () => {
 });
 
 describe("materiale compreso", () => {
-  it("passa al cliente sulle lavorazioni; manca la chiave se non c'e'", () => {
+  it("passa al cliente sulla manodopera con materiale; manca la chiave se non c'e'", () => {
     const q = buildClientQuote(
       [
-        item({ title: "Tinteggio", kind: "work", quantity: 1, unitPrice: 9, includedMaterial: " lavabile bianca " }),
-        item({ title: "Pittura", kind: "material", quantity: 1, unitPrice: 9, includedMaterial: "strano" }),
+        item({ title: "Tinteggio", kind: "work", quantity: 1, unitPrice: 9, materialIncluded: true, includedMaterial: " lavabile bianca " }),
+        item({ title: "Pittura", kind: "material", quantity: 1, unitPrice: 9, materialIncluded: true, includedMaterial: "strano" }),
         item({ title: "Stucco", kind: "work", quantity: 1, unitPrice: 9 }),
+        item({ title: "Presa", kind: "work", quantity: 1, unitPrice: 9, materialIncluded: true }),
+        item({ title: "Vecchia", kind: "work", quantity: 1, unitPrice: 9, materialIncluded: false, includedMaterial: "nota rimasta" }),
       ],
       settings(),
     );
-    const [a, b, c] = q.groups[0].lines;
+    const [a, b, c, d, e] = q.groups[0].lines;
     expect(a.includedMaterial).toBe("lavabile bianca");
     expect("includedMaterial" in b).toBe(false);
     expect("includedMaterial" in c).toBe(false);
+    expect(d.includedMaterial).toBe("");
+    expect("includedMaterial" in e).toBe(false);
   });
 });

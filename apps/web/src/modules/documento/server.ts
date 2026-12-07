@@ -25,6 +25,7 @@ export function rowToDocItem(r: Row): DocItem {
     kind: toKind(r.kind) ?? inferKind({ unit: r.unit, unitPrice: r.unit_price, materialCost: r.material_cost }),
     detail: r.detail,
     includedMaterial: r.included_material,
+    materialIncluded: r.material_included,
     room: r.room,
     quantity: r.quantity,
     unit: r.unit,
@@ -54,6 +55,7 @@ export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
     price: r.price,
     materialCost: r.material_cost,
     includedMaterial: r.included_material,
+    materialIncluded: r.material_included,
     synonyms: r.synonyms,
   };
 }
@@ -162,6 +164,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               kind: i.kind,
               detail: i.detail,
               included_material: i.includedMaterial,
+              material_included: i.materialIncluded,
               room: i.room,
               quantity: i.quantity,
               unit: i.unit,
@@ -196,7 +199,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
         const patch = {
           ...rest,
           ...(spokenPrice !== undefined ? { spoken_price: spokenPrice } : {}),
-          ...(includedMaterial !== undefined ? { included_material: includedMaterial } : {}),
+          ...(includedMaterial !== undefined ? { included_material: includedMaterial, material_included: true } : {}),
         };
         await supabase.from("inspection_items").update(patch).eq("id", u.id).eq("touched", false);
       }

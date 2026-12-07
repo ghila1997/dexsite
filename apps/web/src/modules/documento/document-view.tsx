@@ -7,10 +7,10 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KINDS, KIND_ICON, KIND_LABEL, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
+import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
 import { groupByRoom, roomKey, roomsOf, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
@@ -132,6 +132,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       material_cost: row.materialCost,
       kind: zone === "items" ? row.kind : null,
       included_material: zone === "items" ? row.includedMaterial : null,
+      material_included: zone === "items" && row.materialIncluded,
       catalog_item_id: catalogItemId,
       room: row.room,
       ...(zone === "context" ? { visibility: "internal" } : {}),
@@ -164,7 +165,8 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       material_cost: entry.materialCost ?? item.materialCost,
       unit: item.unit ?? entry.unit,
       // Il materiale compreso detto resta; se manca si prende quello del listino.
-      included_material: holdsMaterial(entry.kind) ? (item.includedMaterial ?? entry.includedMaterial) : null,
+      material_included: holdsMaterial(entry.kind) && (item.materialIncluded || entry.materialIncluded),
+      included_material: holdsMaterial(entry.kind) ? (item.includedMaterial ?? (entry.materialIncluded ? entry.includedMaterial : null)) : null,
     });
   }
 
@@ -180,6 +182,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         price: item.unitPrice,
         material_cost: item.materialCost,
         included_material: holdsMaterial(item.kind) ? item.includedMaterial : null,
+        material_included: holdsMaterial(item.kind) && item.materialIncluded,
       })
       .select("id")
       .single();
@@ -203,7 +206,9 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       spoken_title: null,
       unit_price: entry && item.unitPrice === entry.price ? null : item.unitPrice,
       material_cost: entry && item.materialCost === entry.materialCost ? null : item.materialCost,
-      included_material: entry && item.includedMaterial === entry.includedMaterial ? null : item.includedMaterial,
+      ...(entry && entry.materialIncluded && item.materialIncluded && item.includedMaterial === entry.includedMaterial
+        ? { material_included: false, included_material: null }
+        : {}),
     });
   }
 
@@ -315,14 +320,14 @@ const KIND: Record<Zone, string> = { items: "voce", tasks: "attività", context:
 
 /** Il costo di una voce, detto come lo pensa l'artigiano per quel tipo. */
 const COST_LABEL: Record<ItemKind, string> = {
-  work: "Costo materiale €/unità",
+  work: "Quanto ti costa €/unità",
   material: "Acquisto €/unità",
   labor: "Acquisto €/unità",
   expense: "Costo €/unità",
 };
 
 const COST_HELP: Record<ItemKind, string> = {
-  work: "Il prezzo al cliente resta fisso. Il costo del materiale dentro (anche 0) serve solo al tuo margine.",
+  work: "Il prezzo al cliente resta fisso. Quanto ti costa (il materiale, anche 0) serve solo al tuo margine.",
   material: "Il prezzo al cliente, se lo scrivi, resta fisso. Vuoto: acquisto più il ricarico di Tu › Prezzi.",
   labor: "Vuoto: la tariffa a ora o a giornata di Tu › Prezzi.",
   expense: "Una spesa passa al cliente al costo, senza ricarico, se non scrivi un prezzo.",
@@ -331,6 +336,7 @@ const COST_HELP: Record<ItemKind, string> = {
 function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [withMaterial, setWithMaterial] = useState(item.materialIncluded);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -361,7 +367,12 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             unit,
             unit_price: unitPrice ?? null,
             material_cost: materialCost ?? null,
-            ...(holdsMaterial(item.kind) ? { included_material: String(f.get("included_material") ?? "").trim().slice(0, 200) || null } : {}),
+            ...(holdsMaterial(item.kind)
+              ? {
+                  material_included: withMaterial,
+                  included_material: withMaterial ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null,
+                }
+              : {}),
           }
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
@@ -382,6 +393,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
 
   // Riga di sintesi sotto il titolo: quantita', prezzo unitario o tariffa, ambiente.
   const facts: string[] = [];
+  if (isItem) facts.push(kindText(item.kind, item.materialIncluded));
   if (item.quantity !== null) facts.push(`${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim());
   if (isItem && figures.source === "rate" && figures.price !== null) {
     facts.push(`tariffa ${formatEuro(figures.price)}/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}`);
@@ -424,7 +436,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <button type="button" className="row-open" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <button type="button" className="row-open" onClick={() => { setWithMaterial(item.materialIncluded); setOpen(true); }} aria-haspopup="dialog">
           {isItem && (
             <span className="kind-mark" title={KIND_LABEL[item.kind]}>
               <Icon name={KIND_ICON[item.kind]} size={18} label={KIND_LABEL[item.kind]} />
@@ -435,10 +447,10 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             {(facts.length > 0 || item.detail) && (
               <span className="row-sub">{[...facts, item.detail].filter(Boolean).join(" · ")}</span>
             )}
-            {isItem && item.includedMaterial && holdsMaterial(item.kind) && (
+            {isItem && item.materialIncluded && item.includedMaterial && holdsMaterial(item.kind) && (
               <span className="row-incl">
                 <Icon name="bucket" size={14} />
-                Compreso: {item.includedMaterial}
+                Materiale: {item.includedMaterial}
               </span>
             )}
           </span>
@@ -538,10 +550,18 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   {COST_HELP[item.kind]}
                 </span>
                 {holdsMaterial(item.kind) && (
-                  <label>
-                    Materiale compreso (facoltativo)
-                    <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
-                  </label>
+                  <>
+                    <label className="check">
+                      <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Con materiale (il materiale è
+                      compreso nel prezzo)
+                    </label>
+                    {withMaterial && (
+                      <label>
+                        Quale materiale (facoltativo)
+                        <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
+                      </label>
+                    )}
+                  </>
                 )}
                 <label>
                   Stanza o gruppo (facoltativo)
@@ -667,13 +687,18 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
           {isItem && (
             <ChoicePop
               title="Tipo di voce"
-              options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
-              current={item.kind}
-              onPick={(v) => void act(() => onUpdate(item.id, { kind: v as ItemKind }))}
+              options={PICK_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+              current={pickKind(item.kind)}
+              onPick={(v) => {
+                if (v === pickKind(item.kind)) return;
+                // Manodopera: a tempo se la riga e' a ore o a giornate, altrimenti a misura. Materiale e spesa non comprendono materiale.
+                const kind: ItemKind = v === "work" ? (laborUnitOf(item.unit) ? "labor" : "work") : (v as ItemKind);
+                void act(() => onUpdate(item.id, { kind, ...(holdsMaterial(kind) ? {} : { material_included: false, included_material: null }) }));
+              }}
             >
               Tipo
               <span className="choice-val">
-                <Icon name={KIND_ICON[item.kind]} size={16} /> {KIND_LABEL[item.kind]} <Icon name="chevron" size={16} />
+                <Icon name={KIND_ICON[item.kind]} size={16} /> {kindText(item.kind, item.materialIncluded)} <Icon name="chevron" size={16} />
               </span>
             </ChoicePop>
           )}

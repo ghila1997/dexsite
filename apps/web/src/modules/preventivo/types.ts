@@ -46,7 +46,7 @@ export type ClientLine = {
   title: string;
   detail: string | null;
   /**
-   * Materiale compreso nel prezzo, se c'e'. Senza materiale la chiave manca (non null): cosi' le copie
+   * Materiale compreso nel prezzo: il nome, o "" se non si e' detto quale. Senza materiale la chiave manca (non null): cosi' le copie
    * dei preventivi inviati prima restano uguali e non risultano "modificate dopo l'invio".
    */
   includedMaterial?: string;

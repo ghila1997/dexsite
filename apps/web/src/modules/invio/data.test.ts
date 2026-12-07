@@ -13,6 +13,7 @@ function item(p: Partial<DocItem>): DocItem {
     title: `Voce ${seq}`,
     detail: null,
     includedMaterial: null,
+    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -145,7 +146,7 @@ describe("changedSince e materiale compreso", () => {
   });
   it("aggiungere il materiale compreso dopo l'invio: modificato", () => {
     const sent = data([item({ id: "a", title: "Tinteggio", unitPrice: 50 })]);
-    const now = data([item({ id: "a", title: "Tinteggio", unitPrice: 50, includedMaterial: "lavabile" })]);
+    const now = data([item({ id: "a", title: "Tinteggio", unitPrice: 50, materialIncluded: true, includedMaterial: "lavabile" })]);
     expect(changedSince(now, sent)).toBe(true);
   });
 });

@@ -7,7 +7,7 @@ import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
-import { holdsMaterial, inferKind, KIND_ICON, KIND_LABEL, type ItemKind } from "@/modules/listino/kind";
+import { holdsMaterial, inferKind, KIND_ICON, kindText, type ItemKind } from "@/modules/listino/kind";
 import { searchCatalog, stepQuantity } from "./add-search";
 import { ZONE_LABELS, type Zone } from "./types";
 
@@ -20,7 +20,8 @@ export type NewRow = {
   materialCost: number | null;
   /** Tipo: dal listino, manodopera per ore e giornate, altrimenti dedotto dai valori. */
   kind: ItemKind;
-  /** Materiale compreso: dalla voce di listino scelta. */
+  /** Con materiale e quale: dalla voce di listino scelta. */
+  materialIncluded: boolean;
   includedMaterial: string | null;
   catalogItemId: string | null;
   room: string | null;
@@ -79,7 +80,7 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
     if (!title) return;
     if (zone === "items") return setPick({ kind: "free", title });
     setBusy(true);
-    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, kind: "work", includedMaterial: null, catalogItemId: null, room: null, saveToCatalog: false });
+    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, kind: "work", materialIncluded: false, includedMaterial: null, catalogItemId: null, room: null, saveToCatalog: false });
     setBusy(false);
     if (ok) onClose();
   }
@@ -131,8 +132,8 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
             {found.map((c) => (
               <li key={c.id}>
                 <button type="button" className="suggest-row" onClick={() => setPick({ kind: "catalog", entry: c })}>
-                  <span className="kind-mark" title={KIND_LABEL[c.kind]}>
-                    <Icon name={KIND_ICON[c.kind]} size={18} label={KIND_LABEL[c.kind]} />
+                  <span className="kind-mark" title={kindText(c.kind, c.materialIncluded)}>
+                    <Icon name={KIND_ICON[c.kind]} size={18} label={kindText(c.kind, c.materialIncluded)} />
                   </span>
                   <span className="settings-t">
                     <b>{c.name}</b>
@@ -225,7 +226,8 @@ function QuantityStep({
       unitPrice: price,
       materialCost: base.materialCost,
       kind: pick.kind === "catalog" ? pick.entry.kind : inferKind({ unit: finalUnit, unitPrice: price, materialCost: base.materialCost }),
-      includedMaterial: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) ? pick.entry.includedMaterial : null,
+      materialIncluded: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) && pick.entry.materialIncluded,
+      includedMaterial: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) && pick.entry.materialIncluded ? pick.entry.includedMaterial : null,
       catalogItemId: base.catalogItemId,
       room: chosenRoom,
       saveToCatalog: free && saveToCatalog && price !== null && !sameName,
