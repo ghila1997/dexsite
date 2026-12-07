@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 
-/** "+ Aggiungi un altro cantiere": un link discreto che apre un pannello con l'indirizzo. */
+/** Il + verde in basso a destra della scheda cliente: apre un pannello con l'indirizzo del nuovo cantiere. */
 export function AddSiteForm({ clientId }: { clientId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -30,8 +30,9 @@ export function AddSiteForm({ clientId }: { clientId: string }) {
 
   return (
     <>
-      <button type="button" className="link-btn" onClick={() => setOpen(true)}>
-        <Icon name="plus" size={18} /> Aggiungi un altro cantiere
+      <div className="fab-space" aria-hidden="true" />
+      <button type="button" className="add-fab" aria-label="Nuovo cantiere" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={30} />
       </button>
       {open && (
         <Sheet title="Nuovo cantiere" onClose={() => setOpen(false)}>

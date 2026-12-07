@@ -124,15 +124,22 @@ function track(set: Set<string>, url: string): string {
 }
 
 /** Pulsante "Foto": sul telefono apre la scelta tra fotocamera e galleria. */
-export function AddPhotoButton({ itemId, label = "Foto", className = "btn ghost" }: { itemId: string | null; label?: string; className?: string }) {
+/** Pulsante che apre fotocamera o galleria; con `fab` e' il + verde in basso a destra (scheda Foto). */
+export function AddPhotoButton({ itemId, label = "Foto", className = "btn ghost", fab = false }: { itemId: string | null; label?: string; className?: string; fab?: boolean }) {
   const { add, busy, canAdd } = usePhotos();
   const input = useRef<HTMLInputElement>(null);
   if (!canAdd) return null;
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()} disabled={busy}>
-        <Icon name="camera" size={18} /> {busy ? "Elaborazione…" : label}
-      </button>
+      {fab ? (
+        <button type="button" className="add-fab" aria-label={busy ? "Elaborazione delle foto…" : "Aggiungi foto"} onClick={() => input.current?.click()} disabled={busy}>
+          <Icon name="plus" size={30} />
+        </button>
+      ) : (
+        <button type="button" className={className} onClick={() => input.current?.click()} disabled={busy}>
+          <Icon name="camera" size={18} /> {busy ? "Elaborazione…" : label}
+        </button>
+      )}
       <input
         ref={input}
         type="file"
@@ -190,13 +197,11 @@ export function PhotosTab() {
   const withItem = voci.filter((v) => photos.some((p) => p.itemId === v.id));
   return (
     <div className="stack">
-      <div className="photo-tab-head">
-        <span className="muted">Uso interno: non compaiono nel preventivo.</span>
-        <AddPhotoButton itemId={null} label="Aggiungi" className="btn small" />
-      </div>
+      <span className="muted">Uso interno: non compaiono nel preventivo.</span>
+      <AddPhotoButton itemId={null} fab />
       <PhotoError />
       {photos.length === 0 && (
-        <p className="muted empty">{canAdd ? "Nessuna foto. Aggiungile da qui o dalla singola riga." : "Nessuna foto."}</p>
+        <p className="muted empty">{canAdd ? "Nessuna foto. Aggiungile con il + o dalla singola riga." : "Nessuna foto."}</p>
       )}
       {free.length > 0 && (
         <div className="tile group stack-sm">
@@ -210,6 +215,7 @@ export function PhotosTab() {
           <PhotoThumbs itemId={v.id} />
         </div>
       ))}
+      {canAdd && <div className="fab-space" aria-hidden="true" />}
     </div>
   );
 }

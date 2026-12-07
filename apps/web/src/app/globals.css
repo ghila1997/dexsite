@@ -844,8 +844,7 @@ audio {
   margin-top: 12px;
 }
 
-.sheet-photos-head,
-.photo-tab-head {
+.sheet-photos-head {
   display: flex;
   align-items: center;
   justify-content: space-between;

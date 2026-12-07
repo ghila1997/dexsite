@@ -27,7 +27,7 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 ## Foto
 
 - **Su una voce**: nel pannello della voce, sezione "Foto" con "Aggiungi" (sul telefono sceglie fotocamera o galleria, anche più foto insieme). Le miniature (fino a 4, poi "+N") stanno sotto la riga; un tocco apre la foto grande.
-- **Del sopralluogo**: scheda "Foto" accanto a Voci, Attività, Note e Vocali, con "Aggiungi foto" (senza voce) e tutte le foto divise per "Del sopralluogo" e per voce.
+- **Del sopralluogo**: scheda "Foto" accanto a Voci, Attività, Note e Vocali, con il + verde in basso a destra per aggiungere foto (senza voce), come in Lavori, Attività e Note, e tutte le foto divise per "Del sopralluogo" e per voce.
 - **Foto grande** (`PhotoViewer` in `modules/foto/photos.tsx`): "Di quale voce" la sposta su un'altra voce o tra quelle del sopralluogo; "Elimina" con conferma toglie prima il file e poi la riga.
 - **Solo per l'artigiano**: non vanno nel preventivo né nel PDF.
 - **Rimpicciolite sul telefono** (`shrink.ts`): lato lungo al massimo 1600 px, JPEG 0,8 (circa 300 KB), orientamento della fotocamera rispettato. Una foto che il browser non sa leggere (es. HEIC su Chrome) dà "Non riesco a leggere una foto".

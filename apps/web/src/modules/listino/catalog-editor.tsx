@@ -275,9 +275,6 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
 
       <div className="sec">
         <h2>Voci</h2>
-        <button type="button" className="btn small" onClick={() => setEditing("new")}>
-          <Icon name="plus" size={16} /> Nuova voce
-        </button>
       </div>
 
       {entries.length > 0 && (
@@ -308,7 +305,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
       )}
 
       {entries.length === 0 ? (
-        <p className="muted">Listino vuoto. Aggiungi una voce o salvala da un sopralluogo.</p>
+        <p className="muted">Listino vuoto. Aggiungi una voce con il + o salvala da un sopralluogo.</p>
       ) : shown.length === 0 ? (
         <p className="muted">Nessuna voce trovata.</p>
       ) : (
@@ -342,6 +339,11 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
           </ul>
         </div>
       )}
+
+      <div className="fab-space" aria-hidden="true" />
+      <button type="button" className="add-fab" aria-label="Nuova voce di listino" onClick={() => setEditing("new")}>
+        <Icon name="plus" size={30} />
+      </button>
 
       {editing && (
         <Sheet title={editing === "new" ? "Nuova voce" : editing.name} onClose={() => setEditing(null)}>

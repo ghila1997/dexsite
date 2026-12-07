@@ -20,13 +20,14 @@ export default function ClientsPage({ searchParams }: { searchParams: Search }) 
     <main className="page">
       <header className="page-head row">
         <h1>Clienti</h1>
-        <Link className="cb acc push" href="/app/clienti/nuovo" aria-label="Nuovo cliente">
-          <Icon name="plus" />
-        </Link>
       </header>
       <Suspense fallback={<PageSkeleton />}>
         <ClientList searchParams={searchParams} />
       </Suspense>
+      <div className="fab-space" aria-hidden="true" />
+      <Link className="add-fab" href="/app/clienti/nuovo" aria-label="Nuovo cliente">
+        <Icon name="plus" size={30} />
+      </Link>
       <BottomNav active="clienti" />
     </main>
   );
@@ -52,12 +53,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
 
   if (!clients || clients.length === 0)
     return (
-      <div className="tile stack">
-        <p className="muted">Nessun cliente.</p>
-        <Link className="btn" href="/app/clienti/nuovo">
-          Nuovo cliente
-        </Link>
-      </div>
+      <p className="muted empty">Nessun cliente. Aggiungilo con il +.</p>
     );
 
   const byId = new Map(clients.map((c) => [c.id, c]));

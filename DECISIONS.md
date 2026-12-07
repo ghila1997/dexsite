@@ -580,3 +580,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Numero della riga al posto dell'icona del tipo**, lo stesso nel PDF: al telefono il cliente dice "la 3" e l'artigiano la ritrova. Il numero segue l'ordine del PDF (gruppi della vista scelta), non quello della lista: così coincide sempre. Interne, escluse e manodopera senza ore non vanno al cliente e non hanno numero ("–"). Il numero si calcola, non si salva: le copie dei preventivi già inviati non cambiano.
 - **Sintesi come una riga di preventivo**: tipo · quantità × prezzo · ambiente.
 - **In lista solo ciò che conta per il cliente o va sistemato**: avvisi, "interna", "esclusa". "Dal listino", "fuori listino", "modificata" e «Dettato: … · Scollega» erano controlli dell'artigiano che raddoppiavano l'altezza di ogni riga: il dettato va nel pannello della riga, sotto "Prezzi dal listino"; "Scollega dal listino" c'era già tra le azioni. Resta sulla riga il "Dal listino: …?" (Collega / Ignora), perché chiede una decisione.
+
+## 2026-12-07 — Il + verde per aggiungere, ovunque
+
+- Ogni schermata che crea qualcosa usa lo stesso + verde fluttuante in basso a destra, come già nel sopralluogo: Clienti (nuovo cliente), Listino (nuova voce), scheda cliente (nuovo cantiere), scheda Foto (aggiungi foto). Tolti i pulsanti "Nuovo cliente", "Nuova voce", "Aggiungi un altro cantiere" e "Aggiungi" che stavano in punti diversi: un gesto solo da imparare.
+- Sulle pagine con la barra in basso il + sta sopra la barra, a destra; il microfono al centro resta il gesto principale.
+- Restano pulsanti normali dove si aggiunge dentro un pannello (scelta del cliente, foto nella scheda della riga): un + fluttuante sopra un pannello si confonderebbe.
