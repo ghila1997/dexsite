@@ -204,6 +204,8 @@ export type Database = {
           started_at: string;
           status: string;
           client_hint: Json | null;
+          title: string | null;
+          title_source: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -214,6 +216,8 @@ export type Database = {
           started_at?: string;
           status?: string;
           client_hint?: Json | null;
+          title?: string | null;
+          title_source?: string | null;
         };
         Update: {
           closed_at?: string | null;
@@ -223,6 +227,8 @@ export type Database = {
           started_at?: string;
           status?: string;
           client_hint?: Json | null;
+          title?: string | null;
+          title_source?: string | null;
         };
         Relationships: [
           {
@@ -520,6 +526,14 @@ export type Database = {
       };
       reopen_inspection: {
         Args: { p_id: string };
+        Returns: boolean;
+      };
+      search_inspections: {
+        Args: { q: string };
+        Returns: string[];
+      };
+      set_inspection_title: {
+        Args: { p_id: string; p_title: string | null; p_source: string | null };
         Returns: boolean;
       };
     };

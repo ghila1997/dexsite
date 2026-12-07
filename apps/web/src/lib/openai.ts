@@ -1,6 +1,7 @@
 import type { ServerEnv } from "./env-server";
 import { AI_RESPONSE_SCHEMA, type ChatMessage } from "@/modules/documento/prompt";
 import { CLIENT_SCHEMA } from "@/modules/stato/client-prompt";
+import { TITLE_SCHEMA } from "@/modules/stato/title";
 
 const TIMEOUT_MS = 45_000;
 
@@ -12,6 +13,11 @@ export function extractDocument(env: ServerEnv, messages: ChatMessage[], fetchIm
 /** Cliente e indirizzo nominati nel vocale (chiamata piccola e separata). */
 export function extractClient(env: ServerEnv, messages: ChatMessage[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
   return callJson(env, messages, "cliente_nominato", CLIENT_SCHEMA, fetchImpl);
+}
+
+/** Il titolo del lavoro, letto tutto il sopralluogo (chiamata piccola e separata). */
+export function suggestTitle(env: ServerEnv, messages: ChatMessage[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
+  return callJson(env, messages, "titolo_lavoro", TITLE_SCHEMA, fetchImpl);
 }
 
 async function callJson(

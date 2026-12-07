@@ -24,6 +24,7 @@ function checkReadable(bg: (typeof THEME_BGS)[number], accent: string) {
     expect(contrast(vars.ink, surface), `testo su ${surface}`).toBeGreaterThanOrEqual(MIN_TEXT);
     expect(contrast(vars.ink2, surface), `testo secondario su ${surface}`).toBeGreaterThanOrEqual(MIN_TEXT);
     expect(contrast(vars.warn, surface), `avviso su ${surface}`).toBeGreaterThanOrEqual(MIN_TEXT);
+    expect(contrast(vars.info, surface), `inviato su ${surface}`).toBeGreaterThanOrEqual(MIN_TEXT);
     expect(contrast(vars.ok, surface), `ok su ${surface}`).toBeGreaterThanOrEqual(MIN_TEXT);
   }
   for (const surface of [s.bg, s.tile, s.hero]) {

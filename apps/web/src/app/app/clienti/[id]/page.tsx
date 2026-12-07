@@ -167,8 +167,10 @@ function JobLine({ job: j, now }: { job: Job; now: Date }) {
     <li>
       <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
         <span className="row-text">
-          <span className="row-title">Sopralluogo del {new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>
-          <span className={sub.warn ? "row-sub warn-text" : "row-sub"}>{sub.text}</span>
+          <span className={j.titleProvisional ? "row-title job-title provisional" : "row-title"}>{j.title ?? "Sopralluogo"}</span>
+          <span className={sub.warn ? "row-sub warn-text" : "row-sub"}>
+            {new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} · {sub.text}
+          </span>
         </span>
         <span className="job-side">
           <span className="num">{j.total !== null ? formatEuro(j.total) : "—"}</span>

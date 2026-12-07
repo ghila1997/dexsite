@@ -64,10 +64,33 @@ export function statusPatch(next: QuoteStatus, reason: LostReason | null, now: D
   };
 }
 
-/** Data detta a parole: oggi, ieri, "3 dic". */
+const romeDate = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/Rome" });
+
+/** Quanti giorni di calendario (a Roma) tra la data e oggi: 0 = oggi, 1 = ieri. Mai negativo. */
+export function calendarDaysAgo(iso: string, now: Date): number {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return 0;
+  const day = (d: Date) => {
+    const [y, m, dd] = romeDate.format(d).split("-").map(Number);
+    return Date.UTC(y, m - 1, dd);
+  };
+  return Math.max(0, Math.round((day(now) - day(t)) / DAY));
+}
+
+/** Data detta a parole: oggi, ieri, "3 dic" (giorni di calendario a Roma). */
 export function relativeDay(iso: string, now: Date): string {
-  const d = daysSince(iso, now);
+  const d = calendarDaysAgo(iso, now);
   if (d === 0) return "oggi";
   if (d === 1) return "ieri";
   return new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Rome" }).format(new Date(iso));
+}
+
+export type DayGroup = "today" | "week" | "earlier";
+export const DAY_GROUP_LABEL: Record<DayGroup, string> = { today: "Oggi", week: "Questa settimana", earlier: "Prima" };
+
+/** In quale gruppo della Home va un lavoro: oggi, negli ultimi 7 giorni, prima (giorni di Roma). */
+export function dayGroup(iso: string, now: Date): DayGroup {
+  const d = calendarDaysAgo(iso, now);
+  if (d === 0) return "today";
+  return d < 7 ? "week" : "earlier";
 }

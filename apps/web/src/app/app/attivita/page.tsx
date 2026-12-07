@@ -71,7 +71,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                     <span className="row-text">
                       <span className="row-title">Risentire {j.clientName} per il preventivo</span>
                       <span className="row-sub">
-                        {j.address} · inviato {j.daysSinceSent} giorni fa{j.total !== null && ` · ${formatEuro(j.total)}`}
+                        {j.title ?? j.address} · inviato {j.daysSinceSent} giorni fa{j.total !== null && ` · ${formatEuro(j.total)}`}
                       </span>
                     </span>
                   </Link>
@@ -118,7 +118,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                       <span className="row-text">
                         <span className={t.done ? "row-title done" : "row-title"}>{t.title}</span>
                         <span className="row-sub">
-                          {t.clientName} · {t.address}
+                          {t.clientName} · {t.jobTitle ?? t.address}
                           {t.blocksPrice && !t.done && <span className="warn-text"> · blocca il prezzo</span>}
                         </span>
                       </span>

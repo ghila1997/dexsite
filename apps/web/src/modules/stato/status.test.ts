@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOLLOW_UP_DAYS, daysSince, needsFollowUp, relativeDay, statusPatch, toLostReason, toStatus } from "./status";
+import { FOLLOW_UP_DAYS, calendarDaysAgo, dayGroup, daysSince, needsFollowUp, relativeDay, statusPatch, toLostReason, toStatus } from "./status";
 
 const now = new Date("2026-12-10T12:00:00Z");
 const ago = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
@@ -45,5 +45,24 @@ describe("stato del preventivo", () => {
     expect(relativeDay(ago(0), now)).toBe("oggi");
     expect(relativeDay(ago(1), now)).toBe("ieri");
     expect(relativeDay(ago(20), now)).toMatch(/nov/);
+  });
+
+  it("giorni di calendario a Roma, non 24 ore: a mezzanotte cambia il giorno", () => {
+    // 23:30 e 00:30 ora di Roma (UTC+1 in inverno): un'ora di distanza, ma ieri e oggi.
+    const late = "2026-12-09T22:30:00Z";
+    const justAfter = new Date("2026-12-09T23:30:00Z");
+    expect(calendarDaysAgo(late, justAfter)).toBe(1);
+    expect(relativeDay(late, justAfter)).toBe("ieri");
+    // 00:10 e 23:50 dello stesso giorno: quasi 24 ore, ma oggi.
+    expect(calendarDaysAgo("2026-12-09T23:10:00Z", new Date("2026-12-10T22:50:00Z"))).toBe(0);
+    expect(calendarDaysAgo("non una data", now)).toBe(0);
+  });
+
+  it("gruppi della Home: oggi, ultimi 7 giorni, prima", () => {
+    expect(dayGroup(ago(0), now)).toBe("today");
+    expect(dayGroup(ago(1), now)).toBe("week");
+    expect(dayGroup(ago(6), now)).toBe("week");
+    expect(dayGroup(ago(7), now)).toBe("earlier");
+    expect(dayGroup(ago(-1), now)).toBe("today"); // orologio avanti: mai nel futuro
   });
 });

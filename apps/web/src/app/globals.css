@@ -4,7 +4,7 @@
  *
  * --bg fondo · --tile riquadro · --hero riquadro in evidenza · --tile2 campo/elemento dentro un riquadro
  * --line linea · --ink testo · --ink2 testo secondario · --acc testo d'accento · --acc-fill pulsante
- * --on-acc testo sul pulsante · --warn avviso · --ok fatto · --backdrop velo dietro i pannelli
+ * --on-acc testo sul pulsante · --warn avviso · --ok fatto · --info inviato · --backdrop velo dietro i pannelli
  */
 
 :root {
@@ -1331,8 +1331,8 @@ audio {
 }
 
 .pill-sent {
-  background: color-mix(in srgb, var(--acc) 18%, transparent);
-  color: var(--acc);
+  background: color-mix(in srgb, var(--info) 18%, transparent);
+  color: var(--info);
 }
 
 .pill-accepted {
@@ -2376,4 +2376,143 @@ input[type="checkbox"].tick:checked::after {
 
 .add-total .num {
   font-size: 1.3rem;
+}
+
+/* Home: testata con lente e ingranaggio; la ricerca aperta va a capo, larga quanto la pagina */
+.home-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-head .head-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-head .head-gear {
+  order: 3;
+}
+
+.home-head > .cb:not(.head-gear) {
+  order: 2;
+}
+
+.home-search {
+  order: 4;
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  color: var(--ink2);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.home-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.home-search:focus-within {
+  border-color: var(--acc);
+}
+
+.home-search .cb {
+  width: 40px;
+  height: 40px;
+  background: var(--tile2);
+}
+
+/* Home: lavori divisi per giorno */
+.day-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-label {
+  margin: 6px 6px 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.job-title {
+  color: var(--ink);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.job-title.provisional {
+  color: var(--ink2);
+  font-style: italic;
+}
+
+.job-empty .row-open {
+  opacity: 0.5;
+}
+
+.pill-open {
+  background: transparent;
+  color: var(--ink2);
+  border: 1px solid var(--line);
+}
+
+/* Scheda: il nome del lavoro sotto il cliente, si tocca per cambiarlo */
+.title-edit {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: underline dotted var(--line);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.title-edit.provisional {
+  color: var(--ink2);
+  font-style: italic;
+}
+
+.title-form input {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--acc);
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.title-error {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--warn);
 }

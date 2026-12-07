@@ -496,3 +496,12 @@ Sostituisce la "Conseguenza accettata per ora" di "Prezzi solo nel profilo, prez
 - Nel database e non nell'app, così vale anche quando lo stato si cambia a mano da "Come va". Usa le colonne già esistenti del preventivo.
 - Su un preventivo inviato, se il listino è cambiato, la scheda offre "Usa i prezzi di oggi" (con conferma), poi si rimanda al cliente. Sugli accettati no: il prezzo accettato non si tocca per sbaglio.
 - I preventivi già usciti al momento del cambio hanno preso i prezzi del listino di quel giorno.
+
+## 2026-12-07 — Home: cliente e lavoro, titolo dall'AI a fine sopralluogo, ricerca
+
+- **Ogni riga dice chi e cosa**: cliente, poi il titolo del lavoro, poi quando e dove. L'indirizzo da solo confondeva (stesso cliente, stessa via, lavori diversi). Divisa in Oggi / Questa settimana / Prima.
+- **Il titolo lo propone l'AI leggendo tutto il sopralluogo** (tutti i vocali e le voci), alla chiusura e quando si prepara l'invio: il primo vocale descrive solo la prima lavorazione, il titolo deve dire il lavoro intero (ristrutturazione totale, impianto elettrico, bagno e cucina). Gira in sottofondo; mentre manca c'è un titolo provvisorio calcolato senza AI. Scartato: titolo dal primo vocale.
+- **Il titolo scritto a mano vince sempre**: salvato con `title_source = 'user'`, l'AI non lo sovrascrive. Si scrive con una funzione del database perché la modifica diretta vale solo per i sopralluoghi aperti.
+- **Ricerca nel database**, ogni parola deve comparire (cliente, via, titolo, voci), sommata ai filtri di stato. Con i permessi di chi cerca: solo i propri sopralluoghi.
+- "Inviato" ha un suo colore (azzurro, calcolato in `theme.ts` come gli altri).
+- Rimandati: filtri per periodo e importo, raggruppare per cliente, titolo nel PDF.

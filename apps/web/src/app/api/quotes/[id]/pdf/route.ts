@@ -1,8 +1,11 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { getServerEnv } from "@/lib/env-server";
 import { createClient } from "@/lib/supabase/server";
 import { pdfResponse } from "@/modules/invio/http";
 import { renderQuotePdf } from "@/modules/invio/pdf";
 import { loadLogo, loadQuoteForPdf, reserveNumber } from "@/modules/invio/server";
+import { titleIfMissing } from "@/modules/stato/title-job";
 
 // Le rotte girano gia' su Node (Buffer, zlib per il PDF): con cacheComponents "runtime" non si dichiara.
 export const maxDuration = 30;
@@ -39,5 +42,14 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   if (!number) return Response.json({ error: "not_found" }, { status: 404 });
   const loaded = await loadQuoteForPdf(s.supabase, s.id, new Date());
   if (!loaded) return Response.json({ error: "not_found" }, { status: 404 });
+  // Un sopralluogo mai chiuso non ha ancora il titolo del lavoro: lo si chiede ora, dopo la risposta.
+  const supabase = s.supabase;
+  after(async () => {
+    try {
+      await titleIfMissing(supabase, getServerEnv(), s.id);
+    } catch {
+      // Senza chiavi o senza rete resta il titolo provvisorio.
+    }
+  });
   return pdfResponse(await renderQuotePdf(loaded.current, await loadLogo(s.supabase, loaded.logoPath)), loaded.current);
 }

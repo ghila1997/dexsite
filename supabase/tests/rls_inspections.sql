@@ -119,6 +119,47 @@ begin
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'A ha riaperto un sopralluogo chiuso'; end if;
 
+  -- ===== Titolo del lavoro: anche a sopralluogo chiuso, solo con la funzione =====
+  begin
+    update public.inspections set title = 'x', title_source = 'user' where id = ia;
+    raise exception 'A ha scritto il titolo senza la funzione';
+  exception when insufficient_privilege then null;
+  end;
+  if not public.set_inspection_title(ia, 'Rifacimento bagno', 'ai') then raise exception 'A: titolo AI non salvato'; end if;
+  if not public.set_inspection_title(ia, 'Bagno e cucina', 'user') then raise exception 'A: titolo a mano non salvato'; end if;
+  if public.set_inspection_title(ia, 'Impianto elettrico', 'ai') then raise exception 'L''AI ha sovrascritto il titolo scritto a mano'; end if;
+  select count(*) into n from public.inspections where id = ia and title = 'Bagno e cucina' and title_source = 'user';
+  if n <> 1 then raise exception 'Titolo a mano perso'; end if;
+  begin
+    perform public.set_inspection_title(ia, 'x', 'hack');
+    raise exception 'Accettata una fonte del titolo non valida';
+  exception when check_violation then null;
+  end;
+  -- Ricerca: ogni parola, in cliente, via, titolo; maiuscole indifferenti; % non e' un jolly
+  select count(*) into n from public.search_inspections('cliente BAGNO');
+  if n <> 1 then raise exception 'Ricerca: attesi 1 risultati, trovati %', n; end if;
+  select count(*) into n from public.search_inspections('via a cucina');
+  if n <> 1 then raise exception 'Ricerca per via e titolo: trovati %', n; end if;
+  select count(*) into n from public.search_inspections('bagno idraulico');
+  if n <> 0 then raise exception 'Ricerca: una parola mancante deve escludere'; end if;
+  select count(*) into n from public.search_inspections('%');
+  if n <> 0 then raise exception 'Ricerca: %% usato come jolly'; end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if public.set_inspection_title(ia, 'hack', 'user') then raise exception 'LEAK: B cambia il titolo di A'; end if;
+  if public.set_inspection_title(ia, null, null) then raise exception 'LEAK: B cancella il titolo di A'; end if;
+  select count(*) into n from public.search_inspections('cliente');
+  if n <> 0 then raise exception 'LEAK: B trova % sopralluoghi di A', n; end if;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if not public.set_inspection_title(ia, null, null) then raise exception 'A non riesce a togliere il titolo'; end if;
+  select count(*) into n from public.inspections where id = ia and title is null and title_source is null;
+  if n <> 1 then raise exception 'Titolo non tolto'; end if;
+
   -- ===== Riaprire: solo con la funzione, solo il proprio =====
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -172,6 +213,10 @@ begin
   begin perform 1 from public.inspections; raise exception 'anon legge inspections';
   exception when insufficient_privilege then null; end;
   begin perform 1 from public.voice_notes; raise exception 'anon legge voice_notes';
+  exception when insufficient_privilege then null; end;
+  begin perform public.search_inspections('a'); raise exception 'anon usa la ricerca';
+  exception when insufficient_privilege then null; end;
+  begin perform public.set_inspection_title(ia, 'x', 'user'); raise exception 'anon cambia un titolo';
   exception when insufficient_privilege then null; end;
   select count(*) into n from storage.objects where bucket_id = 'audio';
   if n <> 0 then raise exception 'anon vede % file audio', n; end if;

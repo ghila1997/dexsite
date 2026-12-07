@@ -34,6 +34,8 @@ export const ACCENT_SETS: Record<ThemeAccentKey, { name: string; base: string }>
 
 const WARN_BASE = "#ff6b52";
 const OK_BASE = "#2cc497";
+/** "Inviato": un blu, mai uguale al verde di "Accettato" qualunque accento si scelga. */
+const INFO_BASE = "#6f97ff";
 
 /** Soglie di contrasto (WCAG): testo 4,5; pulsanti e altri elementi non testuali 3. */
 export const MIN_TEXT = 4.5;
@@ -144,6 +146,7 @@ export function resolveTheme(choice: ThemeChoice): ResolvedTheme {
     "on-acc": onAcc,
     warn: fitTo(WARN_BASE, textSurfaces, MIN_TEXT, dark),
     ok: fitTo(OK_BASE, textSurfaces, MIN_TEXT, dark),
+    info: fitTo(INFO_BASE, textSurfaces, MIN_TEXT, dark),
     backdrop: dark ? "rgb(0 0 0 / 0.6)" : "rgb(17 19 22 / 0.4)",
   };
 

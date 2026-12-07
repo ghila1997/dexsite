@@ -58,6 +58,10 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
       .eq("id", inspectionId);
     if (err) return setError("Non riesco a chiudere il sopralluogo. Riprova.");
     router.refresh();
+    // Il titolo del lavoro dall'AI, letto tutto il sopralluogo: arriva dopo qualche secondo.
+    void fetch(`/api/inspections/${inspectionId}/title`, { method: "POST" })
+      .then((r) => r.ok && router.refresh())
+      .catch(() => {});
   }
 
   const actions: Action[] = [];

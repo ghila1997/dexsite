@@ -2,6 +2,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { rowToDocItem } from "@/modules/documento/server";
 import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
 import { settingsFor, type ProfilePricing } from "@/modules/preventivo/settings";
+import { jobTitle, provisionalTitle } from "./title";
 import { daysSince, needsFollowUp, toLostReason, toStatus, type LostReason, type QuoteStatus } from "./status";
 
 type ItemRow = Database["public"]["Tables"]["inspection_items"]["Row"];
@@ -12,6 +13,7 @@ export type RawInspection = {
   id: string;
   status: string;
   started_at: string;
+  title?: string | null;
   sites: { id?: string; address: string; clients: { id: string; name: string; phone: string | null } | null } | null;
   inspection_items: ItemRow[];
   voice_notes: { status: string }[];
@@ -30,6 +32,13 @@ export type Job = {
   phone: string | null;
   address: string;
   startedAt: string;
+  /** Titolo del lavoro: dell'AI o scritto a mano, altrimenti provvisorio (stanze e voce principale). */
+  title: string | null;
+  titleProvisional: boolean;
+  /** Sopralluogo ancora aperto (si possono aggiungere vocali). */
+  open: boolean;
+  /** Niente voci e niente vocali: si mostra attenuato. */
+  empty: boolean;
   status: QuoteStatus;
   sentAt: string | null;
   decidedAt: string | null;
@@ -51,6 +60,8 @@ export type Task = {
   inspectionId: string;
   clientName: string;
   address: string;
+  /** Nome del lavoro (anche provvisorio): dice di quale sopralluogo è l'attività. */
+  jobTitle: string | null;
 };
 
 const PROCESSING = ["pending", "transcribing", "extracting"];
@@ -77,6 +88,8 @@ export function buildOverview(
     const address = insp.sites?.address ?? "";
     const unassigned = !insp.sites;
     const clientName = unassigned ? "Da assegnare" : (client?.name ?? "Cliente");
+    const title = jobTitle(insp.title ?? null, provisionalTitle(items, quote));
+    const itemCount = items.filter((i) => i.zone === "items" && !i.excluded).length;
 
     jobs.push({
       inspectionId: insp.id,
@@ -87,13 +100,17 @@ export function buildOverview(
       phone: client?.phone ?? null,
       address,
       startedAt: insp.started_at,
+      title: title.text,
+      titleProvisional: title.provisional,
+      open: insp.status === "open",
+      empty: items.length === 0 && insp.voice_notes.length === 0,
       status,
       sentAt,
       decidedAt: quoteRow?.decided_at ?? null,
       lostReason: toLostReason(quoteRow?.lost_reason),
       total: totals.taxable > 0 ? totals.taxable : null,
       margin: totals.margin,
-      itemCount: items.filter((i) => i.zone === "items" && !i.excluded).length,
+      itemCount,
       processing: insp.voice_notes.some((n) => PROCESSING.includes(n.status)),
       followUp: needsFollowUp(status, sentAt, now),
       daysSinceSent: daysSince(sentAt, now),
@@ -109,6 +126,7 @@ export function buildOverview(
         inspectionId: insp.id,
         clientName,
         address,
+        jobTitle: title.text,
       });
     }
   }

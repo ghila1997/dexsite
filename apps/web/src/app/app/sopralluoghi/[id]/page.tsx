@@ -25,6 +25,8 @@ import { AssignBox } from "@/modules/stato/assign-box";
 import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
 import { matchHint, parseHint } from "@/modules/stato/hint";
+import { jobTitle, provisionalTitle } from "@/modules/stato/title";
+import { TitleEdit } from "@/modules/stato/title-edit";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -61,7 +63,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: existingQuote },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("inspections").select("id, status, started_at, closed_at, client_hint, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
+    supabase.from("inspections").select("id, status, started_at, closed_at, client_hint, title, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
     supabase
       .from("voice_notes")
       .select("id, storage_path, duration_ms, created_at, status, error, transcript")
@@ -118,6 +120,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
   const rooms = buildClientQuote(items, { ...settings, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
+  const job = jobTitle(inspection.title, provisionalTitle(items, quote));
 
   return (
     <>
@@ -125,6 +128,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         <BackButton fallback={backHref} />
         <div className="ttl">
           {site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}
+          <TitleEdit key={job.text ?? ""} inspectionId={inspection.id} title={job.text} provisional={job.provisional} />
           <small>
             {site ? `${site.address} · ` : ""}
             {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
