@@ -10,17 +10,16 @@ import { parseDecimal } from "@/modules/prezzi/format";
 import { toRounding, type Rounding } from "@/modules/prezzi/pricing";
 import { toVatRate } from "./settings";
 import { collapsedSummary, conditionsSummary, includedSummary, lookSummary, pricesSummary, vatSummary } from "./summary";
-import { VAT_RATES, type ClientGroup, type QuoteSettings, type VatRate } from "./types";
+import { PRICE_VIEW_LABELS, priceView, priceViewPatch, type PriceView } from "./price-view";
+import { VAT_RATES, type QuoteSettings, type VatRate } from "./types";
 
 type Props = {
   quoteId: string;
   ownerId: string;
   settings: QuoteSettings;
-  /** Il raggruppamento per stanza ha senso solo se almeno una voce ne ha una. */
-  hasRooms: boolean;
   defaults: { vatRate: VatRate; conditions: string | null };
-  /** I gruppi del preventivo com'e' adesso (per "solo il totale"). */
-  groups: Pick<ClientGroup, "key" | "label" | "totalOnly">[];
+  /** Le stanze delle voci (con "Generale" per quelle senza), come sarebbero raggruppate "Per stanza". */
+  rooms: { key: string; label: string; totalOnly: boolean }[];
   excludedCount: number;
   /** A sopralluogo chiuso le righe si vedono subito: e' il momento di sistemarle. */
   startOpen: boolean;
@@ -36,6 +35,12 @@ const VAT_LABELS: Record<VatRate, string> = {
 };
 
 const ROUNDING_LABELS: Record<Rounding, string> = { cent: "Al centesimo", ten_cents: "10 cent", euro: "All'euro" };
+
+const VIEW_HELP: Record<PriceView, string> = {
+  items: "Ogni voce con il suo prezzo.",
+  room: "Le voci divise per stanza, con il totale di ogni stanza. Togli la spunta dove vuoi mostrare solo il totale.",
+  total: "L'elenco dei lavori senza prezzi, e solo il totale finale.",
+};
 
 const TITLES: Record<Kind, string> = {
   prices: "Prezzi di questo lavoro",
@@ -62,7 +67,7 @@ export function QuoteSettingsSection(p: Props) {
   const rows: { kind: Kind; summary: string }[] = [
     { kind: "prices", summary: pricesSummary(s) },
     { kind: "vat", summary: vatSummary(s) },
-    { kind: "look", summary: lookSummary(s, p.groups) },
+    { kind: "look", summary: lookSummary(s, p.rooms) },
     { kind: "included", summary: includedSummary(s, p.excludedCount) },
     { kind: "conditions", summary: conditionsSummary(s) },
   ];
@@ -107,12 +112,16 @@ export function QuoteSettingsSection(p: Props) {
   );
 }
 
-function EditSheet({ kind, quoteId, ownerId, settings: s, hasRooms, defaults, groups, excludedCount, onDone }: Props & { kind: Kind; onDone: () => void }) {
+function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, excludedCount, onDone }: Props & { kind: Kind; onDone: () => void }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rounding, setRounding] = useState<Rounding>(s.rounding);
+  const [view, setView] = useState<PriceView>(priceView(s));
+  const [roomTotals, setRoomTotals] = useState(rooms);
+  // "Per stanza" ha senso solo se almeno una voce ha una stanza.
+  const hasRooms = rooms.some((r) => r.key !== "");
 
   async function patchQuote(patch: Database["public"]["Tables"]["quotes"]["Update"]) {
     setBusy(true);
@@ -150,18 +159,9 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, hasRooms, defaults, gr
       if (discount === undefined) return setError("Lo sconto deve essere un numero in euro, es. 50 o 49,90.");
       return patchQuote({ vat_rate: toVatRate(Number(f.get("vat_rate"))), discount });
     }
-    if (kind === "look") return patchQuote({ group_mode: f.get("group_mode") === "room" ? "room" : "none" });
+    if (kind === "look") return patchQuote(priceViewPatch(view, s.groupSettings, roomTotals));
     if (kind === "included") return patchQuote({ included_notes: textOrNull(f.get("included_notes")), excluded_notes: textOrNull(f.get("excluded_notes")) });
     return patchQuote({ conditions: textOrNull(f.get("conditions")) });
-  }
-
-  async function setTotalOnly(key: string, totalOnly: boolean) {
-    setError(null);
-    // Si conservano anche le impostazioni dei gruppi dell'altra vista.
-    const next = { ...s.groupSettings, [key]: { totalOnly } };
-    const { error: err } = await createClient().from("quotes").update({ group_settings: next }).eq("id", quoteId);
-    if (err) return setError("Non riesco a salvare. Riprova.");
-    router.refresh();
   }
 
   let fields: ReactNode;
@@ -224,26 +224,40 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, hasRooms, defaults, gr
   } else if (kind === "look") {
     fields = (
       <>
-        <label>
-          Raggruppa le voci
-          <select name="group_mode" defaultValue={s.groupMode}>
-            <option value="none">Tutto insieme</option>
-            <option value="room" disabled={!hasRooms && s.groupMode !== "room"}>
-              Per stanza o gruppo{!hasRooms ? " (nessuna voce ne ha uno)" : ""}
-            </option>
-          </select>
-        </label>
-        {groups.length > 0 && (
-          <div className="stack-xs">
-            <span className="field-label">Solo il totale, senza i prezzi delle voci</span>
-            {groups.map((g) => (
-              <label key={g.key} className="inline-label">
-                <input type="checkbox" defaultChecked={g.totalOnly} onChange={(e) => void setTotalOnly(g.key, e.target.checked)} />
-                {g.label ?? "Tutto il lavoro (a corpo)"}
+        <div className="tabs fill" role="group" aria-label="Come vede i prezzi il cliente">
+          {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className="tab"
+              aria-pressed={view === v}
+              disabled={v === "room" && !hasRooms && view !== "room"}
+              onClick={() => setView(v)}
+            >
+              {PRICE_VIEW_LABELS[v]}
+            </button>
+          ))}
+        </div>
+        <p className="small-note">{VIEW_HELP[view]}</p>
+        {view === "room" && (
+          <div>
+            <span className="field-label">Prezzi delle voci</span>
+            {roomTotals.map((r) => (
+              <label key={r.key} className="check-row">
+                <span>
+                  {r.label}
+                  <span className="muted">{r.totalOnly ? " · solo il totale" : " · voce per voce"}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={!r.totalOnly}
+                  onChange={(e) => setRoomTotals((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))}
+                />
               </label>
             ))}
           </div>
         )}
+        {!hasRooms && <p className="small-note">Per dividere per stanza, scrivi la stanza (o un gruppo, es. &quot;Facciata&quot;) sulle voci.</p>}
         <p className="small-note">Per vedere il risultato: Vedi PDF.</p>
       </>
     );

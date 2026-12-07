@@ -18,16 +18,18 @@ describe("riassunti di Prezzi e condizioni", () => {
     expect(vatSummary(s({ discount: 50 }))).toMatch(/^IVA 22% · sconto 50,00\s€$/);
   });
 
-  it("come appare: nomina i gruppi con solo il totale", () => {
-    expect(lookSummary(s(), [{ label: null, totalOnly: false }])).toBe("Tutto insieme, voce per voce");
-    expect(lookSummary(s(), [{ label: null, totalOnly: true }])).toBe("Tutto insieme · solo il totale");
-    expect(
-      lookSummary(s({ groupMode: "room" }), [
-        { label: "Cucina", totalOnly: true },
-        { label: "Bagno", totalOnly: false },
-      ]),
-    ).toBe("Per stanza · Cucina solo il totale");
-    expect(lookSummary(s({ groupMode: "room" }), [{ label: "Bagno", totalOnly: false }])).toBe("Per stanza, voce per voce");
+  it("come appare: la scelta, e le stanze con solo il totale", () => {
+    const rooms = [
+      { key: "cucina", label: "Cucina" },
+      { key: "bagno", label: "Bagno" },
+    ];
+    expect(lookSummary(s(), rooms)).toBe("Voce per voce");
+    expect(lookSummary(s({ groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Solo il totale");
+    expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true } } }), rooms)).toBe("Per stanza · Cucina solo il totale");
+    expect(lookSummary(s({ groupMode: "room" }), rooms)).toBe("Per stanza, voce per voce");
+    expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true }, bagno: { totalOnly: true } } }), rooms)).toBe(
+      "Per stanza, solo i totali",
+    );
   });
 
   it("compreso e non compreso", () => {

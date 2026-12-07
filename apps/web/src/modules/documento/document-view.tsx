@@ -105,10 +105,11 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
 
   async function add(zone: Zone, title: string) {
     setError(null);
-    const max = items.filter((i) => i.zone === zone).reduce((m, i) => Math.max(m, i.sortOrder), 0);
+    // Il campo sta sopra l'elenco: la riga nuova va in cima, dove la si vede subito.
+    const min = items.filter((i) => i.zone === zone).reduce((m, i) => Math.min(m, i.sortOrder), 0);
     const { error: err } = await createClient()
       .from("inspection_items")
-      .insert({ inspection_id: inspectionId, zone, title, sort_order: max + 1000, touched: true, ...(zone === "context" ? { visibility: "internal" } : {}) });
+      .insert({ inspection_id: inspectionId, zone, title, sort_order: min - 1000, touched: true, ...(zone === "context" ? { visibility: "internal" } : {}) });
     if (err) return setError("Non riesco ad aggiungere la riga. Riprova.");
     router.refresh();
   }
@@ -206,6 +207,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
           notes
         ) : (
           <>
+            <AddRow zone={zone} onAdd={add} />
             {zone === "items" && rows.length > 0 && (
               <ChoicePop
                 title="Raggruppa le voci"
@@ -220,7 +222,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 {grouped ? "Per ambiente" : "Raggruppa"} <Icon name="chevron" size={16} />
               </ChoicePop>
             )}
-            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o aggiungila qui sotto.</p>}
+            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o scrivila qui sopra.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
                 <div key={g.key || "generale"} className="tile group">
@@ -233,7 +235,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 <ul className="rows">{rows.map(renderRow)}</ul>
               </div>
             ) : null}
-            <AddRow zone={zone} onAdd={add} />
           </>
         )}
       </div>

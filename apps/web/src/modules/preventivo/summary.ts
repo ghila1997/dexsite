@@ -1,6 +1,7 @@
 import { formatEuro } from "@/modules/prezzi/format";
 import type { Rounding } from "@/modules/prezzi/pricing";
-import type { ClientGroup, QuoteSettings, QuoteWarnings } from "./types";
+import { PRICE_VIEW_LABELS, priceView } from "./price-view";
+import type { QuoteSettings, QuoteWarnings } from "./types";
 
 /**
  * Riassunti di "Prezzi e condizioni": ogni riga chiusa dice gia' cosa contiene,
@@ -26,10 +27,13 @@ export function vatSummary(s: QuoteSettings): string {
   return `IVA ${s.vatRate}% · ${s.discount ? `sconto ${formatEuro(s.discount)}` : "nessuno sconto"}`;
 }
 
-export function lookSummary(s: QuoteSettings, groups: Pick<ClientGroup, "label" | "totalOnly">[]): string {
-  if (s.groupMode === "none") return groups.some((g) => g.totalOnly) ? "Tutto insieme · solo il totale" : "Tutto insieme, voce per voce";
-  const only = groups.filter((g) => g.totalOnly && g.label).map((g) => g.label);
-  return only.length ? `Per stanza · ${only.join(", ")} solo il totale` : "Per stanza, voce per voce";
+export function lookSummary(s: QuoteSettings, rooms: { key: string; label: string }[]): string {
+  const view = priceView(s);
+  if (view !== "room") return PRICE_VIEW_LABELS[view];
+  const only = rooms.filter((r) => s.groupSettings[r.key]?.totalOnly).map((r) => r.label);
+  if (only.length === 0) return "Per stanza, voce per voce";
+  if (only.length === rooms.length) return "Per stanza, solo i totali";
+  return `Per stanza · ${only.join(", ")} solo il totale`;
 }
 
 export function includedSummary(s: QuoteSettings, excludedCount: number): string {

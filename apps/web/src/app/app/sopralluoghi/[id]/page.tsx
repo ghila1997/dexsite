@@ -115,7 +115,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     buildPdfData({ quote, settings, business: null, client: { name: client?.name ?? null, address: site?.address ?? null }, number: null, now: new Date() }),
     sent,
   );
-  const hasRooms = items.some((i) => i.zone === "items" && i.room?.trim());
+  // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
+  const rooms = buildClientQuote(items, { ...settings, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
 
   return (
@@ -216,9 +217,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         quoteId={quoteRow.id}
         ownerId={user.id}
         settings={settings}
-        hasRooms={hasRooms}
         defaults={{ vatRate: toVatRate(profile?.default_vat_rate), conditions: profile?.default_conditions ?? null }}
-        groups={quote.groups.map((g) => ({ key: g.key, label: g.label, totalOnly: g.totalOnly }))}
+        rooms={rooms}
         excludedCount={quote.notIncluded.length}
         startOpen={closed}
       />
