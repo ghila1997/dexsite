@@ -428,10 +428,6 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
       : null;
   if (qty && each) facts.push(`${qty} × ${each}`);
   else if (qty) facts.push(qty);
-  if (isItem && figures.source === "cost") facts.push("al costo");
-  if (isItem && figures.source === "markup" && item.materialCost !== null) {
-    facts.push(`acquisto ${formatEuro(item.materialCost)}${pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}`);
-  }
   if (item.room) facts.push(item.room);
 
   // Avvisi: sempre visibili sulla riga, sono le cose da sistemare.
@@ -442,6 +438,8 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
   if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
   if (isItem && !item.excluded && needsPurchaseCost(item)) warns.push(item.kind === "material" ? "manca il prezzo d'acquisto" : "manca il costo del materiale");
   if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
+  // Materiale rivenduto al prezzo d'acquisto perche' manca il ricarico: margine zero, da notare.
+  if (isItem && !item.excluded && figures.source === "markup" && !pricing.markup) warns.push("senza ricarico");
 
   const tags: string[] = [];
   const linked = isItem && item.catalogItemId ? catalog.find((c) => c.id === item.catalogItemId) : undefined;
