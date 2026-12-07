@@ -7,7 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KINDS, KIND_ICON, KIND_LABEL, type ItemKind } from "@/modules/listino/kind";
+import { KINDS, KIND_ICON, KIND_LABEL, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
@@ -131,6 +131,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       unit_price: row.unitPrice,
       material_cost: row.materialCost,
       kind: zone === "items" ? row.kind : null,
+      included_material: zone === "items" ? row.includedMaterial : null,
       catalog_item_id: catalogItemId,
       room: row.room,
       ...(zone === "context" ? { visibility: "internal" } : {}),
@@ -162,6 +163,8 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       unit_price: entry.price ?? item.unitPrice,
       material_cost: entry.materialCost ?? item.materialCost,
       unit: item.unit ?? entry.unit,
+      // Il materiale compreso detto resta; se manca si prende quello del listino.
+      included_material: holdsMaterial(entry.kind) ? (item.includedMaterial ?? entry.includedMaterial) : null,
     });
   }
 
@@ -176,6 +179,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         unit: item.unit,
         price: item.unitPrice,
         material_cost: item.materialCost,
+        included_material: holdsMaterial(item.kind) ? item.includedMaterial : null,
       })
       .select("id")
       .single();
@@ -199,6 +203,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       spoken_title: null,
       unit_price: entry && item.unitPrice === entry.price ? null : item.unitPrice,
       material_cost: entry && item.materialCost === entry.materialCost ? null : item.materialCost,
+      included_material: entry && item.includedMaterial === entry.includedMaterial ? null : item.includedMaterial,
     });
   }
 
@@ -356,6 +361,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             unit,
             unit_price: unitPrice ?? null,
             material_cost: materialCost ?? null,
+            ...(holdsMaterial(item.kind) ? { included_material: String(f.get("included_material") ?? "").trim().slice(0, 200) || null } : {}),
           }
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
@@ -428,6 +434,12 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             <span className={item.done ? "row-title done" : "row-title"}>{item.title}</span>
             {(facts.length > 0 || item.detail) && (
               <span className="row-sub">{[...facts, item.detail].filter(Boolean).join(" · ")}</span>
+            )}
+            {isItem && item.includedMaterial && holdsMaterial(item.kind) && (
+              <span className="row-incl">
+                <Icon name="bucket" size={14} />
+                Compreso: {item.includedMaterial}
+              </span>
             )}
           </span>
           {isItem && (
@@ -525,6 +537,12 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 <span className="muted">
                   {COST_HELP[item.kind]}
                 </span>
+                {holdsMaterial(item.kind) && (
+                  <label>
+                    Materiale compreso (facoltativo)
+                    <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
+                  </label>
+                )}
                 <label>
                   Stanza o gruppo (facoltativo)
                   <input name="room" defaultValue={item.room ?? ""} />

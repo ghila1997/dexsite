@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { groupByRoom, roomKey } from "@/modules/documento/group";
 import type { DocItem } from "@/modules/documento/types";
+import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { costsOf, rowFigures, type Costs } from "@/modules/prezzi/calc";
 import { round2, type PricingContext } from "@/modules/prezzi/pricing";
 import type { ClientGroup, ClientLine, ClientNote, ClientQuote, GroupSettings, QuoteSettings } from "./types";
@@ -25,12 +26,28 @@ export function parseGroupSettings(raw: unknown): GroupSettings {
   return out;
 }
 
+/** Chiave e nome di un gruppo della vista "Per tipo", nell'ordine in cui li legge il cliente. */
+export const KIND_GROUPS: { kind: ItemKind; key: string; label: string }[] = [
+  { kind: "work", key: "tipo:work", label: "Lavori" },
+  { kind: "material", key: "tipo:material", label: "Materiali" },
+  { kind: "labor", key: "tipo:labor", label: "Manodopera" },
+  { kind: "expense", key: "tipo:expense", label: "Spese" },
+];
+
+function groupByKind(rows: DocItem[]): { key: string; label: string | null; rows: DocItem[] }[] {
+  return KIND_GROUPS.map((g) => ({ key: g.key, label: g.label as string | null, rows: rows.filter((r) => r.kind === g.kind) })).filter(
+    (g) => g.rows.length > 0,
+  );
+}
+
 function toLine(row: DocItem, showPrice: boolean, ctx: PricingContext): ClientLine {
   const f = rowFigures(row, ctx);
+  const material = holdsMaterial(row.kind) ? row.includedMaterial?.trim() : undefined;
   return {
     id: row.id,
     title: row.title,
     detail: row.detail,
+    ...(material ? { includedMaterial: material } : {}),
     quantity: row.quantity,
     unit: row.unit,
     unitPrice: f.price,
@@ -57,7 +74,9 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
   const rawGroups =
     settings.groupMode === "room"
       ? groupByRoom(included).map((g) => ({ key: g.key, label: g.label as string | null, rows: g.items }))
-      : included.length > 0
+      : settings.groupMode === "kind"
+        ? groupByKind(included)
+        : included.length > 0
         ? [{ key: ALL_KEY, label: null, rows: included }]
         : [];
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { searchCatalog, stepQuantity } from "./add-search";
 
-const entry = (name: string, synonyms: string[] = []): CatalogEntry => ({ id: name, name, kind: "material", unit: "l", price: 10, materialCost: null, synonyms });
+const entry = (name: string, synonyms: string[] = []): CatalogEntry => ({ id: name, name, kind: "material", unit: "l", price: 10, materialCost: null, includedMaterial: null, synonyms });
 
 const catalog = [
   entry("Pittura lavabile", ["idropittura"]),

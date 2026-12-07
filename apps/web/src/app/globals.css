@@ -755,6 +755,13 @@ audio {
   padding: 0 8px;
 }
 
+/* Quattro scelte su un telefono: due righe da due, nessuna esce dallo schermo. */
+.tabs.fill.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: visible;
+}
+
 .tabs::-webkit-scrollbar {
   display: none;
 }
@@ -2557,6 +2564,19 @@ input[type="checkbox"].tick:checked::after {
 
 .said q::after {
   content: "»";
+}
+
+/* Materiale compreso nel prezzo di una lavorazione */
+.row-incl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 0.8rem;
+}
+
+.row-incl svg {
+  flex: none;
 }
 
 /* Listino: scelta del tipo di una voce nuova */

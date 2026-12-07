@@ -7,6 +7,7 @@ const entry = (over: Partial<CatalogEntry> & { id: string; name: string }): Cata
   price: 50,
   materialCost: null,
   kind: "work",
+  includedMaterial: null,
   synonyms: [],
   ...over,
 });

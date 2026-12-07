@@ -18,6 +18,7 @@ function item(p: Partial<DocItem>): DocItem {
     zone: "items",
     title: `Voce ${seq}`,
     detail: null,
+    includedMaterial: null,
     room: null,
     quantity: null,
     unit: null,
@@ -106,6 +107,29 @@ describe("renderQuotePdf", () => {
     void _drop;
     expect(text(await renderQuotePdf(old, null))).toContain("Firma per accettazione");
   });
+
+  it("materiale compreso sotto la voce, in ogni vista", async () => {
+    const items = [
+      item({ title: "Tinteggio pareti", kind: "work", quantity: 30, unit: "mq", unitPrice: 9, includedMaterial: "pittura lavabile bianca" }),
+      item({ title: "Stucco", kind: "material", quantity: 2, unit: "sacchi", unitPrice: 12 }),
+    ];
+    for (const groupMode of ["none", "room", "kind"] as const) {
+      for (const totalOnly of [false, true]) {
+        const settings = { ...DEFAULT_SETTINGS, groupMode, groupSettings: { "*": { totalOnly }, "tipo:work": { totalOnly } } };
+        const d = buildPdfData({
+          quote: buildClientQuote(items, settings),
+          settings,
+          business: { business_name: "Rossi" },
+          client: { name: "Anna", address: null },
+          number: "2026-001",
+          now: new Date("2026-12-07T10:00:00Z"),
+        });
+        const out = text(await renderQuotePdf(d, null));
+        expect(out).toContain("Materiale compreso: pittura lavabile bianca");
+        if (groupMode === "kind") expect(out).toContain("Materiali");
+      }
+    }
+  }, 20_000);
 
   it("bozza senza numero e senza impresa", async () => {
     const d = { ...sample(1), number: null, business: { name: null, vatNumber: null, phone: null, email: null, address: null } };

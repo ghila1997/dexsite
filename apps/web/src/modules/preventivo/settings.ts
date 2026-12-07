@@ -40,7 +40,7 @@ export function toVatRate(n: number | null | undefined): VatRate {
 }
 
 export function toPriceView(v: unknown): PriceView {
-  return v === "room" || v === "total" ? v : "items";
+  return v === "room" || v === "kind" || v === "total" ? v : "items";
 }
 
 function pricingOf(p: ProfilePricing): Pricing {
@@ -80,7 +80,7 @@ export function currentPricingPatch(profile: ProfilePricing) {
 /** Riga di `quotes` + prezzi del listino -> impostazioni. Valori inattesi tornano ai predefiniti invece di rompere la pagina. */
 export function rowToSettings(r: QuoteRow, profile: ProfilePricing): QuoteSettings {
   return {
-    groupMode: r.group_mode === "room" ? "room" : "none",
+    groupMode: r.group_mode === "room" || r.group_mode === "kind" ? r.group_mode : "none",
     vatRate: toVatRate(r.vat_rate),
     discount: r.discount,
     includedNotes: r.included_notes,

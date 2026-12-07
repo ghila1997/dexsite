@@ -119,6 +119,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   );
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
   const rooms = buildClientQuote(items, { ...settings, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  const kinds = buildClientQuote(items, { ...settings, groupMode: "kind" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
   const job = jobTitle(inspection.title, provisionalTitle(items, quote));
 
@@ -239,6 +240,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
               conditions: profile?.default_conditions ?? null,
             },
             rooms,
+            kinds,
             excludedCount: quote.notIncluded.length,
           },
         }}

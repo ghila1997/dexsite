@@ -6,13 +6,19 @@ import type { QuoteSettings, QuoteWarnings } from "./types";
  * cosi' si apre solo quando c'e' da cambiare qualcosa.
  */
 
-export function lookSummary(s: QuoteSettings, rooms: { key: string; label: string }[]): string {
+export function lookSummary(
+  s: QuoteSettings,
+  rooms: { key: string; label: string }[],
+  kinds: { key: string; label: string }[] = [],
+): string {
   const view = priceView(s);
-  if (view !== "room") return PRICE_VIEW_LABELS[view];
-  const only = rooms.filter((r) => s.groupSettings[r.key]?.totalOnly).map((r) => r.label);
-  if (only.length === 0) return "Per stanza, voce per voce";
-  if (only.length === rooms.length) return "Per stanza, solo i totali";
-  return `Per stanza · ${only.join(", ")} solo il totale`;
+  if (view !== "room" && view !== "kind") return PRICE_VIEW_LABELS[view];
+  const groups = view === "room" ? rooms : kinds;
+  const name = PRICE_VIEW_LABELS[view];
+  const only = groups.filter((r) => s.groupSettings[r.key]?.totalOnly).map((r) => r.label);
+  if (only.length === 0) return `${name}, voce per voce`;
+  if (only.length === groups.length) return `${name}, solo i totali`;
+  return `${name} · ${only.join(", ")} solo il totale`;
 }
 
 export function includedSummary(s: QuoteSettings, excludedCount: number): string {

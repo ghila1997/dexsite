@@ -14,6 +14,7 @@ function item(p: Partial<DocItem>): DocItem {
     zone: "items",
     title: `Voce ${seq}`,
     detail: null,
+    includedMaterial: null,
     room: null,
     quantity: null,
     unit: null,
@@ -334,5 +335,64 @@ describe("buildClientQuote: note per il cliente", () => {
     const a = buildClientQuote(base, settings());
     const b = buildClientQuote([...base, item({ zone: "context", title: "x", visibility: "pdf" })], settings());
     expect(b.total).toBe(a.total);
+  });
+});
+
+describe("vista Per tipo", () => {
+  it("divide le voci in Lavori, Materiali, Manodopera e Spese, in quest'ordine, con i totali", () => {
+    const q = buildClientQuote(
+      [
+        item({ title: "Pittura", kind: "material", quantity: 2, unit: "l", unitPrice: 10 }),
+        item({ title: "Tinteggio", kind: "work", quantity: 10, unit: "mq", unitPrice: 9 }),
+        item({ title: "Smaltimento", kind: "expense", quantity: 1, unitPrice: 80 }),
+        item({ title: "Stucco", kind: "work", quantity: 1, unitPrice: 30 }),
+      ],
+      settings({ groupMode: "kind", discount: 10 }),
+    );
+    expect(q.groups.map((g) => [g.label, g.lines.map((l) => l.title), g.total])).toEqual([
+      ["Lavori", ["Tinteggio", "Stucco"], 120],
+      ["Materiali", ["Pittura"], 20],
+      ["Spese", ["Smaltimento"], 80],
+    ]);
+    expect(q.subtotal).toBe(220);
+    expect(q.taxable).toBe(210);
+  });
+  it("righe vecchie senza tipo: vanno nel gruppo del tipo dedotto", () => {
+    const q = buildClientQuote([item({ title: "Ore", quantity: 2, unit: "ore", unitPrice: 40 })], settings({ groupMode: "kind" }));
+    expect(q.groups.map((g) => g.label)).toEqual(["Manodopera"]);
+  });
+  it("solo il totale per un tipo: le righe restano senza prezzo", () => {
+    const q = buildClientQuote(
+      [item({ title: "Pittura", kind: "material", quantity: 1, unitPrice: 10 }), item({ title: "Tinteggio", kind: "work", quantity: 1, unitPrice: 9 })],
+      settings({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }),
+    );
+    const mat = q.groups.find((g) => g.label === "Materiali")!;
+    expect(mat.totalOnly).toBe(true);
+    expect(mat.lines.every((l) => !l.showPrice)).toBe(true);
+    expect(q.groups.find((g) => g.label === "Lavori")!.lines[0].showPrice).toBe(true);
+  });
+  it("le note di una stanza vanno nell'introduzione", () => {
+    const q = buildClientQuote(
+      [item({ title: "Tinteggio", kind: "work", room: "Bagno", quantity: 1, unitPrice: 9 }), item({ zone: "context", title: "Muffa", room: "Bagno", visibility: "pdf" })],
+      settings({ groupMode: "kind" }),
+    );
+    expect(q.intro.map((n) => n.title)).toEqual(["Bagno: Muffa"]);
+  });
+});
+
+describe("materiale compreso", () => {
+  it("passa al cliente sulle lavorazioni; manca la chiave se non c'e'", () => {
+    const q = buildClientQuote(
+      [
+        item({ title: "Tinteggio", kind: "work", quantity: 1, unitPrice: 9, includedMaterial: " lavabile bianca " }),
+        item({ title: "Pittura", kind: "material", quantity: 1, unitPrice: 9, includedMaterial: "strano" }),
+        item({ title: "Stucco", kind: "work", quantity: 1, unitPrice: 9 }),
+      ],
+      settings(),
+    );
+    const [a, b, c] = q.groups[0].lines;
+    expect(a.includedMaterial).toBe("lavabile bianca");
+    expect("includedMaterial" in b).toBe(false);
+    expect("includedMaterial" in c).toBe(false);
   });
 });

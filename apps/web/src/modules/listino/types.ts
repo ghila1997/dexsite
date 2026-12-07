@@ -10,6 +10,8 @@ export type CatalogEntry = {
   price: number | null;
   /** Prezzo d'acquisto per unita' (facoltativo): con il ricarico del preventivo da' il prezzo. */
   materialCost: number | null;
+  /** Solo lavorazioni: il materiale compreso nel prezzo, copiato sulle righe abbinate che non ne hanno uno detto. */
+  includedMaterial: string | null;
   /** Altri nomi con cui l'artigiano chiama questa voce. */
   synonyms: string[];
 };

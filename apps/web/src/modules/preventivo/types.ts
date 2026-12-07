@@ -3,7 +3,7 @@ import type { LaborUnit, Rounding } from "@/modules/prezzi/pricing";
 export const VAT_RATES = [22, 10, 4, 0] as const;
 export type VatRate = (typeof VAT_RATES)[number];
 
-export type GroupMode = "none" | "room";
+export type GroupMode = "none" | "room" | "kind";
 
 /** Impostazioni di un gruppo della vista scelta. Chiave: nome dell'ambiente normalizzato (o ALL_KEY). */
 export type GroupSettings = Record<string, { totalOnly: boolean }>;
@@ -45,6 +45,11 @@ export type ClientLine = {
   id: string;
   title: string;
   detail: string | null;
+  /**
+   * Materiale compreso nel prezzo, se c'e'. Senza materiale la chiave manca (non null): cosi' le copie
+   * dei preventivi inviati prima restano uguali e non risultano "modificate dopo l'invio".
+   */
+  includedMaterial?: string;
   quantity: number | null;
   unit: string | null;
   unitPrice: number | null;

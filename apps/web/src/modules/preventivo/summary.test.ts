@@ -23,6 +23,15 @@ describe("riassunti di Prezzi e condizioni", () => {
     );
   });
 
+  it("come appare per tipo: i tipi con solo il totale", () => {
+    const kinds = [
+      { key: "tipo:work", label: "Lavori" },
+      { key: "tipo:material", label: "Materiali" },
+    ];
+    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per tipo, voce per voce");
+    expect(lookSummary(s({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }), [], kinds)).toBe("Per tipo · Materiali solo il totale");
+  });
+
   it("compreso e non compreso", () => {
     expect(includedSummary(s(), 0)).toBe("Niente da aggiungere");
     expect(includedSummary(s({ includedNotes: "Pulizia", excludedNotes: "Ponteggi" }), 2)).toBe("compreso scritto · 2 voci escluse · Ponteggi");
@@ -41,7 +50,7 @@ describe("riassunti di Prezzi e condizioni", () => {
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
   seq++;
-  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work", ...p };
+  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work", ...p };
 }
 
 describe("countWarnings", () => {

@@ -67,7 +67,7 @@ export function DefaultsForm({ ownerId, initial }: Props) {
       </label>
       <div className="stack-xs">
         <span className="field-label">Come vede i prezzi il cliente</span>
-        <div className="tabs fill" role="group" aria-label="Come vede i prezzi il cliente">
+        <div className="tabs fill grid2" role="group" aria-label="Come vede i prezzi il cliente">
           {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
             <button key={v} type="button" className="tab" aria-pressed={view === v} onClick={() => setView(v)}>
               {PRICE_VIEW_LABELS[v]}

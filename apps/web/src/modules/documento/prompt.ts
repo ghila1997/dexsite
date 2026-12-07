@@ -51,6 +51,11 @@ Il listino è il vocabolario dell'artigiano.
 - Se potrebbe corrispondere ma non sei sicuro (frase che si legge in più modi, variante incerta, unità diversa da quella del listino), metti l'id in catalog_guess_id e lascia catalog_item_id a null: l'artigiano confermerà con un tocco.
 - Se non c'è niente di simile, entrambi null. Un abbinamento sbagliato copia un prezzo sbagliato, quindi nel dubbio usa catalog_guess_id.
 
+## Materiale compreso
+Un materiale nominato come caratteristica di un lavoro ("tinteggio con lavabile bianca", "posa piastrelle 60x60 gres", "rubinetto compreso") non è una voce a sé: resta nella voce del lavoro, in included_material, con le parole dette ("lavabile bianca"). Il prezzo del lavoro lo comprende già: una voce separata lo farebbe pagare due volte.
+Il materiale diventa una voce sua (kind material) solo se l'artigiano ne dice la quantità ("dieci litri di pittura") o dice che va a parte ("la pittura la conto a parte", "il materiale lo metto a parte"). Nel dubbio resta nel lavoro.
+included_material è null se non si nomina nessun materiale, e sempre null per materiali, spese, context e tasks.
+
 ## Tipo di voce
 Ogni voce ha un tipo (kind):
 - work: una lavorazione, misurata o a corpo (tinteggiatura, posa piastrelle, punto luce, sostituzione rubinetto).
@@ -110,6 +115,13 @@ Righe aggiunte:
 - tasks "Richiamare il cliente per il colore delle ante", blocks_price true, linked_to "new:r1", visibility "internal"
 </esempio>
 
+<esempio id="6">
+Vocale: "In sala tinteggio pareti e soffitto con smalto all'acqua avorio, quaranta metri, mi ci vuole una giornata. Poi a parte mi servono due sacchi di stucco."
+Voci aggiunte:
+- "Tinteggio pareti e soffitto", room "Sala", quantity 1, unit "giornate", detail "40 mq", kind "labor", included_material "smalto all'acqua avorio"
+- "Stucco", room "Sala", quantity 2, unit "sacchi", kind "material", included_material null
+</esempio>
+
 # Stile
 Scrivi in italiano, in modo breve e concreto, come lo scriverebbe l'artigiano.`;
 
@@ -121,6 +133,7 @@ function describe(item: DocItem): string {
     item.room ? `ambiente=${item.room}` : null,
     item.quantity !== null ? `quantità=${item.quantity}${item.unit ? " " + item.unit : ""}` : item.unit ? `unità=${item.unit}` : null,
     item.detail ? `dettaglio=${item.detail}` : null,
+    item.includedMaterial ? `materiale compreso=${item.includedMaterial}` : null,
     item.touched ? "TOCCATA A MANO (non modificarla)" : null,
   ];
   return "- " + parts.filter(Boolean).join(" | ");
@@ -176,7 +189,7 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ref", "zone", "title", "said", "kind", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "catalog_guess_id", "spoken_price"],
+        required: ["ref", "zone", "title", "said", "kind", "detail", "included_material", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "catalog_guess_id", "spoken_price"],
         properties: {
           ref: { type: "string", description: "Identificativo breve e unico scelto da te per questa riga (r1, r2...), usato da linked_to come \"new:r1\"." },
           zone: { type: "string", enum: ["context", "items", "tasks"], description: "Zona del documento." },
@@ -184,6 +197,7 @@ export const AI_RESPONSE_SCHEMA = {
           said: text("Solo per items: le parole usate dall'artigiano per questa voce, se diverse dal titolo (es. quando il titolo è il nome del listino)."),
           kind: { type: ["string", "null"], enum: ["work", "material", "labor", "expense", null], description: "Solo per items: tipo di voce. null per context e tasks." },
           detail: text("Specifiche dette (marca, colore, misure di un lavoro a tempo, tempo da completare), oppure il valore di una riga di context."),
+          included_material: text("Solo per items che sono lavori: il materiale compreso nel prezzo, con le parole dette (es. \"lavabile bianca\")."),
           room: text("Ambiente, solo se detto."),
           quantity: num("Numero della quantità, solo se detto o ricavabile senza fare conti."),
           unit: text("Unità della quantità: mq, ml, pz, l, kg, ore, giornate..."),
@@ -202,11 +216,12 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "title", "detail", "room", "quantity", "unit", "spoken_price"],
+        required: ["id", "title", "detail", "included_material", "room", "quantity", "unit", "spoken_price"],
         properties: {
           id: { type: "string", description: "Id della riga esistente." },
           title: text("Nuovo titolo."),
           detail: text("Nuovo dettaglio."),
+          included_material: text("Materiale compreso nel prezzo, se detto ora."),
           room: text("Nuovo ambiente."),
           quantity: num("Nuova quantità."),
           unit: text("Nuova unità."),

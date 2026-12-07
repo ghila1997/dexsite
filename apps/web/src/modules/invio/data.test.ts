@@ -12,6 +12,7 @@ function item(p: Partial<DocItem>): DocItem {
     zone: "items",
     title: `Voce ${seq}`,
     detail: null,
+    includedMaterial: null,
     room: null,
     quantity: null,
     unit: null,
@@ -135,3 +136,16 @@ describe("pdfText: solo caratteri che il font del PDF sa scrivere", () => {
   });
 });
 
+describe("changedSince e materiale compreso", () => {
+  it("una copia inviata prima del materiale compreso non risulta modificata", () => {
+    const sent = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
+    // Le copie vecchie non hanno la chiave: devono restare uguali alle righe di oggi senza materiale.
+    const old = JSON.parse(JSON.stringify(sent));
+    expect(changedSince(data([item({ id: "a", title: "Presa", unitPrice: 50 })]), old)).toBe(false);
+  });
+  it("aggiungere il materiale compreso dopo l'invio: modificato", () => {
+    const sent = data([item({ id: "a", title: "Tinteggio", unitPrice: 50 })]);
+    const now = data([item({ id: "a", title: "Tinteggio", unitPrice: 50, includedMaterial: "lavabile" })]);
+    expect(changedSince(now, sent)).toBe(true);
+  });
+});

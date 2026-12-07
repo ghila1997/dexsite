@@ -21,6 +21,8 @@ export type DocItem = {
   /** Tipo di voce (per le righe di Attivita' e Note non conta). */
   kind: ItemKind;
   detail: string | null;
+  /** Materiale che sta dentro il prezzo di questa voce ("pittura lavabile bianca"): si vede nella scheda e nel PDF. */
+  includedMaterial: string | null;
   room: string | null;
   quantity: number | null;
   unit: string | null;

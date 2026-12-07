@@ -24,6 +24,7 @@ export function rowToDocItem(r: Row): DocItem {
     spokenTitle: r.spoken_title,
     kind: toKind(r.kind) ?? inferKind({ unit: r.unit, unitPrice: r.unit_price, materialCost: r.material_cost }),
     detail: r.detail,
+    includedMaterial: r.included_material,
     room: r.room,
     quantity: r.quantity,
     unit: r.unit,
@@ -52,6 +53,7 @@ export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
     unit: r.unit,
     price: r.price,
     materialCost: r.material_cost,
+    includedMaterial: r.included_material,
     synonyms: r.synonyms,
   };
 }
@@ -159,6 +161,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               spoken_title: i.spokenTitle,
               kind: i.kind,
               detail: i.detail,
+              included_material: i.includedMaterial,
               room: i.room,
               quantity: i.quantity,
               unit: i.unit,
@@ -189,8 +192,12 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
 
       // 2) modifiche: la condizione touched=false protegge anche se l'utente ha toccato la riga un attimo fa
       for (const u of plan.updates) {
-        const { spokenPrice, ...rest } = u.patch;
-        const patch = spokenPrice !== undefined ? { ...rest, spoken_price: spokenPrice } : rest;
+        const { spokenPrice, includedMaterial, ...rest } = u.patch;
+        const patch = {
+          ...rest,
+          ...(spokenPrice !== undefined ? { spoken_price: spokenPrice } : {}),
+          ...(includedMaterial !== undefined ? { included_material: includedMaterial } : {}),
+        };
         await supabase.from("inspection_items").update(patch).eq("id", u.id).eq("touched", false);
       }
     },

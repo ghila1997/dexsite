@@ -515,3 +515,10 @@ Sostituisce la "Conseguenza accettata per ora" di "Prezzi solo nel profilo, prez
 - **Listino**: tipo scelto per primo e solo i campi di quel tipo; filtri per tipo; la manodopera (tariffe di Tu › Prezzi) in cima, così tutto il listino si vede in un posto.
 - Rimandati: avviso "materiale forse già compreso nella lavorazione" (serve un interruttore sulla lavorazione), tipi nel PDF del cliente, prova dell'AI su tipo e parole dette.
 
+## 2026-12-07 — Materiale compreso visibile al posto dell'avviso, vista "Per tipo"
+
+Completa i due punti rimandati in "Tipi di voce e abbinamento al listino visibile".
+- **Niente avviso "materiale forse già compreso"**: il doppio conteggio nasce quando l'AI fa una riga a sé di un materiale nominato come caratteristica del lavoro ("tinteggio con lavabile"). Si corregge alla fonte: il materiale resta nella riga del lavoro come **materiale compreso**, e diventa una riga sua solo se se ne dice la quantità o che va a parte. Scartati: l'avviso con l'elenco dei materiali compresi sulla voce di listino (colonne e tocchi in più per un problema evitabile) e la separazione obbligatoria materiale/lavorazione (molti lavori si prezzano al mq con il materiale dentro; l'app non impone come lavorare).
+- **Il materiale compreso si vede**: sotto la riga nella scheda e nel PDF ("Materiale compreso: …"), così il cliente sa cosa paga. Testo libero, sulla riga e come predefinito sulla voce di listino; quello detto vale più del listino.
+- **Tipi nel PDF solo come scelta**: quarta vista "Per tipo" (Lavori, Materiali, Manodopera, Spese con i totali e "solo il totale" per tipo), anche come predefinito. Nelle altre viste il cliente non vede etichette di tipo.
+

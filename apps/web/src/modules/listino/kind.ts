@@ -48,3 +48,8 @@ export function inferKind(row: { unit: string | null; unitPrice: number | null; 
   if (row.unitPrice === null && row.materialCost !== null) return "material";
   return "work";
 }
+
+/** Una lavorazione (anche a tempo) puo' avere materiale compreso nel prezzo; un materiale o una spesa no. */
+export function holdsMaterial(kind: ItemKind | null): boolean {
+  return kind === "work" || kind === "labor";
+}

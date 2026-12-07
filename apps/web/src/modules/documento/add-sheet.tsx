@@ -7,7 +7,7 @@ import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
-import { inferKind, KIND_ICON, KIND_LABEL, type ItemKind } from "@/modules/listino/kind";
+import { holdsMaterial, inferKind, KIND_ICON, KIND_LABEL, type ItemKind } from "@/modules/listino/kind";
 import { searchCatalog, stepQuantity } from "./add-search";
 import { ZONE_LABELS, type Zone } from "./types";
 
@@ -20,6 +20,8 @@ export type NewRow = {
   materialCost: number | null;
   /** Tipo: dal listino, manodopera per ore e giornate, altrimenti dedotto dai valori. */
   kind: ItemKind;
+  /** Materiale compreso: dalla voce di listino scelta. */
+  includedMaterial: string | null;
   catalogItemId: string | null;
   room: string | null;
   /** Riga scritta a mano con il prezzo: salvala anche nel listino. */
@@ -77,7 +79,7 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
     if (!title) return;
     if (zone === "items") return setPick({ kind: "free", title });
     setBusy(true);
-    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, kind: "work", catalogItemId: null, room: null, saveToCatalog: false });
+    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, kind: "work", includedMaterial: null, catalogItemId: null, room: null, saveToCatalog: false });
     setBusy(false);
     if (ok) onClose();
   }
@@ -223,6 +225,7 @@ function QuantityStep({
       unitPrice: price,
       materialCost: base.materialCost,
       kind: pick.kind === "catalog" ? pick.entry.kind : inferKind({ unit: finalUnit, unitPrice: price, materialCost: base.materialCost }),
+      includedMaterial: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) ? pick.entry.includedMaterial : null,
       catalogItemId: base.catalogItemId,
       room: chosenRoom,
       saveToCatalog: free && saveToCatalog && price !== null && !sameName,

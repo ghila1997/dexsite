@@ -18,6 +18,8 @@ export type QuoteOptionsProps = {
   defaults: { includedNotes: string | null; excludedNotes: string | null; conditions: string | null };
   /** Le stanze delle voci (con "Generale" per quelle senza), come sarebbero raggruppate "Per stanza". */
   rooms: { key: string; label: string; totalOnly: boolean }[];
+  /** I tipi delle voci (Lavori, Materiali...), come sarebbero raggruppati "Per tipo". */
+  kinds: { key: string; label: string; totalOnly: boolean }[];
   excludedCount: number;
   /** Dopo un salvataggio: il PDF va rifatto. */
   onSaved?: () => void;
@@ -28,6 +30,7 @@ type Kind = "look" | "included" | "conditions";
 export const VIEW_HELP: Record<PriceView, string> = {
   items: "Ogni voce con il suo prezzo.",
   room: "Le voci divise per stanza, con il totale di ogni stanza. Togli la spunta dove vuoi mostrare solo il totale.",
+  kind: "Le voci divise in lavori, materiali, manodopera e spese, con il totale di ognuno. Togli la spunta dove vuoi mostrare solo il totale.",
   total: "L'elenco dei lavori senza prezzi, e solo il totale finale.",
 };
 
@@ -50,7 +53,7 @@ export function QuoteOptions(p: QuoteOptionsProps) {
   const [editing, setEditing] = useState<Kind | null>(null);
   const s = p.settings;
   const rows: { kind: Kind; summary: string }[] = [
-    { kind: "look", summary: lookSummary(s, p.rooms) },
+    { kind: "look", summary: lookSummary(s, p.rooms, p.kinds) },
     { kind: "included", summary: includedSummary(s, p.excludedCount) },
     { kind: "conditions", summary: conditionsSummary(s) },
   ];
@@ -87,13 +90,14 @@ export function QuoteOptions(p: QuoteOptionsProps) {
   );
 }
 
-function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, excludedCount, onDone }: QuoteOptionsProps & { kind: Kind; onDone: () => void }) {
+function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults, excludedCount, onDone }: QuoteOptionsProps & { kind: Kind; onDone: () => void }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<PriceView>(priceView(s));
   const [roomTotals, setRoomTotals] = useState(rooms);
+  const [kindTotals, setKindTotals] = useState(kinds);
   // "Per stanza" ha senso solo se almeno una voce ha una stanza.
   const hasRooms = rooms.some((r) => r.key !== "");
 
@@ -120,7 +124,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, exclu
     e.preventDefault();
     setError(null);
     const f = new FormData(e.currentTarget);
-    if (kind === "look") return patchQuote(priceViewPatch(view, s.groupSettings, roomTotals));
+    if (kind === "look") return patchQuote(priceViewPatch(view, s.groupSettings, view === "kind" ? kindTotals : roomTotals));
     if (kind === "included") return patchQuote({ included_notes: textOrNull(f.get("included_notes")), excluded_notes: textOrNull(f.get("excluded_notes")) });
     return patchQuote({ conditions: textOrNull(f.get("conditions")) });
   }
@@ -129,7 +133,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, exclu
   if (kind === "look") {
     fields = (
       <>
-        <div className="tabs fill" role="group" aria-label="Come vede i prezzi il cliente">
+        <div className="tabs fill grid2" role="group" aria-label="Come vede i prezzi il cliente">
           {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
             <button
               key={v}
@@ -144,10 +148,10 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, exclu
           ))}
         </div>
         <p className="small-note">{VIEW_HELP[view]}</p>
-        {view === "room" && (
+        {(view === "room" || view === "kind") && (
           <div>
             <span className="field-label">Prezzi delle voci</span>
-            {roomTotals.map((r) => (
+            {(view === "kind" ? kindTotals : roomTotals).map((r) => (
               <label key={r.key} className="check-row">
                 <span>
                   {r.label}
@@ -156,13 +160,15 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, exclu
                 <input
                   type="checkbox"
                   checked={!r.totalOnly}
-                  onChange={(e) => setRoomTotals((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))}
+                  onChange={(e) =>
+                    (view === "kind" ? setKindTotals : setRoomTotals)((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))
+                  }
                 />
               </label>
             ))}
           </div>
         )}
-        {!hasRooms && <p className="small-note">Per dividere per stanza, scrivi la stanza (o un gruppo, es. &quot;Facciata&quot;) sulle voci.</p>}
+        {!hasRooms && view !== "kind" && <p className="small-note">Per dividere per stanza, scrivi la stanza (o un gruppo, es. &quot;Facciata&quot;) sulle voci.</p>}
       </>
     );
   } else if (kind === "included") {

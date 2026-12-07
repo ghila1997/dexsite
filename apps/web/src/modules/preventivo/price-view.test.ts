@@ -10,7 +10,7 @@ const s = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTI
 let seq = 0;
 function voce(room: string | null, price: number): DocItem {
   seq += 1;
-  return { id: `v${seq}`, zone: "items", title: `Voce ${seq}`, detail: null, room, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work" };
+  return { id: `v${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, detail: null, room, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work" };
 }
 
 /** Applica il patch come farebbe il database e rilegge le impostazioni. */
@@ -52,6 +52,17 @@ describe("come il cliente vede i prezzi", () => {
     const patch = priceViewPatch("items", before, []);
     expect(patch).toEqual({ group_mode: "none", group_settings: { "*": { totalOnly: false }, bagno: { totalOnly: true } } });
     expect(priceView(apply(s(), patch))).toBe("items");
+  });
+
+  it("per tipo: si salva come gruppo 'kind', le stanze si ricordano e si rilegge dal database", () => {
+    const before = { bagno: { totalOnly: true } };
+    const patch = priceViewPatch("kind", before, [{ key: "tipo:material", totalOnly: true }]);
+    expect(patch).toEqual({
+      group_mode: "kind",
+      group_settings: { "*": { totalOnly: false }, bagno: { totalOnly: true }, "tipo:material": { totalOnly: true } },
+    });
+    const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
+    expect(priceView(rowToSettings(row, null))).toBe("kind");
   });
 
   it("il patch si rilegge uguale dal database", () => {

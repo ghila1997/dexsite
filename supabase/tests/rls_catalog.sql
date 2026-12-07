@@ -59,6 +59,14 @@ begin
   exception when check_violation then null;
   end;
 
+  -- materiale compreso: A lo scrive su listino e righe
+  update public.catalog_items set included_material = 'pittura lavabile' where id = cat_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a scrivere il materiale compreso nel listino'; end if;
+  update public.inspection_items set included_material = 'lavabile bianca' where id = item_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a scrivere il materiale compreso su una riga'; end if;
+
   -- ===== B non vede e non tocca nulla di A =====
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -78,6 +86,12 @@ begin
   update public.inspection_items set kind = 'work', spoken_title = 'x' where id = item_a;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B cambia una riga di A'; end if;
+  update public.catalog_items set included_material = 'x' where id = cat_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B cambia il materiale compreso nel listino di A'; end if;
+  update public.inspection_items set included_material = 'x' where id = item_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B cambia il materiale compreso di una riga di A'; end if;
 
   select count(*) into n from public.profiles where hourly_cost is not null;
   if n <> 0 then raise exception 'LEAK: B legge il costo orario di A'; end if;

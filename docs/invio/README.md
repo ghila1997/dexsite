@@ -17,7 +17,7 @@ Fare il PDF del preventivo e farlo partire dal menu "Condividi" del telefono (Wh
 - **Numero**: "Preventivo n. 2026-001", progressivo per artigiano e per anno (ora di Roma), assegnato alla prima preparazione e poi fisso. Lo scrive solo `reserve_quote_number` (security definer, solo preventivi di chi chiama, lock per non dare due volte lo stesso numero). Aprire il pannello quindi consuma un numero anche se poi non si invia.
 - **Dopo la condivisione** (`sendPatch`): Da preparare → Inviato con la data; già inviato → si aggiorna la data (il "Da risentire" riparte); accettato o perso → stato e data restano, cambia solo la copia. Chiudere il menu senza scegliere non segna niente.
 - **Copia di ciò che è partito** (`sent_snapshot`, versione `v: 1`): dati del preventivo, impresa e cliente come li ha ricevuti il cliente. La scheda mostra numero e data d'invio (`SentInfo`), il link al PDF inviato e "Modificato dopo l'invio" quando il contenuto per il cliente è cambiato (`changedSince`: contano cliente, righe, compreso, non compreso, condizioni; non contano numero, data e dati dell'impresa).
-- **PDF** (`@react-pdf/renderer`, Helvetica): intestazione con logo (solo PNG/JPG), dati dell'impresa, cliente e indirizzo, righe o gruppi come scelto in "Come vede i prezzi", totali con sconto e IVA, compreso, non compreso, condizioni e spazio per la firma di accettazione. La firma si toglie in Tu › Prezzi (`pdf_signature`); le copie salvate prima che esistesse l'opzione la mostrano. `pdfText` sostituisce i caratteri che Helvetica non ha (−, emoji…). Nome del file: "Preventivo 2026-001 - Anna.pdf".
+- **PDF** (`@react-pdf/renderer`, Helvetica): intestazione con logo (solo PNG/JPG), dati dell'impresa, cliente e indirizzo, righe o gruppi come scelto in "Come vede i prezzi" (voce per voce, per stanza, per tipo, solo il totale), sotto ogni lavorazione il "Materiale compreso" se c'è, totali con sconto e IVA, compreso, non compreso, condizioni e spazio per la firma di accettazione. La firma si toglie in Tu › Prezzi (`pdf_signature`); le copie salvate prima che esistesse l'opzione la mostrano. `pdfText` sostituisce i caratteri che Helvetica non ha (−, emoji…). Nome del file: "Preventivo 2026-001 - Anna.pdf".
 
 ## Come si prova
 
@@ -25,7 +25,7 @@ Fare il PDF del preventivo e farlo partire dal menu "Condividi" del telefono (Wh
 2. "Invia al cliente": il pannello prepara il PDF; Vedi PDF mostra il numero, il logo e la firma.
 3. Condividi → WhatsApp a te stesso: il preventivo diventa "Inviato" con la data.
 4. Cambia una quantità: la scheda dice "Modificato dopo l'invio"; il PDF inviato (dal link) è quello di prima.
-5. Test: `data.test.ts` (numero, nome file, testo per il PDF, copia, cambiato dopo l'invio), `pdf.test.ts` (il PDF si genera, firma sì/no, caratteri strani), `send.test.ts` (stati dopo l'invio); [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql) (numero non scrivibile dall'app, altro artigiano), deve finire con `OK`.
+5. Test: `data.test.ts` (numero, nome file, testo per il PDF, copia, cambiato dopo l'invio, copie vecchie senza materiale compreso), `pdf.test.ts` (il PDF si genera, firma sì/no, caratteri strani, materiale compreso in ogni vista), `send.test.ts` (stati dopo l'invio); [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql) (numero non scrivibile dall'app, altro artigiano), deve finire con `OK`.
 
 ## Decisioni rilevanti
 

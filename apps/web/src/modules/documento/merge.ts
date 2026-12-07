@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
 import { sameUnit } from "@/modules/listino/units";
-import { KINDS, type ItemKind } from "@/modules/listino/kind";
+import { KINDS, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
@@ -16,6 +16,7 @@ const addSchema = z.object({
   said: nullableText,
   kind: z.enum(KINDS).nullable(),
   detail: nullableText,
+  included_material: z.string().nullable().default(null),
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
@@ -31,6 +32,7 @@ const updateSchema = z.object({
   id: z.string(),
   title: nullableText,
   detail: nullableText,
+  included_material: z.string().nullable().default(null),
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
@@ -58,6 +60,7 @@ export type PlannedInsert = {
   spokenTitle: string | null;
   kind: ItemKind | null;
   detail: string | null;
+  includedMaterial: string | null;
   room: string | null;
   quantity: number | null;
   unit: string | null;
@@ -75,7 +78,7 @@ export type PlannedInsert = {
 
 export type PlannedUpdate = {
   id: string;
-  patch: { title?: string; detail?: string; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
+  patch: { title?: string; detail?: string; includedMaterial?: string; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
 };
 
 export type MergePlan = {
@@ -99,6 +102,17 @@ function rowKey(zone: string, title: string, room: string | null): string {
 /** Chiave di una voce eliminata a mano: zona e titolo (l'ambiente no, l'AI puo' dirlo in modo diverso). */
 export function removedKey(zone: string, title: string): string {
   return `${zone}|${norm(title)}`.slice(0, 400);
+}
+
+/**
+ * Materiale compreso: quello detto nel vocale vale piu' del predefinito del listino.
+ * Un materiale o una spesa non "comprendono" materiale.
+ */
+export function includedMaterialOf(kind: ItemKind | null, said: string | null, entry: CatalogEntry | undefined): string | null {
+  if (!holdsMaterial(kind)) return null;
+  const spoken = said?.trim().slice(0, 200);
+  if (spoken) return spoken;
+  return entry?.includedMaterial?.trim() || null;
 }
 
 /**
@@ -162,6 +176,7 @@ export function planMerge(
       !entry && a.zone === "items" ? (found ?? (a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined)) : undefined;
     const unit = a.unit?.trim() || entry?.unit || null;
     const said = a.said?.trim().slice(0, 200) || null;
+    const kind: ItemKind | null = a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
     return {
       ref: a.ref,
       zone: a.zone,
@@ -170,8 +185,9 @@ export function planMerge(
       // servono a vedere se l'abbinamento e' giusto.
       spokenTitle: entry && said && norm(said) !== norm(a.title) ? said : null,
       // Il tipo: dal listino se abbinata, a tempo se a ore o a giornate, altrimenti quello proposto dall'AI.
-      kind: a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work"))),
+      kind,
       detail: a.detail?.trim() || null,
+      includedMaterial: includedMaterialOf(kind, a.included_material, entry),
       room: a.room?.trim() || null,
       quantity: a.quantity,
       unit,
@@ -202,6 +218,8 @@ export function planMerge(
     const patch: PlannedUpdate["patch"] = {};
     if (u.title && u.title.trim()) patch.title = u.title.trim();
     if (u.detail && u.detail.trim()) patch.detail = u.detail.trim();
+    if (u.included_material && u.included_material.trim() && row.zone === "items" && holdsMaterial(row.kind))
+      patch.includedMaterial = u.included_material.trim().slice(0, 200);
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
     if (u.quantity !== null) patch.quantity = u.quantity;
     if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();

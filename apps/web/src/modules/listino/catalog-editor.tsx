@@ -9,7 +9,7 @@ import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { searchCatalog } from "@/modules/documento/add-search";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { KINDS, KIND_ICON, KIND_LABEL, KIND_PLURAL, type ItemKind } from "./kind";
+import { KINDS, KIND_ICON, KIND_LABEL, KIND_PLURAL, holdsMaterial, type ItemKind } from "./kind";
 import type { CatalogEntry } from "./types";
 
 type Values = {
@@ -18,6 +18,7 @@ type Values = {
   unit: string | null;
   price: number | null;
   material_cost: number | null;
+  included_material: string | null;
   synonyms: string[];
 };
 
@@ -84,7 +85,8 @@ function readForm(form: HTMLFormElement, kind: ItemKind): Values | string {
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 20);
-  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, synonyms };
+  const included = holdsMaterial(kind) ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
+  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, included_material: included, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
@@ -169,6 +171,13 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
         <label key={`${kind}-2`}>
           {spec.secondLabel}
           <input name="second" inputMode="decimal" defaultValue={valueOf(spec.second)} placeholder={spec.secondHint} />
+        </label>
+      )}
+      {holdsMaterial(kind) && (
+        <label>
+          Materiale compreso (facoltativo)
+          <input name="included_material" defaultValue={entry?.includedMaterial ?? ""} placeholder="es. pittura lavabile" maxLength={200} />
+          <span className="small-note">Si vede sulla riga e nel PDF: il cliente sa che il materiale è già nel prezzo.</span>
         </label>
       )}
       <label>
@@ -288,6 +297,12 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
                     <span className="row-text">
                       <span className="row-title">{entry.name}</span>
                       <span className={price.missing ? "row-sub warn-text" : "row-sub"}>{price.text}</span>
+                      {entry.includedMaterial && holdsMaterial(entry.kind) && (
+                        <span className="row-incl">
+                          <Icon name="bucket" size={14} />
+                          Compreso: {entry.includedMaterial}
+                        </span>
+                      )}
                       {entry.synonyms.length > 0 && <span className="row-sub">detta anche: {entry.synonyms.join(", ")}</span>}
                     </span>
                   </button>
