@@ -97,9 +97,19 @@ begin
     raise exception 'A ha potuto scegliere il numero a mano';
   exception when insufficient_privilege then null;
   end;
+  update public.profiles set default_markup = 15, price_rounding = 'euro' where owner_id = a;
   update public.quotes set sent_snapshot = '{"v":1}', status = 'sent', sent_at = now() where id = qa;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a salvare la copia inviata'; end if;
+  -- uscito da "Da preparare": i prezzi del listino di quel momento si fissano sul preventivo
+  select count(*) into n from public.quotes
+    where id = qa and material_markup = 15 and price_rounding = 'euro' and hourly_rate = 40 and daily_rate = 250;
+  if n <> 1 then raise exception 'prezzi non fissati all''invio'; end if;
+  update public.profiles set default_markup = 30, hourly_rate = 45 where owner_id = a;
+  update public.quotes set status = 'accepted', decided_at = now() where id = qa;
+  select count(*) into n from public.quotes where id = qa and material_markup = 15 and hourly_rate = 40;
+  if n <> 1 then raise exception 'il listino ha spostato i prezzi di un preventivo gia'' inviato'; end if;
+  update public.profiles set default_markup = 15, hourly_rate = 40 where owner_id = a;
   begin
     update public.quotes set sent_snapshot = '[1]' where id = qa;
     raise exception 'copia inviata non oggetto accettata';
@@ -145,6 +155,10 @@ begin
     insert into public.quotes (inspection_id) values (ib) returning id into qb;
     select r.number into n from public.reserve_quote_number(qb) r;
     if n <> 1 then raise exception 'il numero di B non parte da 1 (%)', n; end if;
+    -- inviando, B fissa i prezzi del suo listino (vuoto), mai quelli di A
+    update public.quotes set status = 'sent', sent_at = now() where id = qb;
+    select count(*) into n from public.quotes where id = qb and hourly_rate is null and material_markup is null;
+    if n <> 1 then raise exception 'LEAK: il preventivo di B ha preso i prezzi di A'; end if;
   end;
 
   -- B non puo' creare un preventivo sul sopralluogo di A

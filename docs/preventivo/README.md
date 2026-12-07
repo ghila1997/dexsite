@@ -4,17 +4,19 @@
 
 ## Responsabilità
 
-Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe del documento: come si vedono i prezzi (voce per voce, per stanza, solo il totale), IVA, sconto, compreso e non compreso, condizioni, avvisi su cosa manca; totali, costi e margine per l'artigiano. Vive nella scheda del sopralluogo: la pagina separata non c'è più (`/app/sopralluoghi/[id]/preventivo` rimanda alla scheda, `next.config.ts`). NON fa: PDF e invio (vedi [Invio](../invio/README.md)), versioni del preventivo, prezzi diversi per un solo lavoro (ricarico, tariffe e arrotondamento sono del profilo).
+Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe del documento: come si vedono i prezzi (voce per voce, per stanza, solo il totale), IVA, sconto, compreso e non compreso, condizioni, avvisi su cosa manca; totali, costi e margine per l'artigiano. Vive nella scheda del sopralluogo: la pagina separata non c'è più (`/app/sopralluoghi/[id]/preventivo` rimanda alla scheda, `next.config.ts`). NON fa: PDF e invio (vedi [Invio](../invio/README.md)), versioni del preventivo, prezzi diversi per una sola bozza (ricarico, tariffe e arrotondamento sono del profilo).
 
 ## Interfacce
 
-- **Espone**: tabella `quotes` (una per sopralluogo); in `src/modules/preventivo/`: `build.ts` (`buildClientQuote`, `internalTotals`), `settings.ts` (`PROFILE_PRICING`, `rowToSettings`, `settingsFor`, `newQuoteFields`), `ensure.ts` (`ensureQuote`, `PROFILE_QUOTE_DEFAULTS`), `price-view.ts` (`priceView`, `priceViewPatch`), `final-price.ts` (`totalsWith`, `discountForTarget`, `discountFromPct`), `summary.ts` (sintesi delle opzioni e conteggio avvisi); componenti `InternalTotalsCard`, `FinalPriceButton`, `QuoteOptions`, `QuoteWarningsBox`.
+- **Espone**: tabella `quotes` (una per sopralluogo); in `src/modules/preventivo/`: `build.ts` (`buildClientQuote`, `internalTotals`), `settings.ts` (`PROFILE_PRICING`, `rowToSettings`, `settingsFor`, `newQuoteFields`, `pricesFixed`, `pricingChanged`, `currentPricingPatch`), `ensure.ts` (`ensureQuote`, `PROFILE_QUOTE_DEFAULTS`), `price-view.ts` (`priceView`, `priceViewPatch`), `final-price.ts` (`totalsWith`, `discountForTarget`, `discountFromPct`), `summary.ts` (sintesi delle opzioni e conteggio avvisi); componenti `InternalTotalsCard`, `FinalPriceButton`, `QuoteOptions`, `QuoteWarningsBox`, `RepriceNotice`; trigger `quotes_fix_prices`.
 - **Consuma**: Documento sopralluogo (righe), Listino e prezzi (`effectivePrice`, `rowFigures`, `costsOf`), profilo (prezzi e predefiniti, vedi [Tu](../tu/README.md)), Tenancy.
 
 ## Come funziona
 
 - **Nascita** (`ensureQuote`): il preventivo nasce alla prima apertura della scheda, con i predefiniti del profilo copiati (`newQuoteFields`): IVA, condizioni, compreso, non compreso, come vede i prezzi. Da lì in poi questi testi si cambiano nel preventivo e cambiare il profilo non li sposta. Due aperture in contemporanea non ne creano due (`unique` su `inspection_id`, upsert).
-- **Prezzi vivi dal profilo**: ricarico materiali, tariffa a ora e a giornata, arrotondamento si leggono sempre dal profilo (`rowToSettings(quote, profile)`), mai dal preventivo. Cambiarli in Tu › Prezzi cambia subito tutti i preventivi, anche quelli già inviati: il cliente ha comunque in mano la copia partita (`sent_snapshot`) e la scheda mostra "Modificato dopo l'invio". Le colonne `quotes.material_markup`, `hourly_rate`, `daily_rate`, `price_rounding` restano nel database ma non si usano. Come si calcola il prezzo di ogni riga è nel [README del listino](../listino/README.md).
+- **Prezzi dal profilo finché è da preparare**: ricarico materiali, tariffa a ora e a giornata, arrotondamento di un preventivo "Da preparare" si leggono dal profilo (`rowToSettings(quote, profile)`): cambiarli in Tu › Prezzi cambia subito tutte le bozze.
+- **Prezzi fissati quando esce**: quando il preventivo passa a inviato, accettato o perso (dall'invio o a mano da "Come va"), il trigger `quotes_fix_prices` copia i valori del profilo di quel momento nelle colonne `quotes.material_markup`, `hourly_rate`, `daily_rate`, `price_rounding`, e da lì in poi app e statistiche usano quelle (`pricesFixed`). Tornando a "Da preparare" segue di nuovo il profilo.
+- **Usa i prezzi di oggi** (`RepriceNotice`): su un preventivo inviato, se il listino è cambiato dopo, la scheda lo dice e offre di passare ai prezzi di oggi (con conferma); poi si rimanda al cliente. Sugli accettati non compare: restano i prezzi accettati. Come si calcola il prezzo di ogni riga è nel [README del listino](../listino/README.md).
 - **Cosa entra**: solo le Voci con "Compare nel PDF"; le escluse vanno in "Non compreso"; le interne non compaiono mai; una riga a ore o a giornate senza quantità resta fuori finché non la si completa.
 - **Come vede i prezzi il cliente** (`price-view.ts`, sui campi `group_mode` e `group_settings`): Voce per voce; Per stanza (gruppi dal campo "Stanza o gruppo", senza = "Generale"; per ogni stanza la spunta "solo il totale"); Solo il totale (righe elencate senza prezzo, chiave `*` in `group_settings`).
 - **Conti**: prezzi IVA esclusa; imponibile = somma delle righe prezzate − sconto (limitato al totale); IVA arrotondata una volta sul totale.
@@ -32,7 +34,7 @@ Lo stato del preventivo ("Come va": da preparare, inviato, accettato, perso) si 
 2. Sopralluogo con: una voce con prezzo d'acquisto e quantità, "Tinteggiatura 2 giornate", "Ritocchi" a ore senza quantità, una voce interna con prezzo, una esclusa.
 3. Nella scheda: la prima voce vale acquisto + 20%; "Tinteggiatura" vale 500 €; "Ritocchi" è tra gli avvisi e fuori dal totale; la voce interna e l'esclusa non sono nel totale.
 4. Tocca la cifra grande, scrivi una cifra più bassa: compare "Sconto x%" e "Paga …" scende. Prova con "IVA inclusa": "Paga …" è esattamente la cifra scritta.
-5. Cambia il ricarico in Tu › Prezzi: la scheda cambia subito.
+5. Cambia il ricarico in Tu › Prezzi: la scheda di una bozza cambia subito; quella di un preventivo inviato no, e mostra "Usa i prezzi di oggi".
 6. Invia al cliente → "Prima di inviare, se serve" → "Solo il totale": il PDF del pannello si rifà senza prezzi sulle righe.
 7. Test: [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql), deve finire con `OK`.
 
@@ -42,9 +44,9 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Raggruppamento facoltativo e prezzo pe
 
 ## Trappole note / attenzioni
 
-- I prezzi calcolati sono vivi anche dopo l'invio: i numeri in app (e nelle statistiche) di un preventivo inviato o accettato seguono il ricarico e le tariffe di oggi; quello che ha il cliente è in `sent_snapshot`. I prezzi scritti sulle righe sono fissi.
+- I prezzi si fissano al cambio di stato, non il contenuto: quantità e righe di un preventivo inviato si possono ancora cambiare (la scheda dice "Modificato dopo l'invio"); quello che ha il cliente è in `sent_snapshot`. I prezzi scritti sulle righe sono sempre fissi.
 - Permessi di colonna minimi su `quotes`: in inserimento `inspection_id`, `vat_rate`, `conditions`, le due tariffe, `included_notes`, `excluded_notes`, `group_mode`, `group_settings`; niente cancellazione (il preventivo muore con il sopralluogo).
-- Test: `build.test.ts` (cosa vede il cliente, conti, gruppi, avvisi, prezzi calcolati, ore e giornate, stessi totali nella scheda), `settings.test.ts`, `price-view.test.ts`, `final-price.test.ts` (sconto da cifra IVA esclusa e inclusa, centesimi), `summary.test.ts`.
+- Test: `build.test.ts` (cosa vede il cliente, conti, gruppi, avvisi, prezzi calcolati, ore e giornate, stessi totali nella scheda), `settings.test.ts`, `price-view.test.ts`, `final-price.test.ts` (sconto da cifra IVA esclusa e inclusa, centesimi), `summary.test.ts`; `rls_quotes.sql` controlla che i prezzi si fissino all'invio, che il listino non li sposti dopo e che un artigiano non prenda i prezzi di un altro.
 
 ## Note per il cliente
 

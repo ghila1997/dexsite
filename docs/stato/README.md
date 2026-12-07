@@ -39,6 +39,6 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Stato del preventivo, attività e stat
 
 - Il preventivo nasce alla prima apertura della scheda: finché nessuno la apre, il lavoro non ha riga in `quotes` e vale "Da preparare".
 - "Inviato" scatta da solo solo se il PDF parte dal pannello dell'app; se l'artigiano manda il preventivo in altro modo lo segna a mano, altrimenti "Da risentire" e le statistiche non lo vedono.
-- I totali delle statistiche usano i prezzi di oggi (ricarico e tariffe del profilo), non la copia inviata: cambiare il ricarico cambia anche i lavori già presi con prezzi calcolati.
+- I totali delle statistiche usano i prezzi fissati sul preventivo quando è uscito da "Da preparare" (vedi [Preventivo](../preventivo/README.md)): cambiare il listino non sposta i lavori già presi.
 - Le colonne `status`, `sent_at`, `decided_at`, `lost_reason` sono modificabili solo con `grant update` per colonna (migrazione `20261206150000_quote_status.sql`): una colonna nuova da cambiare dall'app va aggiunta lì.
 - "Quest'anno" è l'unico periodo; il margine delle statistiche usa il costo orario del profilo (senza, il margine conta solo i materiali).

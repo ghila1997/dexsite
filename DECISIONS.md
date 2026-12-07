@@ -487,3 +487,12 @@ Sostituisce le parti "ricarico e tariffe per preventivo, copiati dal profilo" e 
 - **Prezzo finale**: toccando il totale si scrive quanto si chiede (IVA esclusa, IVA inclusa o sconto %) e lo sconto in euro si calcola da solo; con l'IVA inclusa il totale torna al centesimo. Lo sconto resta un numero in euro sul preventivo, come prima. Una cifra sopra la somma delle voci non si accetta.
 - **Aggiungere a mano**: un + verde fisso in basso a destra al posto della riga "Aggiungi", con ricerca nel listino, scorciatoie per giornate e ore, riga libera (salvabile nel listino), quantità con − e +, stanza.
 - Scartato: un pannello "Prezzi di questo lavoro" nel menu ⋯ (scelta dell'utente: sono impostazioni del listino).
+
+## 2026-12-07 — Prezzi fissati quando il preventivo esce
+
+Sostituisce la "Conseguenza accettata per ora" di "Prezzi solo nel profilo, prezzo finale con sconto calcolato".
+
+- Un preventivo "Da preparare" segue il listino (Tu › Prezzi). Quando passa a inviato, accettato o perso, il database (trigger `quotes_fix_prices`) copia ricarico, tariffe e arrotondamento di quel momento sul preventivo, e da lì valgono quelli: cambiare il listino non sposta i numeri di un lavoro già mandato o preso, né le statistiche.
+- Nel database e non nell'app, così vale anche quando lo stato si cambia a mano da "Come va". Usa le colonne già esistenti del preventivo.
+- Su un preventivo inviato, se il listino è cambiato, la scheda offre "Usa i prezzi di oggi" (con conferma), poi si rimanda al cliente. Sugli accettati no: il prezzo accettato non si tocca per sbaglio.
+- I preventivi già usciti al momento del cambio hanno preso i prezzi del listino di quel giorno.

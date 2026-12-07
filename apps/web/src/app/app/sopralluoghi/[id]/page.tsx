@@ -13,7 +13,8 @@ import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventiv
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { ensureQuote, PROFILE_QUOTE_DEFAULTS } from "@/modules/preventivo/ensure";
 import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
-import { PROFILE_PRICING, rowToSettings } from "@/modules/preventivo/settings";
+import { RepriceNotice } from "@/modules/preventivo/reprice";
+import { currentPricingPatch, PROFILE_PRICING, pricingChanged, rowToSettings } from "@/modules/preventivo/settings";
 import { countWarnings } from "@/modules/preventivo/summary";
 import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
 import { SentInfo } from "@/modules/invio/sent-info";
@@ -154,6 +155,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         {sent && quoteRow.sent_at && (
           <SentInfo quoteId={quoteRow.id} number={formatQuoteNumber(quoteRow.number_year, quoteRow.number)} sentAt={quoteRow.sent_at} changed={changed} />
         )}
+        {quoteRow.status === "sent" && pricingChanged(quoteRow, profile) && <RepriceNotice quoteId={quoteRow.id} patch={currentPricingPatch(profile)} />}
         <HeroWarnings inspectionId={inspection.id} warnings={quote.warnings} startOpen={closed} />
       </InternalTotalsCard>
 

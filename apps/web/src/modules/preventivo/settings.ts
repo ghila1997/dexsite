@@ -11,8 +11,9 @@ type QuoteInsert = Database["public"]["Tables"]["quotes"]["Insert"];
 export const PROFILE_PRICING = "hourly_cost, hourly_rate, daily_rate, default_markup, price_rounding, default_vat_rate";
 
 /**
- * Prezzi del listino (Tu › Prezzi): valgono per tutti i preventivi non ancora inviati.
- * Quelli inviati restano com'erano nel PDF salvato all'invio.
+ * Prezzi del listino (Tu › Prezzi): valgono per i preventivi "Da preparare".
+ * Quando un preventivo esce da "Da preparare" il database copia questi valori nel preventivo
+ * (trigger `quotes_fix_prices`) e da li' in poi valgono quelli: il listino non lo sposta piu'.
  */
 type PricingColumns = {
   hourly_rate?: number | null;
@@ -42,13 +43,38 @@ export function toPriceView(v: unknown): PriceView {
   return v === "room" || v === "total" ? v : "items";
 }
 
-function pricingOf(p: ProfilePricing): Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding"> {
+function pricingOf(p: ProfilePricing): Pricing {
   return {
     markup: p?.default_markup ?? null,
     hourlyRate: p?.hourly_rate ?? null,
     dailyRate: p?.daily_rate ?? null,
     rounding: toRounding(p?.price_rounding),
   };
+}
+
+type Pricing = Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding">;
+
+/** Un preventivo inviato, accettato o perso ha i suoi prezzi, fissati quando e' uscito da "Da preparare". */
+export function pricesFixed(r: Pick<QuoteRow, "status">): boolean {
+  return r.status !== "draft";
+}
+
+function quotePricing(r: QuoteRow): Pricing {
+  return { markup: r.material_markup, hourlyRate: r.hourly_rate, dailyRate: r.daily_rate, rounding: toRounding(r.price_rounding) };
+}
+
+/** I prezzi fissati sul preventivo sono diversi da quelli del listino di oggi? (Solo per i preventivi gia' usciti.) */
+export function pricingChanged(r: QuoteRow, profile: ProfilePricing): boolean {
+  if (!pricesFixed(r)) return false;
+  const a = quotePricing(r);
+  const b = pricingOf(profile);
+  return a.markup !== b.markup || a.hourlyRate !== b.hourlyRate || a.dailyRate !== b.dailyRate || a.rounding !== b.rounding;
+}
+
+/** I valori da scrivere sul preventivo per passarlo ai prezzi del listino di oggi. */
+export function currentPricingPatch(profile: ProfilePricing) {
+  const p = pricingOf(profile);
+  return { material_markup: p.markup, hourly_rate: p.hourlyRate, daily_rate: p.dailyRate, price_rounding: p.rounding };
 }
 
 /** Riga di `quotes` + prezzi del listino -> impostazioni. Valori inattesi tornano ai predefiniti invece di rompere la pagina. */
@@ -61,7 +87,7 @@ export function rowToSettings(r: QuoteRow, profile: ProfilePricing): QuoteSettin
     excludedNotes: r.excluded_notes,
     conditions: r.conditions,
     groupSettings: parseGroupSettings(r.group_settings),
-    ...pricingOf(profile),
+    ...(pricesFixed(r) ? quotePricing(r) : pricingOf(profile)),
   };
 }
 

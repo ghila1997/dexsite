@@ -14,7 +14,7 @@ Il listino personale dell'artigiano (voci con prezzo d'acquisto, prezzo di vendi
 ## Come funziona
 
 - **Voce di listino**: nome (unico per utente, maiuscole e spazi a parte), prezzo d'acquisto per unità, unità, prezzo di vendita facoltativo (vuoto = acquisto + ricarico del profilo), sinonimi ("detta anche").
-- **Manodopera nel profilo** (in Tu › Prezzi): tariffa a ora e tariffa a giornata, facoltative e indipendenti; costo orario facoltativo, con la spiegazione ⓘ su come calcolarlo. Tariffe, ricarico e arrotondamento stanno in Tu › Prezzi e valgono subito per tutti i preventivi; il costo orario serve solo al margine (una giornata conta 8 ore).
+- **Manodopera nel profilo** (in Tu › Prezzi): tariffa a ora e tariffa a giornata, facoltative e indipendenti; costo orario facoltativo, con la spiegazione ⓘ su come calcolarlo. Tariffe, ricarico e arrotondamento stanno in Tu › Prezzi e valgono subito per tutti i preventivi da preparare (quelli inviati tengono i loro); il costo orario serve solo al margine (una giornata conta 8 ore).
 - **Prezzo effettivo di una riga** (`effectivePrice`), in quest'ordine:
   1. prezzo scritto sulla riga (a mano o di vendita copiato dal listino): fisso;
   2. riga a ore o a giornate senza prezzo d'acquisto: la tariffa di quell'unità, mai convertita dall'altra; se manca, la riga resta senza prezzo con "manca la tariffa a ora/giorno";
