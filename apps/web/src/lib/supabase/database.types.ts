@@ -200,26 +200,29 @@ export type Database = {
           closed_at: string | null;
           id: string;
           owner_id: string;
-          site_id: string;
+          site_id: string | null;
           started_at: string;
           status: string;
+          client_hint: Json | null;
         };
         ComputedFields: never;
         Insert: {
           closed_at?: string | null;
           id?: string;
           owner_id?: string;
-          site_id: string;
+          site_id?: string | null;
           started_at?: string;
           status?: string;
+          client_hint?: Json | null;
         };
         Update: {
           closed_at?: string | null;
           id?: string;
           owner_id?: string;
-          site_id?: string;
+          site_id?: string | null;
           started_at?: string;
           status?: string;
+          client_hint?: Json | null;
         };
         Relationships: [
           {

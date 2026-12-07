@@ -8,6 +8,7 @@ function job(p: Partial<Job>): Job {
     inspectionId: "i",
     clientId: "c1",
     siteId: null,
+    unassigned: false,
     clientName: "Anna",
     phone: null,
     address: "Via Olona 13",

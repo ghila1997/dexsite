@@ -21,6 +21,12 @@ export function storagePathFor(n: Pick<PendingNote, "id" | "ownerId" | "inspecti
  * esistono gia' (stesso id) li considera fatti. Lancia solo per errori veri.
  */
 export async function uploadVoiceNote(supabase: SupabaseClient<Database>, note: PendingNote): Promise<void> {
+  if (note.createInspection) {
+    // Sopralluogo "Da assegnare": stesso id a ogni tentativo, quindi mai doppio.
+    const { error } = await supabase.from("inspections").insert({ id: note.inspectionId, site_id: null });
+    if (error && error.code !== "23505") throw error;
+  }
+
   const path = storagePathFor(note);
 
   const { error: fileError } = await supabase.storage

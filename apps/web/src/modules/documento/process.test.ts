@@ -42,6 +42,9 @@ function makeDeps(over: Partial<ProcessDeps> = {}): ProcessDeps & { statuses: st
     loadCatalog: vi.fn(async () => []),
     extract: vi.fn(async () => aiAdd),
     apply: vi.fn(async () => {}),
+    needsClientHint: vi.fn(async () => false),
+    extractClient: vi.fn(async () => ({ name: null, address: null })),
+    saveClientHint: vi.fn(async () => {}),
     ...over,
   };
   return Object.assign(deps, { statuses });
@@ -116,5 +119,36 @@ describe("processVoiceNote", () => {
     const plan = (deps.apply as ReturnType<typeof vi.fn>).mock.calls[0][1];
     expect(plan.updates).toEqual([]);
     expect(plan.skippedTouched).toBe(1);
+  });
+});
+
+describe("processVoiceNote: cliente nominato", () => {
+  it("sopralluogo da assegnare: chiede il cliente a parte e lo salva", async () => {
+    const deps = makeDeps({
+      needsClientHint: vi.fn(async () => true),
+      extractClient: vi.fn(async () => ({ name: " Anna ", address: "via Olona 13" })),
+    });
+    await processVoiceNote("n1", deps);
+    expect(deps.saveClientHint).toHaveBeenCalledWith(note.inspectionId, { name: "Anna", address: "via Olona 13" });
+  });
+  it("sopralluogo gia' assegnato: nessuna chiamata in piu'", async () => {
+    const deps = makeDeps();
+    await processVoiceNote("n1", deps);
+    expect(deps.extractClient).not.toHaveBeenCalled();
+    expect(deps.saveClientHint).not.toHaveBeenCalled();
+  });
+  it("niente cliente detto: niente da salvare", async () => {
+    const deps = makeDeps({ needsClientHint: vi.fn(async () => true) });
+    await processVoiceNote("n1", deps);
+    expect(deps.saveClientHint).not.toHaveBeenCalled();
+  });
+  it("se il suggerimento fallisce il vocale e' comunque fatto", async () => {
+    const deps = makeDeps({
+      needsClientHint: vi.fn(async () => true),
+      extractClient: vi.fn(async () => {
+        throw new Error("boom");
+      }),
+    });
+    expect(await processVoiceNote("n1", deps)).toBe("done");
   });
 });

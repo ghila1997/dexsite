@@ -29,6 +29,8 @@ export type Job = {
   inspectionId: string;
   clientId: string | null;
   siteId: string | null;
+  /** Registrazione rapida non ancora assegnata a un cantiere. */
+  unassigned: boolean;
   clientName: string;
   phone: string | null;
   address: string;
@@ -78,12 +80,14 @@ export function buildOverview(
     const sentAt = quoteRow?.sent_at ?? null;
     const client = insp.sites?.clients ?? null;
     const address = insp.sites?.address ?? "";
-    const clientName = client?.name ?? "Cliente";
+    const unassigned = !insp.sites;
+    const clientName = unassigned ? "Da assegnare" : (client?.name ?? "Cliente");
 
     jobs.push({
       inspectionId: insp.id,
       clientId: client?.id ?? null,
       siteId: insp.sites?.id ?? null,
+      unassigned,
       clientName,
       phone: client?.phone ?? null,
       address,

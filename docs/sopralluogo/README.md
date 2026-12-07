@@ -21,6 +21,14 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 - **Riascolto**: la pagina genera link firmati a scadenza di 10 minuti (il bucket è privato).
 - **Storage**: bucket `audio` privato, limite 25 MB, tipi audio consentiti; regole solo di lettura e inserimento nella propria cartella (prima parte del percorso = `auth.uid()`).
 
+## Registrazione rapida (microfono della barra)
+
+- Il microfono al centro della barra in basso registra subito (`record-fab.tsx`), con un riquadro che si allarga dal pulsante: tempo, Annulla, Fine. Sotto i 2 secondi non salva nulla.
+- Con "Fine" l'id del sopralluogo nasce sul telefono; il vocale va in coda con `createInspection`: la coda crea il sopralluogo senza cantiere ("Da assegnare") e poi invia il vocale, anche dopo, quando torna la rete (`upload.ts`, idempotente). Con rete si apre subito il sopralluogo.
+- Una sola coda per tutta l'app (`sync.ts`); `QueueSync` nel layout `/app` la svuota all'apertura, al ritorno della rete e quando si torna sull'app. Registratore condiviso in `recorder.ts` (`useRecorder`).
+- Il sopralluogo da assegnare mostra "Di chi è?" (`modules/stato/assign-box.tsx`): proposta dal vocale da confermare, "Scegli il cliente", "Nuovo cliente" (`/app/clienti/nuovo?assegna=<id>`, con nome e indirizzo detti già scritti). Non si chiude finché non è assegnato. Su uno aperto e assegnato c'è "Cambia cliente"; uno chiuso non si modifica più (RLS).
+- `inspections.site_id` è facoltativo; `inspections.client_hint` (nome e indirizzo detti) lo scrive l'elaborazione con una chiamata AI piccola e separata (`modules/stato/client-prompt.ts`), solo su sopralluoghi da assegnare. Il confronto con i clienti lo fa il codice (`modules/stato/hint.ts`): propone un cantiere solo se è l'unico possibile, mai assegna da solo.
+
 ## Come si prova
 
 Dall'iPhone, nella PWA installata:

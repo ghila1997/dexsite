@@ -1,6 +1,7 @@
 import { parseAiOutput, planMerge, type MergePlan } from "./merge";
 import type { CatalogEntry } from "@/modules/listino/types";
 import type { DocItem } from "./types";
+import { parseClientOutput } from "@/modules/stato/client-prompt";
 
 export type ClaimedNote = {
   id: string;
@@ -24,9 +25,29 @@ export type ProcessDeps = {
   loadCatalog(): Promise<CatalogEntry[]>;
   extract(transcript: string, items: DocItem[], catalog: CatalogEntry[]): Promise<unknown>;
   apply(note: ClaimedNote, plan: MergePlan): Promise<void>;
+  /** Vero se il sopralluogo e' da assegnare e non ha ancora un suggerimento sul cliente. */
+  needsClientHint(inspectionId: string): Promise<boolean>;
+  /** Chiamata AI separata e piccola: cliente e indirizzo nominati nel vocale. */
+  extractClient(transcript: string): Promise<unknown>;
+  /** Salva cliente e indirizzo nominati, solo su un sopralluogo ancora da assegnare. */
+  saveClientHint(inspectionId: string, hint: { name: string | null; address: string | null }): Promise<void>;
 };
 
 export type ProcessResult = "done" | "skipped" | "error";
+
+/**
+ * Solo per i sopralluoghi nati dal microfono e non ancora assegnati: chiede all'AI (a parte, per non disturbare
+ * l'estrazione delle voci) chi e' il cliente nominato. Qualunque errore qui si ignora: il vocale resta fatto.
+ */
+async function suggestClient(note: ClaimedNote, transcript: string, deps: ProcessDeps): Promise<void> {
+  try {
+    if (!(await deps.needsClientHint(note.inspectionId))) return;
+    const hint = parseClientOutput(await deps.extractClient(transcript));
+    if (hint) await deps.saveClientHint(note.inspectionId, hint);
+  } catch {
+    // Il suggerimento e' un aiuto: se manca, il cliente si sceglie a mano.
+  }
+}
 
 function messageOf(e: unknown): string {
   const text = e instanceof Error ? e.message : "Errore sconosciuto";
@@ -63,6 +84,8 @@ export async function processVoiceNote(noteId: string, deps: ProcessDeps): Promi
     const fresh = await deps.loadItems(note.inspectionId);
     const plan = planMerge(fresh, ai, note.id, catalog);
     await deps.apply(note, plan);
+
+    await suggestClient(note, transcript, deps);
 
     await deps.setStatus(note.id, "done");
     return "done";

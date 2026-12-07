@@ -13,6 +13,8 @@ import { buildClientQuote, internalTotals, pricingOf } from "@/modules/preventiv
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { settingsFor } from "@/modules/preventivo/settings";
 import { Icon } from "@/modules/aspetto/icons";
+import { AssignBox } from "@/modules/stato/assign-box";
+import { matchHint, parseHint } from "@/modules/stato/hint";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -49,7 +51,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: quoteRow },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("inspections").select("id, status, started_at, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
+    supabase.from("inspections").select("id, status, started_at, client_hint, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
     supabase
       .from("voice_notes")
       .select("id, storage_path, duration_ms, created_at, status, error, transcript")
@@ -79,6 +81,18 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const site = inspection.sites;
   const client = site?.clients;
+  // Nato dal microfono e non ancora assegnato: proposta dal vocale, decisa dal codice (mai assegnata da sola).
+  let suggestion = null;
+  if (!site) {
+    const hint = parseHint(inspection.client_hint);
+    if (hint) {
+      const { data: siteRows } = await supabase.from("sites").select("id, address, clients(id, name)");
+      suggestion = matchHint(
+        hint,
+        (siteRows ?? []).flatMap((r) => (r.clients ? [{ id: r.id, address: r.address, clientId: r.clients.id, clientName: r.clients.name }] : [])),
+      );
+    }
+  }
   const quoteHref = `/app/sopralluoghi/${inspection.id}/preventivo`;
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
@@ -87,13 +101,14 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   return (
     <>
       <header className="topbar">
-        <Link href={client ? `/app/clienti/${client.id}` : "/app/clienti"} className="cb" aria-label={`Indietro: ${client?.name ?? "Clienti"}`}>
+        <Link href={client ? `/app/clienti/${client.id}` : "/app"} className="cb" aria-label={`Indietro: ${client?.name ?? "Home"}`}>
           <Icon name="back" />
         </Link>
         <div className="ttl">
-          {client?.name ?? "Sopralluogo"}
+          {site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}
           <small>
-            {site?.address} · {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
+            {site ? `${site.address} · ` : ""}
+            {new Date(inspection.started_at).toLocaleDateString("it-IT")} ·{" "}
             {inspection.status === "open" ? "aperto" : "chiuso"}
           </small>
         </div>
@@ -101,6 +116,10 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
           <Icon name="doc" />
         </Link>
       </header>
+
+      {(!site || inspection.status === "open") && (
+        <AssignBox inspectionId={inspection.id} assigned={!!site} suggestion={suggestion} waiting={processing} />
+      )}
 
       <InternalTotalsCard
         totals={totals}
@@ -171,6 +190,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         inspectionId={inspection.id}
         status={inspection.status as "open" | "closed"}
         quoteHref={quoteHref}
+        assigned={!!site}
       />
     </>
   );

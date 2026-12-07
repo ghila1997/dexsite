@@ -91,6 +91,21 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- ===== Registrazione rapida: sopralluogo senza cantiere, assegnabile solo a cantieri propri =====
+  insert into public.inspections (id, site_id) values ('00000000-0000-0000-0000-0000000000b1', null);
+  begin
+    update public.inspections set site_id = sa where id = '00000000-0000-0000-0000-0000000000b1';
+    raise exception 'LEAK: B ha assegnato il suo sopralluogo al cantiere di A';
+  exception when foreign_key_violation then null;
+  end;
+
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.inspections set site_id = sa where id = '00000000-0000-0000-0000-0000000000b1';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: A ha modificato il sopralluogo di B'; end if;
+
   -- ===== A chiude il sopralluogo: poi e' congelato =====
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);

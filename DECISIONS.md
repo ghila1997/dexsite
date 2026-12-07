@@ -436,3 +436,11 @@ Sostituisce il punto "cerchio con le iniziali" di "Pagina Tu al posto delle Impo
 - Scelta dell'utente tra quattro varianti: la barra ha due voci per lato e al centro un pulsante tondo che esce dalla barra per iniziare un nuovo sopralluogo da qualunque pagina principale. Registrare è il gesto per cui esiste l'app.
 - Il pulsante grande "Nuovo sopralluogo" in Home sparisce (sarebbe un doppione); i cantieri si leggono al tocco del microfono, senza caricarli in ogni pagina. Senza cantieri porta a "Nuovo cliente".
 - Icone della barra ridisegnate: a tratto sottile, piene quando la voce è attiva.
+
+## 2026-12-07 — Registrazione rapida: si registra subito, il cliente dopo
+
+- Il microfono della barra registra al tocco; il sopralluogo nasce "Da assegnare" (`inspections.site_id` facoltativo) e il cliente si sceglie dopo o lo propone l'AI da quello che si dice. Scelta dell'utente: niente cliente preselezionato.
+- Offline-first: id del sopralluogo generato sul telefono, creato dalla coda insieme al primo vocale (idempotente).
+- Il suggerimento del cliente è una chiamata AI separata e piccola, solo per i sopralluoghi da assegnare: metterlo nella stessa risposta dell'estrazione peggiorava un caso esistente ("attività che blocca il prezzo", da 3/3 a 0/3 nell'eval). L'abbinamento al cliente lo decide il codice e lo conferma sempre l'artigiano.
+- Un sopralluogo da assegnare non si chiude (chiuso non si modifica più). Sotto i 2 secondi la registrazione si scarta (tocco per sbaglio).
+- Regola d'interfaccia: un riquadro o una scelta aperta da un pulsante si allarga da quel pulsante (`.morph-pop`); i pannelli lunghi con campi restano dal basso.

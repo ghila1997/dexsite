@@ -56,7 +56,8 @@ async function Home({ searchParams }: { searchParams: Search }) {
   if (!overview) return <p className="error">Non riesco a caricare i sopralluoghi.</p>;
 
   const now = new Date();
-  const { jobs } = overview;
+  const unassigned = overview.jobs.filter((j) => j.unassigned);
+  const jobs = overview.jobs.filter((j) => !j.unassigned);
   const count = (s: QuoteStatus) => jobs.filter((j) => j.status === s).length;
   const shown = filter ? jobs.filter((j) => j.status === filter) : jobs;
   const followUps = jobs.filter((j) => j.followUp);
@@ -100,6 +101,33 @@ async function Home({ searchParams }: { searchParams: Search }) {
         </Link>
       )}
 
+
+      {unassigned.length > 0 && (
+        <>
+          <div className="sec">
+            <h2>Da assegnare</h2>
+          </div>
+          <ul className="tile group rows unassigned">
+            {unassigned.map((j) => (
+              <li key={j.inspectionId}>
+                <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
+                  <span className="cb acc" aria-hidden="true">
+                    <Icon name="mic" />
+                  </span>
+                  <span className="row-text">
+                    <span className="row-title">Vocale del {relativeDay(j.startedAt, now)}</span>
+                    <span className="row-sub">
+                      {j.processing ? <span className="acc-text">in lavorazione</span> : "Tocca per scegliere di chi è"}
+                      {j.itemCount > 0 && ` · ${j.itemCount} ${j.itemCount === 1 ? "voce" : "voci"}`}
+                    </span>
+                  </span>
+                  <Icon name="next" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <nav className="tabs" aria-label="Filtra per stato">
         <Link href="/app" className="tab" aria-current={filter === null ? "true" : undefined}>

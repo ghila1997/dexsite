@@ -1,0 +1,30 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { syncNotes } from "./sync";
+
+/**
+ * In ogni pagina dell'app: invia i vocali rimasti in coda all'apertura, quando torna la rete e quando si
+ * torna sull'app. Serve soprattutto alle registrazioni rapide fatte senza rete (il sopralluogo nasce qui).
+ */
+export function QueueSync() {
+  const router = useRouter();
+  useEffect(() => {
+    const run = () =>
+      void syncNotes(() => router.refresh()).then((r) => {
+        if (r.sent.length > 0) router.refresh();
+      });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") run();
+    };
+    run();
+    window.addEventListener("online", run);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", run);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [router]);
+  return null;
+}

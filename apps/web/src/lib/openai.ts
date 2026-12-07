@@ -1,13 +1,25 @@
 import type { ServerEnv } from "./env-server";
 import { AI_RESPONSE_SCHEMA, type ChatMessage } from "@/modules/documento/prompt";
+import { CLIENT_SCHEMA } from "@/modules/stato/client-prompt";
 
 const TIMEOUT_MS = 45_000;
 
 /** Chiede all'AI le modifiche al documento come JSON strutturato. Restituisce l'oggetto, da validare. */
-export async function extractDocument(
+export function extractDocument(env: ServerEnv, messages: ChatMessage[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
+  return callJson(env, messages, "aggiornamento_documento", AI_RESPONSE_SCHEMA, fetchImpl);
+}
+
+/** Cliente e indirizzo nominati nel vocale (chiamata piccola e separata). */
+export function extractClient(env: ServerEnv, messages: ChatMessage[], fetchImpl: typeof fetch = fetch): Promise<unknown> {
+  return callJson(env, messages, "cliente_nominato", CLIENT_SCHEMA, fetchImpl);
+}
+
+async function callJson(
   env: ServerEnv,
   messages: ChatMessage[],
-  fetchImpl: typeof fetch = fetch,
+  name: string,
+  schema: object,
+  fetchImpl: typeof fetch,
 ): Promise<unknown> {
   const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -17,7 +29,7 @@ export async function extractDocument(
       messages,
       response_format: {
         type: "json_schema",
-        json_schema: { name: "aggiornamento_documento", strict: true, schema: AI_RESPONSE_SCHEMA },
+        json_schema: { name, strict: true, schema },
       },
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),

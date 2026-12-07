@@ -5,7 +5,13 @@ import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { clientFormSchema } from "./schema";
 
-export function NewClientForm() {
+type Props = {
+  /** Sopralluogo "Da assegnare" da collegare al cantiere appena creato. */
+  assignTo?: string;
+  defaults?: { name: string | null; address: string | null };
+};
+
+export function NewClientForm({ assignTo, defaults }: Props = {}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,10 +43,20 @@ export function NewClientForm() {
       setBusy(false);
       return setError("Non riesco a salvare il cliente. Riprova.");
     }
-    const { error: siteError } = await supabase.from("sites").insert({ client_id: created.id, address });
-    if (siteError) {
+    const { data: site, error: siteError } = await supabase.from("sites").insert({ client_id: created.id, address }).select("id").single();
+    if (siteError || !site) {
       setBusy(false);
       return setError("Cliente salvato, ma non il cantiere. Aprilo e aggiungilo di nuovo.");
+    }
+    if (assignTo) {
+      const { error: assignError } = await supabase.from("inspections").update({ site_id: site.id }).eq("id", assignTo);
+      if (assignError) {
+        setBusy(false);
+        return setError("Cliente salvato, ma non collegato al sopralluogo. Aprilo e scegli il cliente.");
+      }
+      router.replace(`/app/sopralluoghi/${assignTo}`);
+      router.refresh();
+      return;
     }
     router.replace(`/app/clienti/${created.id}`);
     router.refresh();
@@ -49,9 +65,9 @@ export function NewClientForm() {
   return (
     <form className="form" onSubmit={submit} noValidate>
       <label htmlFor="name">Nome cliente</label>
-      <input id="name" name="name" autoComplete="off" required />
+      <input id="name" name="name" autoComplete="off" required defaultValue={defaults?.name ?? ""} />
       <label htmlFor="address">Indirizzo del cantiere</label>
-      <input id="address" name="address" autoComplete="off" required />
+      <input id="address" name="address" autoComplete="off" required defaultValue={defaults?.address ?? ""} />
       <label htmlFor="phone">Telefono (facoltativo)</label>
       <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="off" />
       <label htmlFor="email">Email (facoltativa)</label>

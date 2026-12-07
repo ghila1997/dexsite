@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { transcribeUrl } from "@/lib/deepgram";
 import type { ServerEnv } from "@/lib/env-server";
-import { extractDocument } from "@/lib/openai";
+import { extractClient, extractDocument } from "@/lib/openai";
+import { buildClientMessages } from "@/modules/stato/client-prompt";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import type { MergePlan } from "./merge";
@@ -95,6 +96,17 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
         .eq("id", noteId);
     },
 
+    async saveClientHint(inspectionId, hint) {
+      // Solo se ancora da assegnare e senza un suggerimento: vale il primo vocale che nomina il cliente.
+      const { error } = await supabase
+        .from("inspections")
+        .update({ client_hint: hint })
+        .eq("id", inspectionId)
+        .is("site_id", null)
+        .is("client_hint", null);
+      if (error) throw new Error("Salvataggio del suggerimento non riuscito");
+    },
+
     async saveTranscript(noteId, transcript) {
       const { error } = await supabase.from("voice_notes").update({ transcript }).eq("id", noteId);
       if (error) throw new Error("Salvataggio della trascrizione non riuscito");
@@ -116,6 +128,12 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
     },
 
     extract: (transcript, items, catalog) => extractDocument(env, buildMessages(transcript, items, catalog)),
+    extractClient: (transcript) => extractClient(env, buildClientMessages(transcript)),
+
+    async needsClientHint(inspectionId) {
+      const { data } = await supabase.from("inspections").select("site_id, client_hint").eq("id", inspectionId).maybeSingle();
+      return !!data && data.site_id === null && data.client_hint === null;
+    },
 
     async apply(note, plan: MergePlan) {
       // 1) righe nuove (i collegamenti a righe nuove si risolvono dopo, quando conosciamo gli id)

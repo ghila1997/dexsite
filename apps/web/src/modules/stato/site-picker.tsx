@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -24,12 +23,21 @@ export async function loadPickData(): Promise<PickData | null> {
 /** Oltre questo numero di cantieri compare la ricerca. */
 const SEARCH_FROM = 6;
 
+type PickerProps = {
+  data: PickData;
+  onClose: () => void;
+  /** Cosa fare col cantiere scelto (o appena creato). Un messaggio d'errore se non riesce. */
+  onPick: (siteId: string) => Promise<string | null>;
+  title?: string;
+  /** Pagina "Nuovo cliente" (es. con il sopralluogo da assegnare). */
+  newClientHref?: string;
+};
+
 /**
- * "Per quale cantiere?": una riga per cantiere ("Anna · Via Olona, 13"), i piu' recenti in cima: un tocco e si parte.
- * In fondo "Nuovo cliente" e "Altro indirizzo di un cliente" (si sceglie il cliente, si scrive l'indirizzo, si parte).
+ * Scelta del cantiere: una riga per cantiere ("Anna · Via Olona, 13"), i piu' recenti in cima: un tocco e fatto.
+ * In fondo "Nuovo cliente" e "Altro indirizzo di un cliente" (si sceglie il cliente, si scrive l'indirizzo).
  */
-export function NewInspectionSheet({ data, onClose }: { data: PickData; onClose: () => void }) {
-  const router = useRouter();
+export function SitePickerSheet({ data, onClose, onPick, title: firstTitle = "Di quale cantiere?", newClientHref = "/app/clienti/nuovo" }: PickerProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -41,12 +49,11 @@ export function NewInspectionSheet({ data, onClose }: { data: PickData; onClose:
   async function start(siteId: string) {
     setError(null);
     setBusy(siteId);
-    const { data: row, error: err } = await createClient().from("inspections").insert({ site_id: siteId }).select("id").single();
-    if (err || !row) {
+    const err = await onPick(siteId);
+    if (err) {
       setBusy(null);
-      return setError("Non riesco ad aprire il sopralluogo. Riprova.");
+      setError(err);
     }
-    router.push(`/app/sopralluoghi/${row.id}`);
   }
 
   async function addSite(e: FormEvent) {
@@ -70,7 +77,7 @@ export function NewInspectionSheet({ data, onClose }: { data: PickData; onClose:
     setStep(next);
   }
 
-  const title = step === "sites" ? "Per quale cantiere?" : step === "client" ? "Di quale cliente?" : "Nuovo indirizzo";
+  const title = step === "sites" ? firstTitle : step === "client" ? "Di quale cliente?" : "Nuovo indirizzo";
   const searchable = step === "sites" ? data.sites.length > SEARCH_FROM : step === "client" ? data.clients.length > SEARCH_FROM : false;
 
   return (
@@ -111,14 +118,14 @@ export function NewInspectionSheet({ data, onClose }: { data: PickData; onClose:
                       <span className="row-title">{s.clientName}</span>
                       <span className="row-sub">{s.address}</span>
                     </span>
-                    <span className="muted">{busy === s.id ? "Apertura…" : ""}</span>
+                    <span className="muted">{busy === s.id ? "…" : ""}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
           <div className="pick-foot">
-            <Link href="/app/clienti/nuovo" className="btn">
+            <Link href={newClientHref} className="btn">
               <Icon name="plus" size={18} /> Nuovo cliente
             </Link>
             {data.clients.length > 0 && (
@@ -161,7 +168,7 @@ export function NewInspectionSheet({ data, onClose }: { data: PickData; onClose:
             <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Via, numero, città" autoComplete="street-address" />
           </label>
           <button type="submit" className="btn" disabled={busy !== null}>
-            {busy ? "Apertura…" : "Inizia il sopralluogo"}
+            {busy ? "Salvataggio…" : "Conferma"}
           </button>
         </form>
       )}
