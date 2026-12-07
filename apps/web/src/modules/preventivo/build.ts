@@ -133,7 +133,8 @@ export type InternalTotals = Costs & {
  * (non escluse, non interne, con la quantita' se sono manodopera), e lo sconto conta.
  */
 export function internalTotals(items: DocItem[], quote: ClientQuote, hourlyCost: number | null): InternalTotals {
-  const included = new Set(quote.groups.flatMap((g) => g.lines.map((l) => l.id)));
+  // Solo le righe con un importo: una voce ancora da prezzare non ha ricavo, quindi nemmeno il suo costo entra nel margine.
+  const included = new Set(quote.groups.flatMap((g) => g.lines.filter((l) => l.amount !== null).map((l) => l.id)));
   const costs = costsOf(
     items.filter((i) => included.has(i.id)),
     hourlyCost,

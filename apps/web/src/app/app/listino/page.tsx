@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Suspense } from "react";
@@ -30,18 +29,18 @@ async function ListinoContent() {
       data: { user },
     },
     { data: rows },
+    { data: profile },
   ] = await Promise.all([
     sessionUser(supabase),
     supabase.from("catalog_items").select("*").order("name"),
+    supabase.from("profiles").select("hourly_rate, daily_rate").maybeSingle(),
   ]);
   if (!user) redirect("/login");
 
   return (
-    <>
-      <p className="muted">
-        Le tariffe di manodopera ora sono in <Link href="/app/tu/prezzi">Tu › Prezzi</Link>.
-      </p>
-      <CatalogEditor entries={(rows ?? []).map(rowToCatalogEntry)} />
-    </>
+    <CatalogEditor
+      entries={(rows ?? []).map(rowToCatalogEntry)}
+      rates={{ hourlyRate: profile?.hourly_rate ?? null, dailyRate: profile?.daily_rate ?? null }}
+    />
   );
 }

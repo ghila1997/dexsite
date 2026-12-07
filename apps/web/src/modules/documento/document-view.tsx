@@ -7,6 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
+import { KINDS, KIND_ICON, KIND_LABEL, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, type PricingContext } from "@/modules/prezzi/pricing";
@@ -112,7 +113,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     if (row.saveToCatalog) {
       const { data } = await supabase
         .from("catalog_items")
-        .insert({ name: row.title, unit: row.unit, price: row.unitPrice, material_cost: row.materialCost })
+        .insert({ name: row.title, kind: row.kind, unit: row.unit, price: row.unitPrice, material_cost: row.materialCost })
         .select("id")
         .single();
       // Se non si salva nel listino (nome gia' presente, rete) la riga si aggiunge lo stesso.
@@ -129,6 +130,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       unit: row.unit,
       unit_price: row.unitPrice,
       material_cost: row.materialCost,
+      kind: zone === "items" ? row.kind : null,
       catalog_item_id: catalogItemId,
       room: row.room,
       ...(zone === "context" ? { visibility: "internal" } : {}),
@@ -156,6 +158,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     await update(item.id, {
       catalog_item_id: entry.id,
       catalog_guess_id: null,
+      kind: entry.kind,
       unit_price: entry.price ?? item.unitPrice,
       material_cost: entry.materialCost ?? item.materialCost,
       unit: item.unit ?? entry.unit,
@@ -169,6 +172,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       .from("catalog_items")
       .insert({
         name: item.title,
+        kind: item.kind,
         unit: item.unit,
         price: item.unitPrice,
         material_cost: item.materialCost,
@@ -180,6 +184,22 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     }
     if (err || !data) return setError("Non riesco a salvare nel listino. Riprova.");
     await update(item.id, { catalog_item_id: data.id });
+  }
+
+  /**
+   * "Non e' questa": l'abbinamento al listino era sbagliato. La riga torna con le parole dette e perde i valori
+   * copiati dal listino (quelli scritti a mano dopo restano); non impara nessun sinonimo.
+   */
+  async function unlinkCatalog(item: DocItem) {
+    const entry = catalog.find((c) => c.id === item.catalogItemId);
+    await update(item.id, {
+      catalog_item_id: null,
+      catalog_guess_id: null,
+      title: item.spokenTitle ?? item.title,
+      spoken_title: null,
+      unit_price: entry && item.unitPrice === entry.price ? null : item.unitPrice,
+      material_cost: entry && item.materialCost === entry.materialCost ? null : item.materialCost,
+    });
   }
 
   const count = (t: Tab) => (t === "notes" ? notesCount : items.filter((i) => i.zone === t).length);
@@ -196,6 +216,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       onMove={(dir) => reorder(item.zone, item.id, dir)}
       onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
       onSaveToCatalog={() => saveToCatalog(item)}
+      onUnlinkCatalog={() => unlinkCatalog(item)}
       onDelete={async () => {
         await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
         router.refresh();
@@ -280,13 +301,29 @@ type RowProps = {
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
+  onUnlinkCatalog: () => Promise<void>;
   /** Elimina la riga (lancia un errore leggibile se non riesce). */
   onDelete: () => Promise<void>;
 };
 
 const KIND: Record<Zone, string> = { items: "voce", tasks: "attività", context: "nota" };
 
-function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onDelete }: RowProps) {
+/** Il costo di una voce, detto come lo pensa l'artigiano per quel tipo. */
+const COST_LABEL: Record<ItemKind, string> = {
+  work: "Costo materiale €/unità",
+  material: "Acquisto €/unità",
+  labor: "Acquisto €/unità",
+  expense: "Costo €/unità",
+};
+
+const COST_HELP: Record<ItemKind, string> = {
+  work: "Il prezzo al cliente resta fisso. Il costo del materiale dentro (anche 0) serve solo al tuo margine.",
+  material: "Il prezzo al cliente, se lo scrivi, resta fisso. Vuoto: acquisto più il ricarico di Tu › Prezzi.",
+  labor: "Vuoto: la tariffa a ora o a giornata di Tu › Prezzi.",
+  expense: "Una spesa passa al cliente al costo, senza ricarico, se non scrivi un prezzo.",
+};
+
+function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -345,6 +382,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   } else if (isItem && figures.price !== null && item.quantity !== null) {
     facts.push(`${formatEuro(figures.price)} cad.`);
   }
+  if (isItem && figures.source === "cost") facts.push("al costo");
   if (isItem && figures.source === "markup" && item.materialCost !== null) {
     facts.push(`acquisto ${formatEuro(item.materialCost)}${pricing.markup ? ` + ${String(pricing.markup).replace(".", ",")}%` : ", al costo"}`);
   }
@@ -358,7 +396,9 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
 
   const tags: string[] = [];
-  if (item.catalogItemId) tags.push("listino");
+  const linked = isItem && item.catalogItemId ? catalog.find((c) => c.id === item.catalogItemId) : undefined;
+  if (isItem && item.catalogItemId) tags.push("dal listino");
+  else if (isItem && !guess) tags.push("fuori listino");
   if (item.zone === "context") {
     tags.push(item.room ?? "tutto il lavoro");
     tags.push(item.visibility === "pdf" ? "cliente" : "solo io");
@@ -379,6 +419,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
           />
         )}
         <button type="button" className="row-open" onClick={() => setOpen(true)} aria-haspopup="dialog">
+          {isItem && (
+            <span className="kind-mark" title={KIND_LABEL[item.kind]}>
+              <Icon name={KIND_ICON[item.kind]} size={18} label={KIND_LABEL[item.kind]} />
+            </span>
+          )}
           <span className="row-text">
             <span className={item.done ? "row-title done" : "row-title"}>{item.title}</span>
             {(facts.length > 0 || item.detail) && (
@@ -404,6 +449,17 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               {t}
             </span>
           ))}
+        </div>
+      )}
+      {isItem && item.catalogItemId && item.spokenTitle && (
+        <div className="said">
+          <span>
+            Hai detto <q>{item.spokenTitle}</q>
+            {linked && linked.name !== item.title ? ` · listino: ${linked.name}` : ""}
+          </span>
+          <button type="button" className="btn small ghost" onClick={() => void onUnlinkCatalog()}>
+            Non è questa
+          </button>
         </div>
       )}
       {guess && (
@@ -453,7 +509,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 </div>
                 <div className="fields">
                   <label>
-                    Acquisto €/unità
+                    {COST_LABEL[item.kind]}
                     <input name="material_cost" inputMode="decimal" defaultValue={showNum(item.materialCost)} placeholder="facoltativo" />
                   </label>
                   <label>
@@ -467,7 +523,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   </label>
                 </div>
                 <span className="muted">
-                  Il prezzo al cliente, se lo scrivi, resta fisso. Vuoto: si calcola dal prezzo d&apos;acquisto più il ricarico del preventivo, o dalla tariffa a ora o a giornata per le voci a ore o a giornate.
+                  {COST_HELP[item.kind]}
                 </span>
                 <label>
                   Stanza o gruppo (facoltativo)
@@ -554,6 +610,14 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 {item.excluded ? "Includi" : "Escludi"}
               </button>
             )}
+            {isItem && item.catalogItemId && (
+              <button type="button" className="act" onClick={() => void act(onUnlinkCatalog)}>
+                <span className="cb">
+                  <Icon name="link" />
+                </span>
+                Stacca dal listino
+              </button>
+            )}
             {isItem && !item.catalogItemId && (
               <button type="button" className="act" onClick={() => void act(onSaveToCatalog)}>
                 <span className="cb">
@@ -582,6 +646,19 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             </ConfirmButton>
           </div>
 
+          {isItem && (
+            <ChoicePop
+              title="Tipo di voce"
+              options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+              current={item.kind}
+              onPick={(v) => void act(() => onUpdate(item.id, { kind: v as ItemKind }))}
+            >
+              Tipo
+              <span className="choice-val">
+                <Icon name={KIND_ICON[item.kind]} size={16} /> {KIND_LABEL[item.kind]} <Icon name="chevron" size={16} />
+              </span>
+            </ChoicePop>
+          )}
           <ChoicePop
             title="Sposta in"
             options={ZONES.filter((z) => z !== item.zone).map((z) => ({ value: z, label: ZONE_LABELS[z] }))}

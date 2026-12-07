@@ -55,18 +55,49 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
         </div>
       )}
       <div className="hl">
-        {!t.laborWithoutCost && (
-          <span className="accent">
-            Margine {t.marginPct !== null ? formatPct(t.marginPct) : ""} · {formatEuro(t.margin)}
-          </span>
-        )}
-        <span className="muted">
-          {t.laborWithoutCost
-            ? `Costi dei materiali ${formatEuro(t.cost)}`
-            : `Costi ${formatEuro(t.cost)} (materiali ${formatEuro(t.materials)}, manodopera ${formatEuro(t.labor)})`}
-        </span>
+        <MarginLine t={t} />
       </div>
       {children}
     </section>
+  );
+}
+
+/** Elenco breve dei nomi: i primi tre, poi "e altre N". */
+function names(list: string[]): string {
+  const shown = list.slice(0, 3).join(", ");
+  return list.length > 3 ? `${shown} e altre ${list.length - 3}` : shown;
+}
+
+/**
+ * Margine solo se i costi sono tutti noti: con la manodopera senza costo orario, o con voci che hanno un prezzo
+ * ma nessun costo (una lavorazione al mq senza il materiale dentro), sarebbe gonfiato e si dice cosa manca.
+ */
+function MarginLine({ t }: { t: InternalTotals }) {
+  const parts = [
+    t.materials > 0 && `materiali ${formatEuro(t.materials)}`,
+    t.labor > 0 && `manodopera ${formatEuro(t.labor)}`,
+    t.expenses > 0 && `spese ${formatEuro(t.expenses)}`,
+  ].filter(Boolean);
+  const costLine = `Costi ${formatEuro(t.cost)}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
+  if (t.laborWithoutCost || t.missingCost.length > 0) {
+    return (
+      <>
+        <span className="warn-text">Margine da completare</span>
+        <span className="muted">
+          {t.laborWithoutCost && "Manca il tuo costo orario (Tu › Prezzi). "}
+          {t.missingCost.length > 0 &&
+            `Senza costo: ${names(t.missingCost)}. Tocca la voce e scrivi quanto ti costa (anche 0). `}
+          {costLine}
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="accent">
+        Margine {t.marginPct !== null ? formatPct(t.marginPct) : ""} · {formatEuro(t.margin)}
+      </span>
+      <span className="muted">{costLine}</span>
+    </>
   );
 }

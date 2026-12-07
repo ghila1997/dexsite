@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DocItem } from "@/modules/documento/types";
+import { inferKind } from "@/modules/listino/kind";
 import { buildClientQuote, internalTotals, parseGroupSettings, ALL_KEY } from "./build";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
   seq++;
+  // Il tipo, se non dato, si deduce dai valori come per le righe vere.
+  const kind = p.kind ?? inferKind({ unit: p.unit ?? null, unitPrice: p.unitPrice ?? null, materialCost: p.materialCost ?? null });
   return {
     id: `id-${seq}`,
     zone: "items",
@@ -26,11 +29,21 @@ function item(p: Partial<DocItem>): DocItem {
     unitPrice: null,
     materialCost: null,
     spokenPrice: null,
+    spokenTitle: null,
     ...p,
+    kind,
   };
 }
 
 const settings = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, ...p });
+
+describe("margine con voci da prezzare", () => {
+  it("una voce senza prezzo non porta il suo costo nel margine", () => {
+    const rows = [item({ title: "Spesa", unitPrice: 90, kind: "expense" }), item({ title: "Lavoro", quantity: 3, materialCost: 8, kind: "work" })];
+    const t = internalTotals(rows, buildClientQuote(rows, settings()), null);
+    expect(t).toMatchObject({ taxable: 90, cost: 90, margin: 0 });
+  });
+});
 
 describe("buildClientQuote: cosa vede il cliente", () => {
   it("solo le Voci: Contesto e Attivita' restano fuori", () => {

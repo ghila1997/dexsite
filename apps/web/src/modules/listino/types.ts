@@ -1,7 +1,10 @@
+import type { ItemKind } from "./kind";
+
 /** Una voce del listino dell'artigiano. */
 export type CatalogEntry = {
   id: string;
   name: string;
+  kind: ItemKind;
   unit: string | null;
   /** Prezzo di vendita per unita', facoltativo: se c'e' e' fisso, altrimenti si calcola dall'acquisto. */
   price: number | null;

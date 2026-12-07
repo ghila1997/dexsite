@@ -41,6 +41,24 @@ begin
   if n <> 1 then raise exception 'eliminando dal listino la riga ha perso il prezzo o il collegamento non e'' stato azzerato'; end if;
   insert into public.catalog_items (name, unit, price) values ('Punto luce', 'pz', 70) returning id into cat_a;
 
+  -- tipo di voce e parole dette: valori ammessi soltanto
+  update public.catalog_items set kind = 'material' where id = cat_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a cambiare il tipo di una voce'; end if;
+  begin
+    update public.catalog_items set kind = 'boh' where id = cat_a;
+    raise exception 'tipo di voce non valido accettato nel listino';
+  exception when check_violation then null;
+  end;
+  update public.inspection_items set kind = 'expense', spoken_title = 'prese da incasso' where id = item_a;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'A non riesce a cambiare tipo e parole dette di una riga'; end if;
+  begin
+    update public.inspection_items set kind = 'boh' where id = item_a;
+    raise exception 'tipo di voce non valido accettato su una riga';
+  exception when check_violation then null;
+  end;
+
   -- ===== B non vede e non tocca nulla di A =====
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -54,6 +72,12 @@ begin
   delete from public.catalog_items where id = cat_a;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: B cancella dal listino di A'; end if;
+  update public.catalog_items set kind = 'expense' where id = cat_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B cambia il tipo nel listino di A'; end if;
+  update public.inspection_items set kind = 'work', spoken_title = 'x' where id = item_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'LEAK: B cambia una riga di A'; end if;
 
   select count(*) into n from public.profiles where hourly_cost is not null;
   if n <> 0 then raise exception 'LEAK: B legge il costo orario di A'; end if;

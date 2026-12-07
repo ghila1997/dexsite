@@ -5,6 +5,7 @@ import { extractClient, extractDocument } from "@/lib/openai";
 import { buildClientMessages } from "@/modules/stato/client-prompt";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
+import { inferKind, toKind } from "@/modules/listino/kind";
 import type { MergePlan } from "./merge";
 import { buildMessages } from "./prompt";
 import type { ProcessDeps } from "./process";
@@ -20,6 +21,8 @@ export function rowToDocItem(r: Row): DocItem {
     id: r.id,
     zone: r.zone as Zone,
     title: r.title,
+    spokenTitle: r.spoken_title,
+    kind: toKind(r.kind) ?? inferKind({ unit: r.unit, unitPrice: r.unit_price, materialCost: r.material_cost }),
     detail: r.detail,
     room: r.room,
     quantity: r.quantity,
@@ -45,6 +48,7 @@ export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
   return {
     id: r.id,
     name: r.name,
+    kind: toKind(r.kind) ?? "work",
     unit: r.unit,
     price: r.price,
     materialCost: r.material_cost,
@@ -152,6 +156,8 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               inspection_id: note.inspectionId,
               zone: i.zone,
               title: i.title,
+              spoken_title: i.spokenTitle,
+              kind: i.kind,
               detail: i.detail,
               room: i.room,
               quantity: i.quantity,

@@ -27,6 +27,8 @@ function item(p: Partial<DocItem>): DocItem {
     unitPrice: null,
     materialCost: null,
     spokenPrice: null,
+    spokenTitle: null,
+    kind: "work",
     ...p,
   };
 }

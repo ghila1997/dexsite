@@ -505,3 +505,13 @@ Sostituisce la "Conseguenza accettata per ora" di "Prezzi solo nel profilo, prez
 - **Ricerca nel database**, ogni parola deve comparire (cliente, via, titolo, voci), sommata ai filtri di stato. Con i permessi di chi cerca: solo i propri sopralluoghi.
 - "Inviato" ha un suo colore (azzurro, calcolato in `theme.ts` come gli altri).
 - Rimandati: filtri per periodo e importo, raggruppare per cliente, titolo nel PDF.
+
+## 2026-12-07 — Tipi di voce e abbinamento al listino visibile
+
+- **Quattro tipi**: lavorazione, materiale, manodopera, spesa. Sono quelli che cambiano il conto: il materiale ha il ricarico, la manodopera le tariffe, la spesa passa al costo, la lavorazione ha un prezzo al cliente e al più il costo del materiale dentro. Ogni riga e ogni voce del listino ha la sua icona del mestiere (cazzuola, barattolo, orologio, scontrino), niente pillole colorate. Scartati: noli separati dalle spese, tipi liberi.
+- **Il tipo lo decide il listino, non l'AI**: abbinata, prende quello della voce; a ore o a giornate è manodopera; altrimenti propone l'AI e l'artigiano lo cambia con un tocco. I dati già presenti l'hanno preso dai valori.
+- **Il margine non si inventa**: una voce con prezzo e senza costo faceva vedere "Margine 100%". Ora il margine si mostra solo con tutti i costi noti, altrimenti "Margine da completare" con le voci che mancano; un costo 0 scritto vale.
+- **Le parole dette restano** quando l'AI usa il nome del listino come titolo: senza, non si poteva giudicare se l'abbinamento era giusto. "Non è questa" stacca la riga e la riporta alle parole dette, senza imparare sinonimi.
+- **Listino**: tipo scelto per primo e solo i campi di quel tipo; filtri per tipo; la manodopera (tariffe di Tu › Prezzi) in cima, così tutto il listino si vede in un posto.
+- Rimandati: avviso "materiale forse già compreso nella lavorazione" (serve un interruttore sulla lavorazione), tipi nel PDF del cliente, prova dell'AI su tipo e parole dette.
+

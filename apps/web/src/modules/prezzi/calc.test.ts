@@ -43,21 +43,50 @@ describe("rowFigures", () => {
 
 describe("costsOf", () => {
   it("materiali = quantita' x acquisto; manodopera = ore x costo orario", () => {
-    expect(costsOf([presa, ore], 25)).toEqual({ materials: 16, labor: 400, cost: 416, laborWithoutCost: false });
+    expect(costsOf([presa, ore], 25)).toEqual({ materials: 16, labor: 400, expenses: 0, cost: 416, laborWithoutCost: false, missingCost: [] });
   });
   it("una giornata costa 8 ore", () => {
     expect(costsOf([{ ...ore, quantity: 3, unit: "giornate" }], 25).labor).toBe(600);
   });
   it("lavoro senza ore: nessun costo", () => {
-    expect(costsOf([{ ...ore, quantity: null }], 25)).toEqual({ materials: 0, labor: 0, cost: 0, laborWithoutCost: false });
+    expect(costsOf([{ ...ore, quantity: null }], 25)).toEqual({ materials: 0, labor: 0, expenses: 0, cost: 0, laborWithoutCost: false, missingCost: [] });
   });
   it("lavoro a tempo senza costo orario: il margine si nasconde (laborWithoutCost), nessun avviso", () => {
     expect(costsOf([ore], null).laborWithoutCost).toBe(true);
   });
   it("solo materiali senza costo orario: margine vero", () => {
-    expect(costsOf([presa], null)).toEqual({ materials: 16, labor: 0, cost: 16, laborWithoutCost: false });
+    expect(costsOf([presa], null)).toEqual({ materials: 16, labor: 0, expenses: 0, cost: 16, laborWithoutCost: false, missingCost: [] });
   });
   it("a corpo senza quantita': il materiale conta una volta", () => {
     expect(costsOf([{ ...presa, quantity: null }], null).materials).toBe(8);
+  });
+});
+
+describe("tipi di voce nei costi", () => {
+  it("lavorazione con prezzo e senza costo: segnalata, il margine non si inventa", () => {
+    const c = costsOf([{ quantity: 3, unit: "pz", unitPrice: 55, materialCost: null, kind: "work", title: "Presa Schuko" }], 25);
+    expect(c.missingCost).toEqual(["Presa Schuko"]);
+    expect(c.cost).toBe(0);
+  });
+  it("costo scritto 0: noto, non segnalato", () => {
+    expect(costsOf([{ quantity: 1, unit: "pz", unitPrice: 120, materialCost: 0, kind: "work", title: "Rubinetto" }], 25).missingCost).toEqual([]);
+  });
+  it("spesa: costa quanto si fa pagare, senza ricarico", () => {
+    const smaltimento: PricedRow = { quantity: 2, unit: "viaggi", unitPrice: 80, materialCost: null, kind: "expense", title: "Smaltimento" };
+    expect(costsOf([smaltimento], 25)).toMatchObject({ expenses: 160, cost: 160, missingCost: [] });
+  });
+  it("spesa con costo: al cliente al costo, mai con il ricarico", () => {
+    const f = rowFigures({ quantity: 1, unit: null, unitPrice: null, materialCost: 50, kind: "expense" }, ctx({ markup: 30 }));
+    expect(f).toMatchObject({ price: 50, source: "cost" });
+  });
+  it("manodopera a ore: costo orario, non segnalata anche se di tipo lavorazione", () => {
+    expect(costsOf([{ ...ore, kind: "work", title: "Soffitto" }], 25)).toMatchObject({ labor: 400, missingCost: [] });
+  });
+  it("lavorazione con il solo costo del materiale: da prezzare, il costo non diventa il prezzo", () => {
+    const f = rowFigures({ quantity: 3, unit: "pz", unitPrice: null, materialCost: 8, kind: "work" }, ctx({ markup: 30 }));
+    expect(f).toMatchObject({ price: null, revenue: null });
+  });
+  it("materiale con solo il prezzo al cliente: segnalato", () => {
+    expect(costsOf([{ quantity: 3, unit: "l", unitPrice: 12, materialCost: null, kind: "material", title: "Pittura" }], 25).missingCost).toEqual(["Pittura"]);
   });
 });

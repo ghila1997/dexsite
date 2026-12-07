@@ -33,6 +33,12 @@ const PATHS = {
   lock: "M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z",
   unlock: "M7 11V7a5 5 0 0 1 9.6-2M5 11h14v10H5z",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  // Tipi di voce: cazzuola (lavorazione), barattolo (materiale), orologio (manodopera), scontrino (spesa).
+  trowel: "M3 21l2.5-8.5L14 10l-2.5 8.5zM12 12l4-4M15 5l4 4 2-2-4-4z",
+  bucket: "M6 7h12v13H6zM6 7c0-1.7 2.7-3 6-3s6 1.3 6 3M9 12h6",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 } as const;
 
 export type IconName = keyof typeof PATHS;

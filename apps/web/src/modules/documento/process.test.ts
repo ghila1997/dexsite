@@ -15,6 +15,8 @@ const aiAdd = {
       ref: "a",
       zone: "items",
       title: "Imbiancatura",
+      said: null,
+      kind: "work",
       detail: null,
       room: "Salotto",
       quantity: 30,
@@ -102,7 +104,7 @@ describe("processVoiceNote", () => {
     const before: DocItem = {
       id: "e1", zone: "items", title: "Pareti", detail: null, room: null, quantity: 30, unit: "mq",
       visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: 1000,
-      catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
+      spokenTitle: null, kind: "work", catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
     };
     const loadItems = vi
       .fn<() => Promise<DocItem[]>>()

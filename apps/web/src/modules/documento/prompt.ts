@@ -47,9 +47,17 @@ Non scrivere mai prezzi, costi o importi tuoi: i prezzi li calcola l'app. L'unic
 
 ## Listino
 Il listino è il vocabolario dell'artigiano.
-- Se una voce corrisponde chiaramente a una voce del listino (per nome o per uno dei sinonimi) ed è misurata nella stessa unità, metti il suo id in catalog_item_id e usa il nome del listino come titolo.
+- Se una voce corrisponde chiaramente a una voce del listino (per nome o per uno dei sinonimi) ed è misurata nella stessa unità, metti il suo id in catalog_item_id e usa il nome del listino come titolo. In said scrivi le parole usate dall'artigiano per quella voce (es. "prese da incasso"), così può controllare l'abbinamento.
 - Se potrebbe corrispondere ma non sei sicuro (frase che si legge in più modi, variante incerta, unità diversa da quella del listino), metti l'id in catalog_guess_id e lascia catalog_item_id a null: l'artigiano confermerà con un tocco.
 - Se non c'è niente di simile, entrambi null. Un abbinamento sbagliato copia un prezzo sbagliato, quindi nel dubbio usa catalog_guess_id.
+
+## Tipo di voce
+Ogni voce ha un tipo (kind):
+- work: una lavorazione, misurata o a corpo (tinteggiatura, posa piastrelle, punto luce, sostituzione rubinetto).
+- material: solo il materiale da comprare o fornire (pittura, piastrelle, sacchi di colla, sanitari), detto come fornitura e non come lavoro.
+- labor: tempo di lavoro a ore o a giornate (la voce Manodopera e i lavori quantificati in tempo).
+- expense: spese che non sono lavoro né materiale (smaltimento, noleggio, trasporto, trasferta, pratiche).
+Nel dubbio tra lavorazione e materiale scegli work. Per context e tasks kind è null.
 
 ## Ambienti
 L'ambiente (room) è facoltativo: compilalo solo se detto. Se corrisponde a uno degli ambienti già presenti, usa lo stesso nome scritto allo stesso modo. Se l'artigiano sta parlando di una stanza e non la ripete, le voci successive restano in quella stanza finché non ne nomina un'altra. Molti lavori si descrivono per lavorazione o a corpo, senza stanze: non inventare ambienti.
@@ -168,11 +176,13 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ref", "zone", "title", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "catalog_guess_id", "spoken_price"],
+        required: ["ref", "zone", "title", "said", "kind", "detail", "room", "quantity", "unit", "visibility", "blocks_price", "linked_to", "catalog_item_id", "catalog_guess_id", "spoken_price"],
         properties: {
           ref: { type: "string", description: "Identificativo breve e unico scelto da te per questa riga (r1, r2...), usato da linked_to come \"new:r1\"." },
           zone: { type: "string", enum: ["context", "items", "tasks"], description: "Zona del documento." },
           title: { type: "string", description: "Titolo breve: il lavoro, l'etichetta dell'informazione o la cosa da fare." },
+          said: text("Solo per items: le parole usate dall'artigiano per questa voce, se diverse dal titolo (es. quando il titolo è il nome del listino)."),
+          kind: { type: ["string", "null"], enum: ["work", "material", "labor", "expense", null], description: "Solo per items: tipo di voce. null per context e tasks." },
           detail: text("Specifiche dette (marca, colore, misure di un lavoro a tempo, tempo da completare), oppure il valore di una riga di context."),
           room: text("Ambiente, solo se detto."),
           quantity: num("Numero della quantità, solo se detto o ricavabile senza fare conti."),

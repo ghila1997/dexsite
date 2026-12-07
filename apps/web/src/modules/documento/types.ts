@@ -7,6 +7,8 @@ export const ZONE_LABELS: Record<Zone, string> = {
   tasks: "Attività",
 };
 
+import type { ItemKind } from "@/modules/listino/kind";
+
 export type Visibility = "pdf" | "internal";
 
 /** Una riga del documento vivo. */
@@ -14,6 +16,10 @@ export type DocItem = {
   id: string;
   zone: Zone;
   title: string;
+  /** Le parole dette, quando l'AI ha messo come titolo il nome del listino. */
+  spokenTitle: string | null;
+  /** Tipo di voce (per le righe di Attivita' e Note non conta). */
+  kind: ItemKind;
   detail: string | null;
   room: string | null;
   quantity: number | null;

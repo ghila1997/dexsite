@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
 import { sameUnit } from "@/modules/listino/units";
+import { KINDS, type ItemKind } from "@/modules/listino/kind";
+import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -11,6 +13,8 @@ const addSchema = z.object({
   ref: z.string(),
   zone: z.enum(["context", "items", "tasks"]),
   title: z.string(),
+  said: nullableText,
+  kind: z.enum(KINDS).nullable(),
   detail: nullableText,
   room: nullableText,
   quantity: z.number().nullable(),
@@ -51,6 +55,8 @@ export type PlannedInsert = {
   ref: string;
   zone: Zone;
   title: string;
+  spokenTitle: string | null;
+  kind: ItemKind | null;
   detail: string | null;
   room: string | null;
   quantity: number | null;
@@ -154,14 +160,21 @@ export function planMerge(
     // Suggerimento incerto: solo se non c'e' gia' un abbinamento certo e la voce esiste.
     const guess =
       !entry && a.zone === "items" ? (found ?? (a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined)) : undefined;
+    const unit = a.unit?.trim() || entry?.unit || null;
+    const said = a.said?.trim().slice(0, 200) || null;
     return {
       ref: a.ref,
       zone: a.zone,
       title: a.title,
+      // Le parole dette restano solo per le voci abbinate al listino e se diverse dal titolo:
+      // servono a vedere se l'abbinamento e' giusto.
+      spokenTitle: entry && said && norm(said) !== norm(a.title) ? said : null,
+      // Il tipo: dal listino se abbinata, a tempo se a ore o a giornate, altrimenti quello proposto dall'AI.
+      kind: a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work"))),
       detail: a.detail?.trim() || null,
       room: a.room?.trim() || null,
       quantity: a.quantity,
-      unit: a.unit?.trim() || entry?.unit || null,
+      unit,
       // Le note (context) nascono private: al cliente le manda solo l'artigiano, con un tocco.
       visibility: a.zone === "context" ? "internal" : a.visibility,
       blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,

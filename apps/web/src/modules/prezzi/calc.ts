@@ -5,6 +5,9 @@ export type PricedRow = {
   unit: string | null;
   unitPrice: number | null;
   materialCost: number | null;
+  kind?: "work" | "material" | "labor" | "expense";
+  /** Solo per dire quali voci non hanno un costo. */
+  title?: string;
 };
 
 export type RowFigures = {
@@ -33,11 +36,16 @@ export function rowFigures(row: PricedRow, ctx: PricingContext): RowFigures {
 }
 
 export type Costs = {
+  /** Materiali: le voci di materiale e il materiale dentro le lavorazioni. */
   materials: number;
   labor: number;
+  /** Spese (smaltimento, noleggio...): costano quanto si fanno pagare, salvo un costo scritto. */
+  expenses: number;
   cost: number;
   /** C'e' manodopera ma manca il suo costo: il margine non sarebbe vero, quindi non si mostra. */
   laborWithoutCost: boolean;
+  /** Voci con un prezzo ma senza costo (es. lavorazione al mq senza il costo del materiale): il margine sarebbe gonfiato. */
+  missingCost: string[];
 };
 
 /**
@@ -47,18 +55,26 @@ export type Costs = {
 export function costsOf(rows: PricedRow[], hourlyCost: number | null): Costs {
   let materials = 0;
   let labor = 0;
+  let expenses = 0;
   let laborWithoutCost = false;
+  const missingCost: string[] = [];
   for (const row of rows) {
     const kind = laborKind(row);
     const qty = row.quantity ?? (kind ? null : 1);
     if (qty === null) continue;
-    if (row.materialCost !== null) materials += qty * row.materialCost;
     if (kind) {
       if (hourlyCost === null) laborWithoutCost = true;
       else labor += qty * hourlyCost * (kind === "day" ? HOURS_PER_DAY : 1);
+    } else if (row.kind === "expense") {
+      expenses += qty * (row.materialCost ?? row.unitPrice ?? 0);
+    } else if (row.materialCost !== null) {
+      materials += qty * row.materialCost;
+    } else if (row.unitPrice !== null && row.unitPrice > 0) {
+      missingCost.push(row.title ?? "");
     }
   }
   materials = round2(materials);
   labor = round2(labor);
-  return { materials, labor, cost: round2(materials + labor), laborWithoutCost };
+  expenses = round2(expenses);
+  return { materials, labor, expenses, cost: round2(materials + labor + expenses), laborWithoutCost, missingCost };
 }

@@ -1,129 +1,268 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import { ConfirmButton } from "@/modules/aspetto/action-pop";
+import { Icon } from "@/modules/aspetto/icons";
+import { Sheet } from "@/modules/aspetto/sheet";
+import { searchCatalog } from "@/modules/documento/add-search";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
+import { KINDS, KIND_ICON, KIND_LABEL, KIND_PLURAL, type ItemKind } from "./kind";
 import type { CatalogEntry } from "./types";
 
 type Values = {
   name: string;
+  kind: ItemKind;
   unit: string | null;
   price: number | null;
   material_cost: number | null;
   synonyms: string[];
 };
 
+/** I tipi che si scelgono per una voce nuova: la manodopera a tempo sta nelle tariffe di Tu › Prezzi. */
+const NEW_KINDS: ItemKind[] = ["work", "material", "expense"];
+
+const KIND_HINT: Record<ItemKind, string> = {
+  work: "un lavoro: al mq, a punto, a corpo",
+  material: "quello che compri e fornisci",
+  labor: "tempo, a ore o a giornate",
+  expense: "smaltimento, noleggio, trasferta",
+};
+
+/** I campi di prezzo di ogni tipo: cosa chiedere e con che parole. */
+const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: string; firstHint: string; second: "price" | "material_cost" | null; secondLabel: string; secondHint: string }> = {
+  work: {
+    first: "price",
+    firstLabel: "Prezzo al cliente (€)",
+    firstHint: "per unità",
+    second: "material_cost",
+    secondLabel: "Costo del materiale dentro (€, facoltativo)",
+    secondHint: "per il tuo margine, anche 0",
+  },
+  material: {
+    first: "material_cost",
+    firstLabel: "Prezzo d'acquisto (€)",
+    firstHint: "quanto lo paghi",
+    second: "price",
+    secondLabel: "Prezzo al cliente (€, facoltativo)",
+    secondHint: "vuoto = acquisto + ricarico",
+  },
+  labor: {
+    first: "price",
+    firstLabel: "Prezzo al cliente (€, facoltativo)",
+    firstHint: "vuoto = tariffa di Tu › Prezzi",
+    second: null,
+    secondLabel: "",
+    secondHint: "",
+  },
+  expense: {
+    first: "price",
+    firstLabel: "Importo (€)",
+    firstHint: "passa al cliente al costo",
+    second: null,
+    secondLabel: "",
+    secondHint: "",
+  },
+};
+
 /** Legge e valida il form di una voce. Restituisce i valori o un messaggio d'errore. */
-function readForm(form: HTMLFormElement): Values | string {
+function readForm(form: HTMLFormElement, kind: ItemKind): Values | string {
   const f = new FormData(form);
   const name = String(f.get("name") ?? "").trim();
   if (!name) return "Il nome è obbligatorio.";
-  const price = parseDecimal(String(f.get("price") ?? ""));
-  const material = parseDecimal(String(f.get("material_cost") ?? ""));
-  if (price === undefined || material === undefined) {
-    return "Prezzo d'acquisto e prezzo di vendita devono essere numeri (es. 55 o 12,50).";
-  }
+  const first = parseDecimal(String(f.get("first") ?? ""));
+  const second = parseDecimal(String(f.get("second") ?? ""));
+  if (first === undefined || second === undefined) return "I prezzi devono essere numeri (es. 55 o 12,50).";
+  const spec = FIELDS[kind];
+  const values = { price: null as number | null, material_cost: null as number | null };
+  values[spec.first] = first;
+  if (spec.second) values[spec.second] = second;
   const synonyms = String(f.get("synonyms") ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 20);
-  return { name, unit: String(f.get("unit") ?? "").trim() || null, price, material_cost: material, synonyms };
+  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
   return code === "23505" ? "Esiste già una voce con questo nome." : "Non riesco a salvare. Riprova.";
 }
 
-function EntryFields({ entry }: { entry?: CatalogEntry }) {
+const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+
+/** Il prezzo di una voce come lo legge l'artigiano, secondo il tipo. */
+export function entryPriceText(e: CatalogEntry): { text: string; missing: boolean } {
+  const per = e.unit ? ` / ${e.unit}` : "";
+  switch (e.kind) {
+    case "material":
+      if (e.materialCost !== null)
+        return { text: `acquisto ${formatEuro(e.materialCost)}${per}${e.price !== null ? ` · al cliente ${formatEuro(e.price)}` : ""}`, missing: false };
+      return e.price !== null ? { text: `${formatEuro(e.price)}${per}`, missing: false } : { text: "da prezzare", missing: true };
+    case "expense": {
+      const v = e.price ?? e.materialCost;
+      return v !== null ? { text: `${formatEuro(v)}${per}`, missing: false } : { text: "da prezzare", missing: true };
+    }
+    case "labor":
+      return { text: e.price !== null ? `${formatEuro(e.price)}${per}` : `tariffa di Tu › Prezzi${per}`, missing: false };
+    default:
+      if (e.price === null) return { text: "da prezzare", missing: true };
+      return { text: `${formatEuro(e.price)}${per}${e.materialCost !== null ? ` · materiale ${formatEuro(e.materialCost)}` : ""}`, missing: false };
+  }
+}
+
+function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void }) {
+  const router = useRouter();
+  const [kind, setKind] = useState<ItemKind>(entry?.kind ?? "work");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const spec = FIELDS[kind];
+  const valueOf = (field: "price" | "material_cost" | null) =>
+    !entry || !field ? "" : showNum(field === "price" ? entry.price : entry.materialCost);
+  const kinds = entry?.kind === "labor" ? KINDS : NEW_KINDS;
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const values = readForm(e.currentTarget, kind);
+    if (typeof values === "string") return setError(values);
+    setBusy(true);
+    const supabase = createClient();
+    const { error: err } = entry
+      ? await supabase.from("catalog_items").update(values).eq("id", entry.id)
+      : await supabase.from("catalog_items").insert(values);
+    setBusy(false);
+    if (err) return setError(messageFor(err.code));
+    onDone();
+    router.refresh();
+  }
+
   return (
-    <>
+    <form className="form" onSubmit={submit} noValidate>
+      <div className="kind-pick" role="radiogroup" aria-label="Tipo di voce">
+        {kinds.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} className="kind-opt" onClick={() => setKind(k)}>
+            <Icon name={KIND_ICON[k]} size={22} />
+            <b>{KIND_LABEL[k]}</b>
+            <span>{KIND_HINT[k]}</span>
+          </button>
+        ))}
+      </div>
       <label>
         Nome
-        <input name="name" defaultValue={entry?.name ?? ""} placeholder="es. Punto presa schuko" />
+        <input name="name" defaultValue={entry?.name ?? ""} placeholder={kind === "material" ? "es. Pittura lavabile" : kind === "expense" ? "es. Smaltimento macerie" : "es. Punto presa schuko"} />
       </label>
-      <div className="row">
+      {/* key: cambiando tipo i campi ripartono dai valori salvati, ma con le parole giuste */}
+      <div className="row" key={kind}>
         <label>
-          Prezzo d&apos;acquisto (€)
-          <input name="material_cost" inputMode="decimal" defaultValue={entry?.materialCost ?? ""} placeholder="quanto lo paghi" />
+          {spec.firstLabel}
+          <input name="first" inputMode="decimal" defaultValue={valueOf(spec.first)} placeholder={spec.firstHint} />
         </label>
         <label>
           Unità
-          <input name="unit" defaultValue={entry?.unit ?? ""} placeholder="pz, mq, ml…" />
+          <input name="unit" defaultValue={entry?.unit ?? ""} placeholder={kind === "expense" ? "viaggio, giorno…" : "pz, mq, ml…"} />
         </label>
       </div>
-      <label>
-        Prezzo di vendita (€, facoltativo)
-        <input name="price" inputMode="decimal" defaultValue={entry?.price ?? ""} placeholder="vuoto = acquisto + ricarico del preventivo" />
-      </label>
+      {spec.second && (
+        <label key={`${kind}-2`}>
+          {spec.secondLabel}
+          <input name="second" inputMode="decimal" defaultValue={valueOf(spec.second)} placeholder={spec.secondHint} />
+        </label>
+      )}
       <label>
         Detta anche (separati da virgola)
         <input name="synonyms" defaultValue={entry?.synonyms.join(", ") ?? ""} placeholder="es. faretto, spot" />
       </label>
-    </>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn" disabled={busy}>
+        {entry ? "Salva" : "Aggiungi al listino"}
+      </button>
+    </form>
   );
 }
 
-export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
+type Rates = { hourlyRate: number | null; dailyRate: number | null };
+
+export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rates: Rates }) {
   const router = useRouter();
+  const [filter, setFilter] = useState<ItemKind | "all">("all");
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<CatalogEntry | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  async function addEntry(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    const form = e.currentTarget;
-    const values = readForm(form);
-    if (typeof values === "string") return setError(values);
-    setBusy(true);
-    const { error: err } = await createClient().from("catalog_items").insert(values);
-    setBusy(false);
-    if (err) return setError(messageFor(err.code));
-    form.reset();
-    router.refresh();
-  }
-
-  async function saveEntry(e: FormEvent<HTMLFormElement>, id: string) {
-    e.preventDefault();
-    setError(null);
-    const values = readForm(e.currentTarget);
-    if (typeof values === "string") return setError(values);
-    setBusy(true);
-    const { error: err } = await createClient().from("catalog_items").update(values).eq("id", id);
-    setBusy(false);
-    if (err) return setError(messageFor(err.code));
-    setEditingId(null);
-    router.refresh();
-  }
-
-  async function removeEntry(entry: CatalogEntry) {
-    if (!window.confirm(`Eliminare "${entry.name}" dal listino? I sopralluoghi che la usano mantengono i loro prezzi.`)) return;
+  async function remove(entry: CatalogEntry) {
     setError(null);
     const { error: err } = await createClient().from("catalog_items").delete().eq("id", entry.id);
-    if (err) return setError("Non riesco a eliminare. Riprova.");
+    if (err) throw new Error("Non riesco a eliminare. Riprova.");
+    setEditing(null);
     router.refresh();
   }
 
-  const unpriced = entries.filter((e) => e.price === null && e.materialCost === null).length;
+  const present = KINDS.filter((k) => entries.some((e) => e.kind === k));
+  const byKind = filter === "all" ? entries : entries.filter((e) => e.kind === filter);
+  const shown = query.trim() ? searchCatalog(byKind, query, 200) : byKind;
+  const unpriced = entries.filter((e) => entryPriceText(e).missing).length;
+  const rateText =
+    rates.hourlyRate === null && rates.dailyRate === null
+      ? "tariffe da impostare"
+      : [rates.hourlyRate !== null && `${formatEuro(rates.hourlyRate)}/ora`, rates.dailyRate !== null && `${formatEuro(rates.dailyRate)}/giorno`]
+          .filter(Boolean)
+          .join(" · ");
 
   return (
     <section className="stack">
-      <h2>Voci</h2>
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
 
-      <form className="form card" onSubmit={addEntry} noValidate>
-        <strong>Nuova voce</strong>
-        <EntryFields />
-        <button type="submit" disabled={busy}>
-          Aggiungi al listino
+      <div className="tile group">
+        <Link href="/app/tu/prezzi" className="row-open labor-row">
+          <span className="kind-mark">
+            <Icon name="clock" size={18} />
+          </span>
+          <span className="row-text">
+            <span className="row-title">Manodopera</span>
+            <span className={rates.hourlyRate === null && rates.dailyRate === null ? "row-sub warn-text" : "row-sub"}>{rateText}</span>
+          </span>
+          <Icon name="next" size={18} />
+        </Link>
+      </div>
+
+      <div className="sec">
+        <h2>Voci</h2>
+        <button type="button" className="btn small" onClick={() => setEditing("new")}>
+          <Icon name="plus" size={16} /> Nuova voce
         </button>
-      </form>
+      </div>
+
+      {entries.length > 0 && (
+        <>
+          <div className="tabs" role="tablist" aria-label="Tipo di voce">
+            <button type="button" role="tab" className="tab" aria-selected={filter === "all"} onClick={() => setFilter("all")}>
+              Tutto <span className="tab-n">{entries.length}</span>
+            </button>
+            {present.map((k) => (
+              <button key={k} type="button" role="tab" className="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>
+                {KIND_PLURAL[k]} <span className="tab-n">{entries.filter((e) => e.kind === k).length}</span>
+              </button>
+            ))}
+          </div>
+          {entries.length > 8 && (
+            <label className="home-search catalog-search">
+              <Icon name="search" size={18} />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cerca nel listino" aria-label="Cerca nel listino" />
+            </label>
+          )}
+        </>
+      )}
 
       {unpriced > 0 && (
         <p className="muted">
@@ -132,51 +271,51 @@ export function CatalogEditor({ entries }: { entries: CatalogEntry[] }) {
       )}
 
       {entries.length === 0 ? (
-        <p className="muted">Il listino è vuoto. Puoi anche riempirlo dal sopralluogo con &quot;Salva nel listino&quot;.</p>
+        <p className="muted">Il listino è vuoto. Aggiungi una voce, oppure salvala dal sopralluogo con &quot;Nel listino&quot;.</p>
+      ) : shown.length === 0 ? (
+        <p className="muted">Nessuna voce trovata.</p>
       ) : (
-        <ul className="list">
-          {entries.map((entry) =>
-            editingId === entry.id ? (
-              <li key={entry.id} className="card">
-                <form className="form" onSubmit={(e) => saveEntry(e, entry.id)} noValidate>
-                  <EntryFields entry={entry} />
-                  <button type="submit" disabled={busy}>
-                    Salva
+        <div className="tile group">
+          <ul className="rows">
+            {shown.map((entry) => {
+              const price = entryPriceText(entry);
+              return (
+                <li key={entry.id} className="row-item">
+                  <button type="button" className="row-open" onClick={() => setEditing(entry)} aria-haspopup="dialog">
+                    <span className="kind-mark" title={KIND_LABEL[entry.kind]}>
+                      <Icon name={KIND_ICON[entry.kind]} size={18} label={KIND_LABEL[entry.kind]} />
+                    </span>
+                    <span className="row-text">
+                      <span className="row-title">{entry.name}</span>
+                      <span className={price.missing ? "row-sub warn-text" : "row-sub"}>{price.text}</span>
+                      {entry.synonyms.length > 0 && <span className="row-sub">detta anche: {entry.synonyms.join(", ")}</span>}
+                    </span>
                   </button>
-                  <button type="button" className="link" onClick={() => setEditingId(null)}>
-                    Annulla
-                  </button>
-                </form>
-              </li>
-            ) : (
-              <li key={entry.id} className="card">
-                <div className="row">
-                  <strong>{entry.name}</strong>
-                  <strong className={entry.price === null && entry.materialCost === null ? "push error" : "push"}>
-                    {entry.price !== null
-                      ? formatEuro(entry.price)
-                      : entry.materialCost !== null
-                        ? `acquisto ${formatEuro(entry.materialCost)}`
-                        : "da prezzare"}
-                    {entry.unit ? ` / ${entry.unit}` : ""}
-                  </strong>
-                </div>
-                {entry.price !== null && entry.materialCost !== null && (
-                  <span className="muted">acquisto {formatEuro(entry.materialCost)}</span>
-                )}
-                {entry.synonyms.length > 0 && <span className="muted">detta anche: {entry.synonyms.join(", ")}</span>}
-                <div className="actions">
-                  <button type="button" className="secondary" onClick={() => setEditingId(entry.id)}>
-                    Modifica
-                  </button>
-                  <button type="button" className="secondary" onClick={() => void removeEntry(entry)}>
-                    Elimina
-                  </button>
-                </div>
-              </li>
-            ),
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {editing && (
+        <Sheet title={editing === "new" ? "Nuova voce" : editing.name} onClose={() => setEditing(null)}>
+          <EntryForm entry={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
+          {editing !== "new" && (
+            <ConfirmButton
+              title="Elimina dal listino"
+              className="btn ghost danger"
+              confirm={{
+                question: `Eliminare «${editing.name}» dal listino?`,
+                lines: ["I sopralluoghi che la usano tengono i loro prezzi"],
+                button: "Elimina",
+                run: () => remove(editing),
+              }}
+            >
+              Elimina dal listino
+            </ConfirmButton>
           )}
-        </ul>
+        </Sheet>
       )}
     </section>
   );

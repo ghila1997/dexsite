@@ -23,9 +23,16 @@ export type PricingContext = {
   rounding: Rounding;
 };
 
-export type PriceSource = "written" | "rate" | "markup";
+/** written = scritto; rate = tariffa; markup = acquisto + ricarico; cost = spesa al costo, senza ricarico. */
+export type PriceSource = "written" | "rate" | "markup" | "cost";
 
-export type PricedInput = { unit: string | null; unitPrice: number | null; materialCost: number | null };
+export type PricedInput = {
+  unit: string | null;
+  unitPrice: number | null;
+  materialCost: number | null;
+  /** Tipo di voce: una spesa passa al cliente al costo, senza ricarico. */
+  kind?: "work" | "material" | "labor" | "expense";
+};
 
 /** Per i testi: "mancano le ore", "mancano le giornate". */
 export const LABOR_UNIT_LABEL: Record<LaborUnit, string> = { hour: "ore", day: "giornate" };
@@ -76,6 +83,9 @@ export function effectivePrice(row: PricedInput, ctx: PricingContext): { price: 
     const rate = rateFor(kind, ctx);
     return rate !== null ? { price: rate, source: "rate" } : { price: null, source: null };
   }
+  if (row.materialCost !== null && row.kind === "expense") return { price: row.materialCost, source: "cost" };
+  // In una lavorazione il costo e' il materiale dentro: serve al margine, non fa il prezzo al cliente.
+  if (row.kind === "work") return { price: null, source: null };
   if (row.materialCost !== null) {
     const markup = ctx.markup ?? 0;
     return { price: applyRounding(row.materialCost * (1 + markup / 100), ctx.rounding), source: "markup" };
