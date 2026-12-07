@@ -14,6 +14,7 @@ import { groupByRoom, roomKey, roomsOf, shouldGroup } from "./group";
 import { moveItem } from "./order";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
+import { ChoicePop } from "@/modules/aspetto/choice-pop";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 
 type ItemUpdate = Database["public"]["Tables"]["inspection_items"]["Update"];
@@ -200,13 +201,18 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         ) : (
           <>
             {zone === "items" && rows.length > 0 && (
-              <label className="inline-label">
-                Raggruppa per
-                <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as "none" | "room")}>
-                  <option value="none">nessuno</option>
-                  <option value="room">ambiente</option>
-                </select>
-              </label>
+              <ChoicePop
+                title="Raggruppa le voci"
+                className="choice-chip"
+                options={[
+                  { value: "none", label: "Nessun gruppo" },
+                  { value: "room", label: "Per ambiente" },
+                ]}
+                current={groupBy}
+                onPick={(v) => setGroupBy(v as "none" | "room")}
+              >
+                {grouped ? "Per ambiente" : "Raggruppa"} <Icon name="chevron" size={16} />
+              </ChoicePop>
             )}
             {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o aggiungila qui sotto.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
@@ -537,43 +543,38 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             )}
           </div>
 
-          <label>
+          <ChoicePop
+            title="Sposta in"
+            options={ZONES.filter((z) => z !== item.zone).map((z) => ({ value: z, label: ZONE_LABELS[z] }))}
+            onPick={(v) => {
+              const z = v as Zone;
+              void act(() => onUpdate(item.id, z === "context" ? { zone: z, visibility: "internal" } : { zone: z }));
+            }}
+          >
             Sposta in
-            <select
-              value=""
-              onChange={(e) => {
-                const z = e.target.value;
-                if (z) void act(() => onUpdate(item.id, z === "context" ? { zone: z, visibility: "internal" } : { zone: z }));
-              }}
-            >
-              <option value="">— scegli —</option>
-              {ZONES.filter((z) => z !== item.zone).map((z) => (
-                <option key={z} value={z}>
-                  {ZONE_LABELS[z]}
-                </option>
-              ))}
-            </select>
-          </label>
+            <span className="choice-val">
+              {ZONE_LABELS[item.zone]} <Icon name="chevron" size={16} />
+            </span>
+          </ChoicePop>
           {isItem && catalog.length > 0 && (
-            <label>
-              Prendi i prezzi dal listino
-              <select
-                value=""
-                onChange={(e) => {
-                  const id = e.target.value;
-                  if (id) void act(() => onLinkCatalog(id));
-                }}
-              >
-                <option value="">— scegli una voce —</option>
-                {catalog.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ·{" "}
-                    {c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "da prezzare"}
-                    {c.unit ? `/${c.unit}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ChoicePop
+              title="Prendi i prezzi dal listino"
+              options={catalog.map((c) => ({
+                value: c.id,
+                label: c.name,
+                hint:
+                  (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "da prezzare") +
+                  (c.unit ? `/${c.unit}` : ""),
+              }))}
+              current={item.catalogItemId}
+              onPick={(id) => void act(() => onLinkCatalog(id))}
+            >
+              Prezzi dal listino
+              <span className="choice-val">
+                {item.catalogItemId ? (catalog.find((c) => c.id === item.catalogItemId)?.name ?? "collegata") : "scegli"}{" "}
+                <Icon name="chevron" size={16} />
+              </span>
+            </ChoicePop>
           )}
           <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
             Chiudi

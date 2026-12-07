@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import { ChoicePop } from "@/modules/aspetto/choice-pop";
 import {
   LOST_REASONS,
   LOST_REASON_LABEL,
@@ -21,8 +22,6 @@ type Props = { quoteId: string; status: QuoteStatus; lostReason: LostReason | nu
  */
 export function QuoteStatusControl({ quoteId, status, lostReason }: Props) {
   const router = useRouter();
-  const [choosingLost, setChoosingLost] = useState(false);
-  const [reason, setReason] = useState<LostReason>(lostReason ?? "price");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -32,54 +31,43 @@ export function QuoteStatusControl({ quoteId, status, lostReason }: Props) {
     const { error: err } = await createClient().from("quotes").update(statusPatch(next, why, new Date())).eq("id", quoteId);
     setBusy(false);
     if (err) return setError(true);
-    setChoosingLost(false);
     router.refresh();
-  }
-
-  function pick(next: QuoteStatus) {
-    if (next === status && next !== "lost") return;
-    if (next === "lost") return setChoosingLost(true);
-    setChoosingLost(false);
-    void save(next, null);
   }
 
   return (
     <section className="tile stack-sm" aria-labelledby="stato-title">
       <h2 id="stato-title">Come va</h2>
       <div className="tabs" role="group" aria-label="Stato del preventivo">
-        {QUOTE_STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className="tab"
-            aria-pressed={s === status || (s === "lost" && choosingLost)}
-            disabled={busy}
-            onClick={() => pick(s)}
-          >
-            {STATUS_LABEL[s]}
-          </button>
-        ))}
+        {QUOTE_STATUSES.map((s) =>
+          s === "lost" ? (
+            // "Perso" chiede il motivo: la scelta si apre dal pulsante, un tocco salva.
+            <ChoicePop
+              key={s}
+              title="Perché è andato perso?"
+              className="tab"
+              pressed={status === "lost"}
+              disabled={busy}
+              options={LOST_REASONS.map((r) => ({ value: r, label: LOST_REASON_LABEL[r] }))}
+              current={status === "lost" ? lostReason : null}
+              onPick={(r) => void save("lost", r as LostReason)}
+            >
+              {STATUS_LABEL[s]}
+            </ChoicePop>
+          ) : (
+            <button
+              key={s}
+              type="button"
+              className="tab"
+              aria-pressed={s === status}
+              disabled={busy}
+              onClick={() => s !== status && void save(s, null)}
+            >
+              {STATUS_LABEL[s]}
+            </button>
+          ),
+        )}
       </div>
-      {status === "lost" && !choosingLost && lostReason && (
-        <span className="muted">Motivo: {LOST_REASON_LABEL[lostReason]}</span>
-      )}
-      {choosingLost && (
-        <div className="stack-sm">
-          <label>
-            Perché è andato perso?
-            <select value={reason} onChange={(e) => setReason(e.target.value as LostReason)}>
-              {LOST_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {LOST_REASON_LABEL[r]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => void save("lost", reason)} disabled={busy}>
-            {busy ? "Salvataggio…" : "Segna come perso"}
-          </button>
-        </div>
-      )}
+      {status === "lost" && lostReason && <span className="muted">Motivo: {LOST_REASON_LABEL[lostReason]}</span>}
       {error && (
         <p role="alert" className="error">
           Non riesco a salvare. Riprova.
