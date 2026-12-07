@@ -38,7 +38,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
     overview,
   ] = await Promise.all([sessionUser(supabase), loadOverview(supabase, 200)]);
   if (!user) redirect("/login");
-  if (!overview) return <p className="error">Non riesco a caricare le attività.</p>;
+  if (!overview) return <p className="error">Impossibile caricare le attività.</p>;
 
   const { jobs, tasks } = overview;
   const open = tasks.filter((t) => !t.done);
@@ -60,7 +60,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
       {!done && followUps.length > 0 && (
         <>
           <div className="sec">
-            <h2 className="warn-text">Da risentire</h2>
+            <h2 className="warn-text">Da sollecitare</h2>
           </div>
           <ul className="tile group rows">
             {followUps.map((j) => {
@@ -69,7 +69,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                 <li key={j.inspectionId} className="row-item">
                   <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
                     <span className="row-text">
-                      <span className="row-title">Risentire {j.clientName} per il preventivo</span>
+                      <span className="row-title">Sollecitare {j.clientName} per il preventivo</span>
                       <span className="row-sub">
                         {j.title ?? j.address} · inviato {j.daysSinceSent} giorni fa{j.total !== null && ` · ${formatEuro(j.total)}`}
                       </span>
@@ -87,7 +87,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
                       </a>
                     )}
                     <Link className="chip action" href={`/app/sopralluoghi/${j.inspectionId}`}>
-                      Segna l&apos;esito
+                      Aggiorna lo stato
                     </Link>
                   </div>
                 </li>
@@ -100,8 +100,8 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
       {shown.length === 0 && (done || followUps.length === 0) ? (
         <p className="muted empty">
           {done
-            ? "Nessuna attività fatta ancora."
-            : "Nessuna attività. Quando in un vocale dici “devo richiamare…” compare qui."}
+            ? "Nessuna attività completata."
+            : "Nessuna attività. Le attività dettate nei vocali compaiono qui."}
         </p>
       ) : (
         shown.length > 0 && (

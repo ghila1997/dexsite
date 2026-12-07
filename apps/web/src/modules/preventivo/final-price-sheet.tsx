@@ -73,16 +73,16 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
   const value = parseAmount(text);
   let preview: { discount: number; pct: number; taxable: number; vat: number; total: number } | null = null;
   let problem: string | null = null;
-  if (value === undefined) problem = "Scrivi un numero, es. 1500 o 1.500,00.";
+  if (value === undefined) problem = "Importo non valido (es. 1500 o 1.500,00).";
   else if (value === null) preview = { ...totalsWith(subtotal, discount, vat), pct: subtotal > 0 ? Math.min(discount, subtotal) / subtotal : 0 };
   else if (mode === "pct") {
     const d = discountFromPct(subtotal, value);
-    if (d === null) problem = "La percentuale va da 0 a 100.";
+    if (d === null) problem = "Percentuale non valida: da 0 a 100.";
     else preview = { ...totalsWith(subtotal, d, vat), pct: value / 100 };
   } else {
     const r = discountForTarget(subtotal, value, vat, mode === "incl");
     if (r.ok) preview = r;
-    else problem = r.reason === "above" ? "È più delle voci: per chiedere di più cambia le voci." : "Scrivi un numero, es. 1500.";
+    else problem = r.reason === "above" ? "Importo superiore al subtotale: per aumentarlo modifica le righe." : "Importo non valido (es. 1500).";
   }
 
   async function save(patch: { discount: number | null; vat_rate: VatRate }) {
@@ -90,14 +90,14 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
     setError(null);
     const { error: err } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
-    if (err) return setError("Non riesco a salvare. Riprova.");
+    if (err) return setError("Impossibile salvare. Riprova.");
     router.refresh();
     onDone();
   }
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (problem || !preview) return setError(problem ?? "Scrivi la cifra.");
+    if (problem || !preview) return setError(problem ?? "Indica l'importo.");
     void save({ discount: preview.discount > 0 ? preview.discount : null, vat_rate: vat });
   }
 
@@ -105,7 +105,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
     <form className="form" onSubmit={submit} noValidate>
       <h2>Quanto chiedi{clientName ? ` a ${clientName}` : ""}?</h2>
       <p className="muted">
-        Subtotale {formatEuro(subtotal)}. Scrivi la cifra che vuoi: la differenza diventa sconto.
+        Subtotale {formatEuro(subtotal)}. La differenza dall&apos;importo indicato viene applicata come sconto.
       </p>
       <div className="tabs fill" role="group" aria-label="Cosa scrivi">
         <button type="button" className="tab" aria-pressed={mode === "excl"} onClick={() => switchMode("excl")}>
@@ -126,7 +126,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
       </label>
 
       <div className="stack-xs">
-        <span className="field-label">IVA di questo lavoro</span>
+        <span className="field-label">Aliquota IVA</span>
         <div className="tabs fill" role="group" aria-label="IVA">
           {VAT_RATES.map((r) => (
             <button key={r} type="button" className="tab" aria-pressed={vat === r} onClick={() => setVat(r)}>
@@ -169,7 +169,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
       </button>
       {discount > 0 && (
         <button type="button" className="link-btn danger" disabled={busy} onClick={() => void save({ discount: null, vat_rate: vat })}>
-          Togli lo sconto
+          Rimuovi lo sconto
         </button>
       )}
     </form>

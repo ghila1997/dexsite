@@ -60,7 +60,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
       try {
         await idbNoteStore.put(note);
       } catch {
-        return setLocalError("Non riesco a salvare il vocale sul telefono. Riprova.");
+        return setLocalError("Impossibile salvare il vocale sul telefono. Riprova.");
       }
       await sync();
     },
@@ -100,7 +100,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
     missingBusiness: quote.missingBusiness,
     options: quote.options,
   };
-  const noClient = assigned ? undefined : "Prima assegna il cliente";
+  const noClient = assigned ? undefined : "Assegna prima il cliente";
 
   if (status === "closed") {
     return (
@@ -137,7 +137,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
             </span>
             <span className="rec-pulse" aria-hidden="true" />
             <span className="muted">
-              Tieni lo schermo acceso e l&apos;app aperta: se esci, la registrazione si ferma. Massimo 5 minuti.
+              Mantieni lo schermo acceso e l&apos;app aperta: uscendo la registrazione si interrompe. Durata massima 5 minuti.
             </span>
           </div>
           <div className="rec-bar">

@@ -58,7 +58,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
     supabase.from("profiles").select("business_name").maybeSingle(),
   ]);
   if (!user) redirect("/login");
-  if (!overview) return <p className="error">Non riesco a caricare i sopralluoghi.</p>;
+  if (!overview) return <p className="error">Impossibile caricare i sopralluoghi.</p>;
 
   const now = new Date();
   // Cercando, anche quelli da assegnare stanno nell'elenco.
@@ -79,7 +79,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <span className="muted">{greeting(now)}</span>
           <h1>{profile?.business_name || "Cantiere"}</h1>
         </div>
-        <Link href="/app/tu" className="cb head-gear" aria-label="Impostazioni: impresa, prezzi, aspetto">
+        <Link href="/app/tu" className="cb head-gear" aria-label="Profilo e impostazioni">
           <Icon name="settings" />
         </Link>
         <HomeSearch />
@@ -88,11 +88,11 @@ async function Home({ searchParams }: { searchParams: Search }) {
       {!q && (
         <Link href="/app/statistiche" className="tile month">
           <span className="row-text">
-            <span className="label">{monthName} · lavori presi</span>
+            <span className="label">{monthName} · preventivi accettati</span>
             <strong className="num month-n">{formatEuro(month.won)}</strong>
           </span>
           <span className="month-side muted">
-            {!hasDecisions && month.pendingCount === 0 && <span>Segna gli esiti per vedere come va</span>}
+            {!hasDecisions && month.pendingCount === 0 && <span>Aggiorna lo stato dei preventivi per vedere l&apos;andamento</span>}
             {hasDecisions && (
               <span>
                 <b>{month.accepted} su {month.accepted + month.lost}</b> accettati
@@ -124,8 +124,8 @@ async function Home({ searchParams }: { searchParams: Search }) {
                   <span className="row-text">
                     <span className="row-title">Vocale del {relativeDay(j.startedAt, now)}</span>
                     <span className="row-sub">
-                      {j.processing ? <span className="acc-text">in lavorazione</span> : "Tocca per assegnare il cliente"}
-                      {j.itemCount > 0 && ` · ${j.itemCount} ${j.itemCount === 1 ? "voce" : "voci"}`}
+                      {j.processing ? <span className="acc-text">in elaborazione</span> : "Cliente da assegnare"}
+                      {j.itemCount > 0 && ` · ${j.itemCount} ${j.itemCount === 1 ? "riga" : "righe"}`}
                     </span>
                   </span>
                   <Icon name="next" />
@@ -152,7 +152,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
           {q
             ? `Nessun lavoro trovato per «${q}»${filter ? " in questo stato" : ""}.`
             : jobs.length === 0
-              ? "Nessun sopralluogo ancora. Tocca il microfono in basso e parla: il resto lo fa l'app."
+              ? "Nessun sopralluogo. Tocca il microfono in basso per registrare il primo."
               : "Nessun lavoro in questo stato."}
         </p>
       ) : (
@@ -171,7 +171,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
       {!q && followUps.length > 0 && (
         <>
           <div className="sec">
-            <h2>Da risentire</h2>
+            <h2>Da sollecitare</h2>
             <Link href="/app/attivita">Tutte le attività</Link>
           </div>
           <ul className="tile group rows">
@@ -210,12 +210,12 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
         <span className="row-text">
           <span className="row-title">{job.clientName}</span>
           <span className={job.titleProvisional ? "job-title provisional" : "job-title"}>
-            {job.empty ? "Vuoto: nessuna voce" : (job.title ?? "Sopralluogo")}
+            {job.empty ? "Nessuna riga" : (job.title ?? "Sopralluogo")}
           </span>
           <span className="row-sub">
             {day}
             {job.address && ` · ${job.address}`}
-            {job.processing && <span className="acc-text"> · vocale in lavorazione</span>}
+            {job.processing && <span className="acc-text"> · vocale in elaborazione</span>}
           </span>
         </span>
         <span className="job-side">

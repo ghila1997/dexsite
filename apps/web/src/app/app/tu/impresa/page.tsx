@@ -7,12 +7,12 @@ import { BusinessForm } from "@/modules/tu/business-form";
 import { logoUrl } from "@/modules/tu/server";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "La tua impresa · Cantiere" };
+export const metadata = { title: "Dati dell'impresa · Cantiere" };
 
 export default function BusinessPage() {
   return (
     <main className="page">
-      <SubHeader title="La tua impresa" />
+      <SubHeader title="Dati dell'impresa" />
       <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <Business />
       </Suspense>

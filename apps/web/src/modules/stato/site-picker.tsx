@@ -91,12 +91,12 @@ export function SitePickerSheet({
     if (!client) return;
     setError(null);
     const value = address.trim();
-    if (!value) return setError("Scrivi l'indirizzo del nuovo cantiere.");
+    if (!value) return setError("Indica l'indirizzo del nuovo cantiere.");
     setBusy("new");
     const { data: row, error: err } = await createClient().from("sites").insert({ client_id: client.id, address: value }).select("id").single();
     if (err || !row) {
       setBusy(null);
-      return setError("Non riesco a salvare il cantiere. Riprova.");
+      return setError("Impossibile salvare il cantiere. Riprova.");
     }
     await start(row.id);
   }
@@ -129,7 +129,7 @@ export function SitePickerSheet({
             </div>
           )}
           {clients.length === 0 ? (
-            <p className="muted">Nessun cliente ancora.</p>
+            <p className="muted">Nessun cliente.</p>
           ) : (
             <ul className="rows pick-list">
               {filterPickClients(clients, query).map((c) => (

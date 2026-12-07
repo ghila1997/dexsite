@@ -51,7 +51,7 @@ export function LoginForm() {
       // Con "Conferma email" attiva su Supabase non c'e' ancora una sessione.
       if (!data.session) {
         setBusy(false);
-        return setNotice("Account creato. Controlla la tua email e conferma l'indirizzo, poi accedi.");
+        return setNotice("Account creato. Conferma l'indirizzo dal link che ti abbiamo inviato via email, poi accedi.");
       }
     }
 
@@ -91,7 +91,7 @@ export function LoginForm() {
       )}
       {notice && <p role="status">{notice}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? "Attendi…" : isLogin ? "Accedi" : "Crea account"}
+        {busy ? "Attendere…" : isLogin ? "Accedi" : "Crea account"}
       </button>
       <button
         type="button"

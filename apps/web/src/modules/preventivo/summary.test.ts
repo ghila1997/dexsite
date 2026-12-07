@@ -14,12 +14,12 @@ describe("riassunti di Prezzi e condizioni", () => {
       { key: "cucina", label: "Cucina" },
       { key: "bagno", label: "Bagno" },
     ];
-    expect(lookSummary(s(), rooms)).toBe("Voce per voce");
-    expect(lookSummary(s({ groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Solo il totale");
-    expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true } } }), rooms)).toBe("Per stanza · Cucina solo il totale");
-    expect(lookSummary(s({ groupMode: "room" }), rooms)).toBe("Per stanza, voce per voce");
+    expect(lookSummary(s(), rooms)).toBe("Dettagliato");
+    expect(lookSummary(s({ groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Solo totale");
+    expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true } } }), rooms)).toBe("Per ambiente · Cucina solo totale");
+    expect(lookSummary(s({ groupMode: "room" }), rooms)).toBe("Per ambiente, dettagliato");
     expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true }, bagno: { totalOnly: true } } }), rooms)).toBe(
-      "Per stanza, solo i totali",
+      "Per ambiente, solo totali",
     );
   });
 
@@ -28,14 +28,14 @@ describe("riassunti di Prezzi e condizioni", () => {
       { key: "tipo:work", label: "Lavori" },
       { key: "tipo:material", label: "Materiali" },
     ];
-    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per tipo, voce per voce");
-    expect(lookSummary(s({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }), [], kinds)).toBe("Per tipo · Materiali solo il totale");
+    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per categoria, dettagliato");
+    expect(lookSummary(s({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }), [], kinds)).toBe("Per categoria · Materiali solo totale");
   });
 
   it("compreso e non compreso", () => {
-    expect(includedSummary(s(), 0)).toBe("Niente da aggiungere");
-    expect(includedSummary(s({ includedNotes: "Pulizia", excludedNotes: "Ponteggi" }), 2)).toBe("compreso scritto · 2 voci escluse · Ponteggi");
-    expect(includedSummary(s(), 1)).toBe("1 voce esclusa");
+    expect(includedSummary(s(), 0)).toBe("Nessuna nota");
+    expect(includedSummary(s({ includedNotes: "Pulizia", excludedNotes: "Ponteggi" }), 2)).toBe("compreso indicato · 2 righe escluse · Ponteggi");
+    expect(includedSummary(s(), 1)).toBe("1 riga esclusa");
   });
 
   it("condizioni: prima parte su una riga", () => {
@@ -74,8 +74,8 @@ describe("sendBlockers", () => {
     );
     expect(sendBlockers(q.warnings)).toEqual([
       { id: "m", title: "Stucco", text: "manca il prezzo d'acquisto" },
-      { id: "t", title: "Tinteggio", text: "manca quanto spendi di materiale" },
-      { id: "b", title: "Colla", text: "il prezzo è sotto il costo" },
+      { id: "t", title: "Tinteggio", text: "manca il costo del materiale" },
+      { id: "b", title: "Colla", text: "prezzo inferiore al costo" },
     ]);
   });
 });

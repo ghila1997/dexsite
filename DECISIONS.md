@@ -563,3 +563,14 @@ Toglie le foto da "Esplicitamente rimandato" (decisione 2026-12-05): l'artigiano
 - **Costi e margine in euro nella striscia**, chiesti dall'artigiano per vedere quanto ci guadagna. Si scrive "Costi" e non "Costi materiali": dentro ci sono anche spese e ore (col costo orario), e il margine deve tornare con la cifra mostrata. Il pannello divide i costi.
 - **Parole da preventivo vero**: Subtotale, Imponibile, Totale IVA inclusa, Costi stimati, Margine lordo, "punti da verificare"; lo stato "Da preparare" diventa **Bozza**; la scheda "Voci" diventa **Lavori**.
 - Scartati per ora (proposti, non scelti): guadagno all'ora con le ore previste, sconto massimo e avviso sotto un minimo. Mai il "netto in tasca" dopo tasse e contributi: dipende dal regime fiscale, un numero sbagliato è peggio di nessuno.
+
+## 2026-12-07 — Linguaggio professionale in tutta l'app
+
+Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per preventivi, non come una chat.
+- **"Riga" al posto di "voce"** nel sopralluogo e nel preventivo; "voce di listino" resta nel Listino, dove è il termine del mestiere.
+- **Errori in forma impersonale**: "Impossibile salvare. Riprova." al posto di "Non riesco a…".
+- **Nomi di stati e pagine**: Perso → **Rifiutato** (con "Motivo del rifiuto"); "Come va" → **Andamento** (statistiche) e **Stato del preventivo** (pulsante); "Da risentire" → **Da sollecitare**; "Tu" → **Profilo**; "La tua impresa" → **Dati dell'impresa**.
+- **Viste dei prezzi**: Dettagliato, Per ambiente, Per categoria, Solo totale. Nel PDF "Spett.le", "Stato dei luoghi", "Totale IVA inclusa".
+- **Tolte le frasi colloquiali** (rassicurazioni, "sto leggendo…", "ricordati di…", "l'hai corretta tu"): restano solo indicazioni brevi e operative.
+- Restano il "tu" nel rivolgersi all'artigiano, Buongiorno/Buonasera, lo slogan e "Home".
+- I prompt dell'AI non cambiano: sono istruzioni interne, non testi per l'utente.

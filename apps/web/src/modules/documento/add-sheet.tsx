@@ -92,15 +92,15 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
 
   return (
     <div className="stack add-flow">
-      <h2>{zone === "items" ? "Aggiungi una voce" : zone === "tasks" ? "Aggiungi un'attività" : "Aggiungi una nota"}</h2>
+      <h2>{zone === "items" ? "Aggiungi una riga" : zone === "tasks" ? "Aggiungi un'attività" : "Aggiungi una nota"}</h2>
       <form className="search-field" onSubmit={addPlain}>
         <Icon name="search" size={20} />
         <input
           ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={zone === "items" ? "Scrivi o cerca nel listino" : "Scrivi qui"}
-          aria-label={zone === "items" ? "Scrivi la voce o cerca nel listino" : "Testo della riga"}
+          placeholder={zone === "items" ? "Descrizione o ricerca nel listino" : "Descrizione"}
+          aria-label={zone === "items" ? "Descrizione o ricerca nel listino" : "Descrizione"}
           enterKeyHint="done"
         />
         {query && (
@@ -112,7 +112,7 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
 
       {zone !== "items" ? (
         <button type="button" className="btn" disabled={!typed || busy} onClick={(e) => void addPlain(e)}>
-          {busy ? "Un momento…" : "Aggiungi"}
+          {busy ? "Attendere…" : "Aggiungi"}
         </button>
       ) : (
         <>
@@ -150,13 +150,13 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
                     <Icon name="plus" size={16} />
                   </span>
                   <span className="settings-t">
-                    <b>Aggiungi «{typed}» com&apos;è</b>
-                    <span className="muted">riga nuova, il prezzo lo metti tu</span>
+                    <b>Aggiungi «{typed}»</b>
+                    <span className="muted">nuova riga, fuori listino</span>
                   </span>
                 </button>
               </li>
             )}
-            {!typed && catalog.length === 0 && <li className="muted">Il listino è vuoto: scrivi la voce, potrai salvarla nel listino.</li>}
+            {!typed && catalog.length === 0 && <li className="muted">Listino vuoto: inserisci la descrizione della riga.</li>}
           </ul>
         </>
       )}
@@ -215,8 +215,8 @@ function QuantityStep({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (qty === undefined) return setError("La quantità è un numero, es. 10 o 2,5.");
-    if (price === undefined) return setError("Il prezzo è un numero in euro, es. 12,50.");
+    if (qty === undefined) return setError("Quantità non valida (es. 10 o 2,5).");
+    if (price === undefined) return setError("Prezzo non valido (es. 12,50).");
     const chosenRoom = otherRoom !== null ? otherRoom.trim() || null : room;
     setBusy(true);
     const ok = await onAdd({
@@ -242,7 +242,7 @@ function QuantityStep({
       : labor
         ? figures.price !== null
           ? `Tariffa ${formatEuro(figures.price)} al ${LABOR_UNIT_PER[labor]}`
-          : `Manca la tariffa a ${LABOR_UNIT_PER[labor]}: la imposti in Tu › Prezzi`
+          : `Tariffa a ${LABOR_UNIT_PER[labor]} non impostata (Profilo › Prezzi)`
         : "Riga nuova";
 
   return (
@@ -275,17 +275,17 @@ function QuantityStep({
             <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="mq, ml, pz…" />
           </label>
           <label>
-            Prezzo €/unità
+            Prezzo unitario (€)
             <input value={priceText} onChange={(e) => setPriceText(e.target.value)} inputMode="decimal" placeholder="facoltativo" />
           </label>
         </div>
       )}
 
       <div className="stack-xs">
-        <span className="field-label">Dove?</span>
+        <span className="field-label">Ambiente</span>
         <div className="chips-row">
           <button type="button" className="chip-btn" aria-pressed={otherRoom === null && room === null} onClick={() => { setRoom(null); setOtherRoom(null); }}>
-            Tutto il lavoro
+            Generale
           </button>
           {rooms.map((r) => (
             <button key={r} type="button" className="chip-btn" aria-pressed={otherRoom === null && room === r} onClick={() => { setRoom(r); setOtherRoom(null); }}>
@@ -296,7 +296,7 @@ function QuantityStep({
             + Altra
           </button>
         </div>
-        {otherRoom !== null && <input value={otherRoom} onChange={(e) => setOtherRoom(e.target.value)} placeholder="es. Cucina, Facciata" aria-label="Nome della stanza" autoFocus />}
+        {otherRoom !== null && <input value={otherRoom} onChange={(e) => setOtherRoom(e.target.value)} placeholder="es. Cucina, Facciata" aria-label="Nome dell'ambiente" autoFocus />}
       </div>
 
       {free && price !== null && price !== undefined && !sameName && (
@@ -317,7 +317,7 @@ function QuantityStep({
         </p>
       )}
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? "Un momento…" : "Aggiungi la riga"}
+        {busy ? "Attendere…" : "Aggiungi la riga"}
       </button>
     </form>
   );

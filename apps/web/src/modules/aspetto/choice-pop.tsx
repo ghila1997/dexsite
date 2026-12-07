@@ -99,7 +99,7 @@ export function ChoiceList({
             </button>
           </li>
         ))}
-        {shown.length === 0 && <li className="muted choice-empty">Nessuna voce</li>}
+        {shown.length === 0 && <li className="muted choice-empty">Nessun risultato</li>}
       </ul>
     </>
   );

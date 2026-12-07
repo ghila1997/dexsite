@@ -8,10 +8,10 @@ import type { GroupMode, GroupSettings, QuoteSettings } from "./types";
 export type PriceView = "items" | "room" | "kind" | "total";
 
 export const PRICE_VIEW_LABELS: Record<PriceView, string> = {
-  items: "Voce per voce",
-  room: "Per stanza",
-  kind: "Per tipo",
-  total: "Solo il totale",
+  items: "Dettagliato",
+  room: "Per ambiente",
+  kind: "Per categoria",
+  total: "Solo totale",
 };
 
 export function priceView(s: Pick<QuoteSettings, "groupMode" | "groupSettings">): PriceView {

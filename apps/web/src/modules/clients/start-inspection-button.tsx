@@ -19,7 +19,7 @@ export function StartInspectionButton({ siteId, label = "Inizia sopralluogo" }: 
       .single();
     if (err || !data) {
       setBusy(false);
-      return setError("Non riesco ad aprire il sopralluogo. Riprova.");
+      return setError("Impossibile aprire il sopralluogo. Riprova.");
     }
     router.push(`/app/sopralluoghi/${data.id}`);
   }

@@ -61,9 +61,9 @@ export function AppearanceForm({ ownerId, initial }: Props) {
       .update({ theme_bg: bg, theme_accent: accent })
       .eq("owner_id", ownerId);
     setBusy(false);
-    if (error) return setMessage({ ok: false, text: "Non riesco a salvare l'aspetto. Riprova." });
+    if (error) return setMessage({ ok: false, text: "Impossibile salvare l'aspetto. Riprova." });
     setSaved({ bg, accent });
-    setMessage({ ok: true, text: "Salvato. Lo ritrovi su ogni telefono con cui entri." });
+    setMessage({ ok: true, text: "Salvato su tutti i tuoi dispositivi." });
     router.refresh();
   }
 
@@ -81,7 +81,7 @@ export function AppearanceForm({ ownerId, initial }: Props) {
       <h2 id="aspetto-title">Aspetto</h2>
 
       <div className="stack-sm">
-        <span className="label">Fondo</span>
+        <span className="label">Sfondo</span>
         <div className="swatches">
           {THEME_BGS.map((k) => {
             const s = BG_SETS[k].v;
@@ -99,7 +99,7 @@ export function AppearanceForm({ ownerId, initial }: Props) {
             );
           })}
         </div>
-        {bg === "chiaro" && <span className="muted">Il più leggibile sotto il sole.</span>}
+        {bg === "chiaro" && <span className="muted">Massima leggibilità all&apos;aperto.</span>}
       </div>
 
       <div className="stack-sm">
@@ -124,8 +124,8 @@ export function AppearanceForm({ ownerId, initial }: Props) {
         {customOn && (
           <span className="muted">
             {theme.adjusted
-              ? "Su questo fondo il tuo colore non si leggeva bene: l'app lo ha schiarito o scurito quanto basta."
-              : "Su questo fondo il tuo colore si legge bene così com'è."}
+              ? "Colore adattato automaticamente per restare leggibile su questo sfondo."
+              : "Colore leggibile su questo sfondo."}
           </span>
         )}
       </div>

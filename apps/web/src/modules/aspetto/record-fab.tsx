@@ -23,11 +23,11 @@ export function RecordFab() {
 
   const onDone = useCallback(
     async (r: Recorded) => {
-      if (r.durationMs < MIN_MS) return setMessage("Troppo corto: non l'ho salvato.");
+      if (r.durationMs < MIN_MS) return setMessage("Registrazione troppo breve: non salvata.");
       // Sessione letta dal telefono: funziona anche senza rete.
       const { data } = await createClient().auth.getSession();
       const ownerId = data.session?.user.id;
-      if (!ownerId) return setMessage("Sessione scaduta: rientra e riprova.");
+      if (!ownerId) return setMessage("Sessione scaduta: accedi di nuovo e riprova.");
       const inspectionId = crypto.randomUUID();
       const note: PendingNote = {
         id: crypto.randomUUID(),
@@ -43,11 +43,11 @@ export function RecordFab() {
       try {
         await idbNoteStore.put(note);
       } catch {
-        return setMessage("Non riesco a salvare il vocale sul telefono. Riprova.");
+        return setMessage("Impossibile salvare il vocale sul telefono. Riprova.");
       }
       const result = await syncNotes();
       if (result.sent.includes(note.id)) router.push(`/app/sopralluoghi/${inspectionId}`);
-      else setMessage("Salvato sul telefono: parte da solo appena c'è rete e lo trovi in Home, tra «Da assegnare».");
+      else setMessage("Salvato sul telefono: verrà inviato appena torna la connessione. Lo trovi in Home, in «Da assegnare».");
     },
     [router],
   );
@@ -76,7 +76,7 @@ export function RecordFab() {
             <span className="quick-timer num" aria-live="off">
               {formatTime(elapsed)}
             </span>
-            <span className="muted quick-hint">Se vuoi, nomina il cliente: «sono da Anna, in via Olona…»</span>
+            <span className="muted quick-hint">Puoi indicare cliente e indirizzo, es. «Sopralluogo da Anna Bianchi, via Olona 13»</span>
             <div className="quick-acts">
               <button type="button" className="btn ghost" onClick={() => void cancel()}>
                 Annulla

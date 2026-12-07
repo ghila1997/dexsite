@@ -30,7 +30,7 @@ export function parseBusiness(input: Record<string, string>): { ok: true; value:
     out[key] = v === "" ? null : v;
   }
   if (out.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.contact_email)) {
-    return { ok: false, error: "L'email non sembra corretta." };
+    return { ok: false, error: "Email non valida." };
   }
   return { ok: true, value: out };
 }

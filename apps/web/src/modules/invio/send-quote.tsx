@@ -65,7 +65,7 @@ function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlock
     <Sheet title="Invia al cliente" onClose={onClose}>
       <div className="stack send-sheet">
         <h2>Prima di inviare</h2>
-        <p>Scrivi quanto ti costano i materiali: è il minimo da far pagare per non andare in perdita.</p>
+        <p>Indica i costi mancanti: sono la soglia minima del prezzo.</p>
         <ul className="warn-list">
           {blockers.map((b) => (
             <li key={b.id}>
@@ -129,7 +129,7 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
     setBusy(true);
     const res = await fetch(`/api/quotes/${quoteId}/sent`, { method: "POST" }).catch(() => null);
     setBusy(false);
-    if (!res?.ok) return setMsg("Inviato, ma non riesco a segnarlo nell'app. Segnalo da «Come va».");
+    if (!res?.ok) return setMsg("Preventivo inviato, ma impossibile aggiornarne lo stato. Impostalo a «Inviato» dallo stato del preventivo.");
     router.refresh();
     onClose();
   }
@@ -143,7 +143,7 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
     } catch (e) {
       // Chiuso il menu senza scegliere: non e' partito niente.
       if (e instanceof DOMException && e.name === "AbortError") return;
-      return setMsg("Non riesco ad aprire il menu Condividi. Tocca di nuovo «Condividi».");
+      return setMsg("Impossibile aprire la condivisione. Riprova.");
     }
     await markSent();
   }
@@ -155,12 +155,12 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
 
         {warnings > 0 && (
           <p className="warn-text">
-            {warnings === 1 ? "C'è 1 punto da verificare" : `Ci sono ${warnings} punti da verificare`} (le trovi nel preventivo). Puoi inviarlo lo stesso.
+            {warnings === 1 ? "1 punto da verificare" : `${warnings} punti da verificare`} nel preventivo. L&apos;invio è comunque possibile.
           </p>
         )}
         {missingBusiness && (
           <p className="warn-text">
-            Nel PDF manca il nome della tua impresa. <Link href="/app/tu/impresa">Aggiungilo</Link>
+            Nel PDF manca la ragione sociale. <Link href="/app/tu/impresa">Aggiungila</Link>
           </p>
         )}
 
@@ -178,13 +178,13 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
 
         {!ready && !failed && (
           <p className="muted" role="status">
-            Preparo il PDF…
+            Generazione del PDF…
           </p>
         )}
         {failed && (
           <>
             <p role="alert" className="error">
-              Non riesco a preparare il PDF.
+              Impossibile preparare il PDF.
             </p>
             <button
               type="button"
@@ -209,7 +209,7 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
             </a>
             {ready.canShare ? (
               <button type="button" className="btn" onClick={() => void share()} disabled={busy}>
-                <Icon name="share" size={20} /> {busy ? "Un momento…" : "Condividi"}
+                <Icon name="share" size={20} /> {busy ? "Attendere…" : "Condividi"}
               </button>
             ) : (
               <>
@@ -218,12 +218,12 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
                 </a>
                 {downloaded && (
                   <button type="button" className="btn ghost" onClick={() => void markSent()} disabled={busy}>
-                    <Icon name="check" size={20} /> L&apos;ho inviato: segna come inviato
+                    <Icon name="check" size={20} /> Segna come inviato
                   </button>
                 )}
               </>
             )}
-            <p className="small-note">Si apre il menu del telefono: scegli WhatsApp, Mail o un&apos;altra app. Quando l&apos;hai mandato, il preventivo diventa «Inviato».</p>
+            <p className="small-note">Scegli come inviarlo (WhatsApp, email…). Dopo l&apos;invio il preventivo risulta «Inviato».</p>
           </>
         )}
 

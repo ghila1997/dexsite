@@ -22,7 +22,7 @@ export function AddSiteForm({ clientId }: { clientId: string }) {
     setBusy(true);
     const { error: err } = await createClient().from("sites").insert({ client_id: clientId, address: value });
     setBusy(false);
-    if (err) return setError("Non riesco a salvare il cantiere. Riprova.");
+    if (err) return setError("Impossibile salvare il cantiere. Riprova.");
     setAddress("");
     setOpen(false);
     router.refresh();

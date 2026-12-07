@@ -78,7 +78,7 @@ export function PhotosProvider({ inspectionId, ownerId, initial, canAdd, voci, c
     const list = Array.from(files);
     if (list.length === 0) return;
     const room = itemId ? MAX_PER_ITEM - photos.filter((p) => p.itemId === itemId).length : list.length;
-    if (room <= 0) return setError(`Al massimo ${MAX_PER_ITEM} foto per voce.`);
+    if (room <= 0) return setError(`Massimo ${MAX_PER_ITEM} foto per riga.`);
     setBusy(true);
     let unreadable = 0;
     for (const file of list.slice(0, room)) {
@@ -92,8 +92,8 @@ export function PhotosProvider({ inspectionId, ownerId, initial, canAdd, voci, c
       }
     }
     setBusy(false);
-    if (unreadable > 0) setError(unreadable === 1 ? "Non riesco a leggere una foto." : `Non riesco a leggere ${unreadable} foto.`);
-    else if (list.length > room) setError(`Al massimo ${MAX_PER_ITEM} foto per voce: aggiunte ${room}.`);
+    if (unreadable > 0) setError(unreadable === 1 ? "Impossibile leggere la foto." : `Impossibile leggere ${unreadable} foto.`);
+    else if (list.length > room) setError(`Massimo ${MAX_PER_ITEM} foto per riga: aggiunte ${room}.`);
     const r = await syncPhotos();
     if (r.sent.length > 0) router.refresh();
   }
@@ -131,7 +131,7 @@ export function AddPhotoButton({ itemId, label = "Foto", className = "btn ghost"
   return (
     <>
       <button type="button" className={className} onClick={() => input.current?.click()} disabled={busy}>
-        <Icon name="camera" size={18} /> {busy ? "Preparo…" : label}
+        <Icon name="camera" size={18} /> {busy ? "Elaborazione…" : label}
       </button>
       <input
         ref={input}
@@ -191,16 +191,16 @@ export function PhotosTab() {
   return (
     <div className="stack">
       <div className="photo-tab-head">
-        <span className="muted">Solo per te: non vanno nel preventivo.</span>
+        <span className="muted">Uso interno: non compaiono nel preventivo.</span>
         <AddPhotoButton itemId={null} label="Aggiungi" className="btn small" />
       </div>
       <PhotoError />
       {photos.length === 0 && (
-        <p className="muted empty">{canAdd ? "Nessuna foto. Scattala qui o dentro una voce." : "Nessuna foto."}</p>
+        <p className="muted empty">{canAdd ? "Nessuna foto. Aggiungile da qui o dalla singola riga." : "Nessuna foto."}</p>
       )}
       {free.length > 0 && (
         <div className="tile group stack-sm">
-          <h3 className="group-title">Del sopralluogo</h3>
+          <h3 className="group-title">Generali</h3>
           <PhotoThumbs itemId={null} />
         </div>
       )}
@@ -221,7 +221,7 @@ function PhotoViewer({ photo, voci, onClose, onChanged }: { photo: Photo; voci: 
   async function move(itemId: string | null) {
     setError(null);
     const { error: err } = await createClient().from("inspection_photos").update({ item_id: itemId }).eq("id", photo.id);
-    if (err) return setError("Non riesco a spostarla. Riprova.");
+    if (err) return setError("Impossibile spostarla. Riprova.");
     onChanged();
   }
 
@@ -231,13 +231,13 @@ function PhotoViewer({ photo, voci, onClose, onChanged }: { photo: Photo; voci: 
         {/* eslint-disable-next-line @next/next/no-img-element -- link firmato privato */}
         <img src={photo.url} alt="Foto del sopralluogo" />
         {photo.pending ? (
-          <p className="muted">Ancora nel telefono: parte appena c&apos;è rete. Dopo la puoi spostare o eliminare.</p>
+          <p className="muted">In attesa di invio: partirà appena torna la connessione.</p>
         ) : (
           <>
             <label>
-              Di quale voce
+              Collegata a
               <select value={photo.itemId ?? ""} onChange={(e) => void move(e.target.value || null)}>
-                <option value="">Del sopralluogo (nessuna voce)</option>
+                <option value="">Generale (nessuna riga)</option>
                 {voci.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.title}
@@ -254,9 +254,9 @@ function PhotoViewer({ photo, voci, onClose, onChanged }: { photo: Photo; voci: 
                 run: async () => {
                   const supabase = createClient();
                   const { error: fileErr } = await supabase.storage.from("photos").remove([photo.path!]);
-                  if (fileErr) throw new Error("Non riesco a togliere la foto. Controlla la connessione e riprova.");
+                  if (fileErr) throw new Error("Impossibile eliminare la foto. Controlla la connessione e riprova.");
                   const { error: rowErr } = await supabase.from("inspection_photos").delete().eq("id", photo.id);
-                  if (rowErr) throw new Error("Non riesco a eliminarla. Riprova.");
+                  if (rowErr) throw new Error("Impossibile eliminarla. Riprova.");
                   onChanged();
                 },
               }}

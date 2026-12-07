@@ -82,7 +82,7 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
             </div>
             <div className="sum-box price-lines">
               {t.materials > 0 && <Line label="Materiali" value={t.materials} muted />}
-              {t.labor > 0 && <Line label="Manodopera (tuo costo orario)" value={t.labor} muted />}
+              {t.labor > 0 && <Line label="Manodopera (al costo orario)" value={t.labor} muted />}
               {t.expenses > 0 && <Line label="Spese" value={t.expenses} muted />}
               <Line label="Costi stimati" value={t.cost} />
               {complete(t) ? (
@@ -97,8 +97,8 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
                 <div className="stack-sm">
                   <b className="warn-text">Margine da completare</b>
                   <span className="muted">
-                    {t.laborWithoutCost && "Manca il tuo costo orario (Tu › Prezzi). "}
-                    {t.missingCost.length > 0 && `Senza costo: ${names(t.missingCost)}. Tocca la riga e scrivi quanto ti costa (anche 0).`}
+                    {t.laborWithoutCost && "Costo orario non impostato (Profilo › Prezzi). "}
+                    {t.missingCost.length > 0 && `Senza costo: ${names(t.missingCost)}. Indicalo nella riga (anche 0).`}
                   </span>
                 </div>
               )}

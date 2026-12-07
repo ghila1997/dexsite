@@ -1,7 +1,7 @@
 /**
  * Stato del preventivo: come va il lavoro. Riguarda il preventivo, non il sopralluogo
  * (il sopralluogo "aperto/chiuso" dice solo se si possono ancora aggiungere vocali).
- * Bozza -> Inviato -> Accettato oppure Perso (con motivo). Il "follow-up" non e' uno stato:
+ * Bozza -> Inviato -> Accettato oppure Rifiutato (con motivo). Il "follow-up" non e' uno stato:
  * e' un promemoria che si calcola dai giorni passati dall'invio.
  */
 
@@ -15,7 +15,7 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
   draft: "Bozza",
   sent: "Inviato",
   accepted: "Accettato",
-  lost: "Perso",
+  lost: "Rifiutato",
 };
 
 export const LOST_REASON_LABEL: Record<LostReason, string> = {

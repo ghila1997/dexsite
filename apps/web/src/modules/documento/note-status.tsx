@@ -7,7 +7,7 @@ import { requestProcessing } from "./process-client";
 const LABELS: Record<string, string> = {
   pending: "In attesa di elaborazione…",
   transcribing: "Trascrizione in corso…",
-  extracting: "Aggiorno il documento…",
+  extracting: "Aggiornamento in corso…",
   done: "Elaborato",
 };
 

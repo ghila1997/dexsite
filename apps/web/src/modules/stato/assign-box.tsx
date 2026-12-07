@@ -17,7 +17,7 @@ type Props = { inspectionId: string; suggestion: Suggestion | null; waiting: boo
 export async function assignInspection(inspectionId: string, siteId: string): Promise<string | null> {
   const { data: rows, error } = await createClient().from("inspections").update({ site_id: siteId }).eq("id", inspectionId).select("id");
   // Nessuna riga aggiornata = sopralluogo chiuso (non si modifica piu') o non trovato.
-  if (error || !rows || rows.length === 0) return "Non riesco ad assegnarlo. Riprova.";
+  if (error || !rows || rows.length === 0) return "Impossibile assegnarlo. Riprova.";
   return null;
 }
 
@@ -48,7 +48,7 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
     setBusy(true);
     const d = await loadPickData();
     setBusy(false);
-    if (!d) return setError("Non riesco a leggere i clienti. Riprova.");
+    if (!d) return setError("Impossibile leggere i clienti. Riprova.");
     setData(d);
   }
 
@@ -78,7 +78,7 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
       <strong>Cliente e cantiere</strong>
       {suggestion?.kind === "site" && (
         <div className="assign-suggest">
-          <span className="muted">Dal vocale sembra:</span>
+          <span className="muted">Rilevato dal vocale:</span>
           <span className="assign-name">
             {suggestion.clientName} · {suggestion.address}
           </span>
@@ -89,7 +89,7 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
       )}
       {suggestion?.kind === "client" && (
         <div className="assign-suggest">
-          <span className="muted">{suggestion.address ? "Dal vocale sembra un cantiere nuovo di:" : "Dal vocale sembra:"}</span>
+          <span className="muted">{suggestion.address ? "Rilevato dal vocale, nuovo cantiere di:" : "Rilevato dal vocale:"}</span>
           <span className="assign-name">{[suggestion.clientName, suggestion.address].filter(Boolean).join(" · ")}</span>
           <button
             type="button"
@@ -111,17 +111,17 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
       )}
       {suggestion?.kind === "new" && (
         <div className="assign-suggest">
-          <span className="muted">Dal vocale sembra un cliente nuovo:</span>
+          <span className="muted">Rilevato dal vocale, nuovo cliente:</span>
           <span className="assign-name">{[suggestion.name, suggestion.address].filter(Boolean).join(" · ")}</span>
           <a className="btn" href={newClientHref}>
             <Icon name="plus" /> Crea questo cliente
           </a>
         </div>
       )}
-      {!suggestion && <span className="muted">{waiting ? "Sto leggendo il vocale per trovare il cliente…" : "Assegna il sopralluogo a un cliente, anche più tardi."}</span>}
+      {!suggestion && <span className="muted">{waiting ? "Ricerca del cliente nel vocale…" : "Assegna il sopralluogo a un cliente, anche in seguito."}</span>}
       <div className="assign-acts">
         <button type="button" className={suggestion ? "btn ghost" : "btn"} onClick={() => void openPicker(null)} disabled={busy}>
-          {suggestion ? "Un altro…" : "Scegli il cliente"}
+          {suggestion ? "Altro cliente…" : "Scegli il cliente"}
         </button>
         {!suggestion && (
           <a className="btn ghost" href={newClientHref}>
@@ -151,14 +151,14 @@ export function FromVoiceNote({ inspectionId, clientName, address }: { inspectio
   async function open() {
     setError(null);
     const d = await loadPickData();
-    if (!d) return setError("Non riesco a leggere i clienti. Riprova.");
+    if (!d) return setError("Impossibile leggere i clienti. Riprova.");
     setData(d);
   }
 
   return (
-    <section className="tile from-voice" aria-label="Cliente preso dal vocale">
+    <section className="tile from-voice" aria-label="Cliente rilevato dal vocale">
       <span className="from-voice-t">
-        <span className="muted">Dal vocale:</span> {clientName} · {address}
+        <span className="muted">Rilevato dal vocale:</span> {clientName} · {address}
       </span>
       <button type="button" className="btn small ghost" onClick={() => void open()}>
         Cambia

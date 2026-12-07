@@ -19,5 +19,5 @@ export function authErrorMessage(error: AuthErrorLike): string {
   if (code === "email_not_confirmed") {
     return "Devi prima confermare l'email: controlla la tua posta.";
   }
-  return "Qualcosa non ha funzionato. Riprova tra poco.";
+  return "Si è verificato un errore. Riprova tra poco.";
 }

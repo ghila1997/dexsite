@@ -23,7 +23,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     setBusy(true);
     const { error } = await createClient().from("profiles").update(parsed.value).eq("owner_id", ownerId);
     setBusy(false);
-    if (error) return setMessage({ ok: false, text: "Non riesco a salvare. Riprova." });
+    if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
     setMessage({ ok: true, text: "Salvato." });
     router.refresh();
   }
@@ -41,12 +41,12 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     const { error: upErr } = await supabase.storage.from("logos").upload(path, file, { contentType: file.type });
     if (upErr) {
       setBusy(false);
-      return setMessage({ ok: false, text: "Non riesco a caricare il logo. Riprova." });
+      return setMessage({ ok: false, text: "Impossibile caricare il logo. Riprova." });
     }
     const { error } = await supabase.from("profiles").update({ logo_path: path }).eq("owner_id", ownerId);
     if (!error) await removeOld(path);
     setBusy(false);
-    if (error) return setMessage({ ok: false, text: "Non riesco a salvare il logo. Riprova." });
+    if (error) return setMessage({ ok: false, text: "Impossibile salvare il logo. Riprova." });
     router.refresh();
   }
 
@@ -62,7 +62,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     const { error } = await createClient().from("profiles").update({ logo_path: null }).eq("owner_id", ownerId);
     if (!error) await removeOld(null);
     setBusy(false);
-    if (error) return setMessage({ ok: false, text: "Non riesco a togliere il logo. Riprova." });
+    if (error) return setMessage({ ok: false, text: "Impossibile togliere il logo. Riprova." });
     router.refresh();
   }
 

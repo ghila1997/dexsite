@@ -121,7 +121,7 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
                 ))}
               </ul>
             )}
-            <StartInspectionButton siteId={site.id} label="Nuovo sopralluogo qui" />
+            <StartInspectionButton siteId={site.id} label="Nuovo sopralluogo" />
           </section>
         );
       })}
@@ -139,7 +139,7 @@ function ContactAct({ href, icon, label, primary, external }: { href: string | n
   );
   if (!href)
     return (
-      <span className="contact-act off" aria-disabled="true" title={`${label}: manca il dato`}>
+      <span className="contact-act off" aria-disabled="true" title={`${label}: dato mancante`}>
         {circle}
         {label}
       </span>
@@ -153,12 +153,12 @@ function ContactAct({ href, icon, label, primary, external }: { href: string | n
 }
 
 function jobSub(j: Job, now: Date): { text: string; warn: boolean } {
-  if (j.processing) return { text: "vocale in lavorazione", warn: false };
+  if (j.processing) return { text: "vocale in elaborazione", warn: false };
   if (j.followUp) return { text: `Inviato ${j.daysSinceSent} giorni fa, nessuna risposta`, warn: true };
   if (j.status === "sent" && j.sentAt) return { text: `Inviato ${relativeDay(j.sentAt, now)}`, warn: false };
   if ((j.status === "accepted" || j.status === "lost") && j.decidedAt)
-    return { text: `${j.status === "accepted" ? "Accettato" : "Perso"} ${relativeDay(j.decidedAt, now)}`, warn: false };
-  return { text: j.itemCount === 1 ? "1 voce" : `${j.itemCount} voci`, warn: false };
+    return { text: `${j.status === "accepted" ? "Accettato" : "Rifiutato"} ${relativeDay(j.decidedAt, now)}`, warn: false };
+  return { text: j.itemCount === 1 ? "1 riga" : `${j.itemCount} righe`, warn: false };
 }
 
 function JobLine({ job: j, now }: { job: Job; now: Date }) {

@@ -28,12 +28,12 @@ export function EditClientButton({ client }: Props) {
     const parsed = editSchema.safeParse(Object.fromEntries(["name", "phone", "email", "notes"].map((k) => [k, String(f.get(k) ?? "")])));
     if (!parsed.success) {
       const field = parsed.error.issues[0]?.path[0];
-      return setError(field === "email" ? "L'email non sembra corretta." : "Il nome non può essere vuoto.");
+      return setError(field === "email" ? "Email non valida." : "Il nome non può essere vuoto.");
     }
     setBusy(true);
     const { error: err } = await createClient().from("clients").update(parsed.data).eq("id", client.id);
     setBusy(false);
-    if (err) return setError("Non riesco a salvare. Riprova.");
+    if (err) return setError("Impossibile salvare. Riprova.");
     setOpen(false);
     router.refresh();
   }

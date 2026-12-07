@@ -79,7 +79,7 @@ describe("deleteInspection", () => {
 
   it("niente eliminato (riga altrui o gia' tolta): errore", async () => {
     const { db } = fakeDb({ "inspections:delete": { data: [] } });
-    await expect(deleteInspection(db, "i1")).rejects.toThrow("Non riesco a eliminare");
+    await expect(deleteInspection(db, "i1")).rejects.toThrow("Impossibile eliminare");
   });
 });
 
@@ -131,7 +131,7 @@ describe("testi della conferma", () => {
     expect(inspectionLines({ notes: 3, items: 6, tasks: 1, context: 0, photos: 4, quoteSent: true })).toEqual([
       "3 vocali, con audio e trascrizioni",
       "4 foto",
-      "6 voci, 1 attività",
+      "6 righe, 1 attività",
       "Il preventivo, già inviato al cliente",
     ]);
     expect(inspectionLines({ notes: 0, items: 0, tasks: 0, context: 0, quoteSent: false })).toEqual(["Il preventivo"]);
@@ -140,17 +140,17 @@ describe("testi della conferma", () => {
   it("vocale: cosa va via e cosa resta", () => {
     expect(voiceNoteLines({ removed: 1, kept: ["Smalto ringhiera"] })).toEqual([
       "Audio e trascrizione",
-      "1 voce uscita da questo vocale",
-      "«Smalto ringhiera» resta: l'hai corretta tu",
+      "1 riga generata da questo vocale",
+      "«Smalto ringhiera» resta: modificata a mano",
     ]);
   });
 
   it("cliente e cantiere", () => {
     expect(parentLines({ sites: 2, inspections: 1, notes: 4 }, true)).toEqual([
       "2 cantieri",
-      "1 sopralluogo con voci e preventivi",
+      "1 sopralluogo con righe e preventivi",
       "4 vocali, con audio",
     ]);
-    expect(parentLines({ sites: 1, inspections: 0, notes: 0 }, false)).toEqual(["Nessun sopralluogo: solo i dati"]);
+    expect(parentLines({ sites: 1, inspections: 0, notes: 0 }, false)).toEqual(["Solo l'anagrafica (nessun sopralluogo)"]);
   });
 });

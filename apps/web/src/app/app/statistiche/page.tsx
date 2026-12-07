@@ -8,14 +8,14 @@ import { computeStats } from "@/modules/stato/overview";
 import { loadOverview } from "@/modules/stato/server";
 import { LOST_REASON_LABEL } from "@/modules/stato/status";
 
-export const metadata = { title: "Come va · Cantiere" };
+export const metadata = { title: "Andamento · Cantiere" };
 
 export default function StatsPage() {
   return (
     <main className="page">
       <header className="topbar">
         <BackButton fallback="/app" />
-        <div className="ttl">Come va</div>
+        <div className="ttl">Andamento</div>
         <span className="cb-space" />
       </header>
       <Suspense fallback={<PageSkeleton hero />}>
@@ -34,7 +34,7 @@ async function Stats() {
     overview,
   ] = await Promise.all([sessionUser(supabase), loadOverview(supabase, 500)]);
   if (!user) redirect("/login");
-  if (!overview) return <p className="error">Non riesco a caricare le statistiche.</p>;
+  if (!overview) return <p className="error">Impossibile caricare le statistiche.</p>;
 
   const now = new Date();
   const s = computeStats(overview.jobs, new Date(now.getFullYear(), 0, 1));
@@ -45,7 +45,7 @@ async function Stats() {
   if (empty) {
     return (
       <p className="muted empty">
-        Ancora niente da contare. Quando segni un preventivo come inviato, accettato o perso, qui vedi come va il tuo anno.
+        Nessun dato. Le statistiche compaiono quando aggiorni lo stato dei preventivi.
       </p>
     );
   }
@@ -53,7 +53,7 @@ async function Stats() {
   return (
     <>
       <section className="tile hero stack-sm">
-        <span className="label">Lavori presi · {now.getFullYear()}</span>
+        <span className="label">Preventivi accettati · {now.getFullYear()}</span>
         <strong className="big num">{formatEuro(s.won)}</strong>
         <span className="muted">
           IVA esclusa
@@ -80,22 +80,22 @@ async function Stats() {
           </span>
         </div>
         <div className="tile metric">
-          <span className="label">Risposta in</span>
+          <span className="label">Tempo di risposta</span>
           <strong className="num metric-n">
             {s.avgResponseDays !== null ? `${String(s.avgResponseDays).replace(".", ",")} giorni` : "—"}
           </strong>
           <span className="muted">in media</span>
         </div>
         <div className="tile metric">
-          <span className="label">Lavoro medio</span>
+          <span className="label">Importo medio</span>
           <strong className="num metric-n">{s.avgJob !== null ? formatEuro(s.avgJob) : "—"}</strong>
-          <span className="muted">accettati</span>
+          <span className="muted">preventivi accettati</span>
         </div>
       </div>
 
       {s.lostReasons.length > 0 && (
         <section className="tile stack-sm">
-          <h2>Perché li perdi</h2>
+          <h2>Motivi di rifiuto</h2>
           {s.lostReasons.map((r) => (
             <div key={r.reason} className="bar-row">
               <span>{r.reason === "unknown" ? "Motivo non indicato" : LOST_REASON_LABEL[r.reason]}</span>
@@ -107,7 +107,7 @@ async function Stats() {
           ))}
         </section>
       )}
-      <p className="muted">Numeri visibili solo a te. Contano i preventivi con risposta dall&apos;inizio dell&apos;anno.</p>
+      <p className="muted">Dati riservati. Preventivi con esito dall&apos;inizio dell&apos;anno.</p>
     </>
   );
 }

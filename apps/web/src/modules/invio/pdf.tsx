@@ -105,13 +105,13 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
         </View>
 
         <View style={s.forBox}>
-          <Text style={s.label}>Per</Text>
+          <Text style={s.label}>Spett.le</Text>
           {c.name && <Text style={{ fontFamily: "Helvetica-Bold" }}>{t(c.name)}</Text>}
           {c.address && <Text>Lavori in {t(c.address)}</Text>}
         </View>
 
         {q.intro.length > 0 && (
-          <Block title="Cosa abbiamo visto">
+          <Block title="Stato dei luoghi">
             <Notes notes={q.intro} />
           </Block>
         )}
@@ -169,7 +169,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
             <Text>{formatEuro(q.vat)}</Text>
           </View>
           <View style={s.grand}>
-            <Text>Totale</Text>
+            <Text>Totale IVA inclusa</Text>
             <Text>{formatEuro(q.total)}</Text>
           </View>
         </View>

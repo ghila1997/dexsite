@@ -48,12 +48,12 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
     loadOverview(supabase, 500),
   ]);
   if (!user) redirect("/login");
-  if (error || !overview) return <p className="error">Non riesco a caricare i clienti.</p>;
+  if (error || !overview) return <p className="error">Impossibile caricare i clienti.</p>;
 
   if (!clients || clients.length === 0)
     return (
       <div className="tile stack">
-        <p className="muted">Nessun cliente ancora.</p>
+        <p className="muted">Nessun cliente.</p>
         <Link className="btn" href="/app/clienti/nuovo">
           Nuovo cliente
         </Link>
@@ -92,7 +92,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
           ))}
         </ul>
       )}
-      {shown.length > 0 && <p className="muted small-note">A destra: l&apos;ultimo preventivo del cliente.</p>}
+      {shown.length > 0 && <p className="muted small-note">Importo e stato dell&apos;ultimo preventivo.</p>}
     </>
   );
 }

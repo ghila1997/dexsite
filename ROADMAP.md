@@ -48,14 +48,14 @@
 
 ## Tappa 6c — Stato, attività e statistiche (costruita 2026-12-06, in prova sul telefono)
 
-- Stato del preventivo (da preparare, inviato, accettato, perso con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da risentire" dopo 7 giorni dall'invio.
-- Home: filtri per stato e riquadro del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Tu" dall'ingranaggio della Home: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
+- Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
+- Home: filtri per stato e riquadro del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dall'ingranaggio della Home: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
-- **Finito quando**: segno un preventivo come inviato, accettato o perso, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
+- **Finito quando**: segno un preventivo come inviato, accettato o rifiutato, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 
 ## Tappa 7 — PDF e condivisione ✅ (2026-12-07)
 
-- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail), numero progressivo per anno, copia di ciò che è partito, "Inviato" automatico. Con la tappa: sopralluogo e preventivo in una scheda sola, scelta di come il cliente vede i prezzi, + verde per aggiungere, prezzo finale con sconto calcolato, prezzi e predefiniti solo in Tu › Prezzi ([docs/invio](docs/invio/README.md)).
+- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail), numero progressivo per anno, copia di ciò che è partito, "Inviato" automatico. Con la tappa: sopralluogo e preventivo in una scheda sola, scelta di come il cliente vede i prezzi, + verde per aggiungere, prezzo finale con sconto calcolato, prezzi e predefiniti solo in Profilo › Prezzi ([docs/invio](docs/invio/README.md)).
 - **Finito quando**: il cliente di prova riceve il PDF su WhatsApp e per mail
 
 ## Dopo la tappa 7 — Suggerimento delle ore

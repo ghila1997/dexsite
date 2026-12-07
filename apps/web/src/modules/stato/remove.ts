@@ -11,9 +11,9 @@ type Db = SupabaseClient<Database>;
  * Ogni funzione lancia un errore in italiano, pronto da mostrare.
  */
 
-const AUDIO_ERROR = "Non riesco a togliere i file audio. Controlla la connessione e riprova.";
-const PHOTO_ERROR = "Non riesco a togliere le foto. Controlla la connessione e riprova.";
-const DB_ERROR = "Non riesco a eliminare. Controlla la connessione e riprova.";
+const AUDIO_ERROR = "Impossibile togliere i file audio. Controlla la connessione e riprova.";
+const PHOTO_ERROR = "Impossibile togliere le foto. Controlla la connessione e riprova.";
+const DB_ERROR = "Impossibile eliminare. Controlla la connessione e riprova.";
 
 async function idsOf(query: PromiseLike<{ data: { id: string }[] | null; error: unknown }>): Promise<string[]> {
   const { data, error } = await query;
@@ -112,7 +112,7 @@ export async function deleteItem(db: Db, item: { id: string; inspectionId: strin
 /** Riapre un sopralluogo chiuso. */
 export async function reopenInspection(db: Db, inspectionId: string): Promise<void> {
   const { data, error } = await db.rpc("reopen_inspection", { p_id: inspectionId });
-  if (error || data !== true) throw new Error("Non riesco a riaprire. Riprova.");
+  if (error || data !== true) throw new Error("Impossibile riaprire. Riprova.");
 }
 
 // ===== Cosa sparisce: il testo della conferma =====
@@ -130,7 +130,7 @@ export function inspectionLines(s: InspectionSummary): string[] {
   if (s.notes > 0) lines.push(`${plural(s.notes, "vocale", "vocali")}, con audio e trascrizioni`);
   if (s.photos) lines.push(plural(s.photos, "foto", "foto"));
   const parts = [
-    s.items > 0 ? plural(s.items, "voce", "voci") : null,
+    s.items > 0 ? plural(s.items, "riga", "righe") : null,
     s.tasks > 0 ? plural(s.tasks, "attività", "attività") : null,
     s.context > 0 ? plural(s.context, "nota", "note") : null,
   ].filter(Boolean);
@@ -141,18 +141,18 @@ export function inspectionLines(s: InspectionSummary): string[] {
 
 export function voiceNoteLines(s: VoiceNoteSummary): string[] {
   const lines = ["Audio e trascrizione"];
-  if (s.removed > 0) lines.push(`${plural(s.removed, "voce uscita", "voci uscite")} da questo vocale`);
-  for (const title of s.kept.slice(0, 3)) lines.push(`«${title}» resta: l'hai corretta tu`);
-  if (s.kept.length > 3) lines.push(`Restano anche altre ${s.kept.length - 3} voci corrette da te`);
+  if (s.removed > 0) lines.push(`${plural(s.removed, "riga generata", "righe generate")} da questo vocale`);
+  for (const title of s.kept.slice(0, 3)) lines.push(`«${title}» resta: modificata a mano`);
+  if (s.kept.length > 3) lines.push(`Restano anche altre ${s.kept.length - 3} righe modificate a mano`);
   return lines;
 }
 
 export function parentLines(s: ParentSummary, withSites: boolean): string[] {
   const lines: string[] = [];
   if (withSites && s.sites > 0) lines.push(plural(s.sites, "cantiere", "cantieri"));
-  if (s.inspections > 0) lines.push(`${plural(s.inspections, "sopralluogo", "sopralluoghi")} con voci e preventivi`);
+  if (s.inspections > 0) lines.push(`${plural(s.inspections, "sopralluogo", "sopralluoghi")} con righe e preventivi`);
   if (s.notes > 0) lines.push(`${plural(s.notes, "vocale", "vocali")}, con audio`);
-  if (lines.length === 0) lines.push("Nessun sopralluogo: solo i dati");
+  if (lines.length === 0) lines.push("Solo l'anagrafica (nessun sopralluogo)");
   return lines;
 }
 

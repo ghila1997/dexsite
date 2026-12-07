@@ -24,9 +24,9 @@ type Values = {
 };
 
 const KIND_HINT: Record<ItemKind, string> = {
-  work: "il tuo lavoro: al mq, a punto, a corpo",
-  material: "quello che compri e fornisci",
-  labor: "tempo, a ore o a giornate",
+  work: "lavorazione a misura: al mq, a punto, a corpo",
+  material: "fornitura",
+  labor: "a ore o a giornata",
   expense: "smaltimento, noleggio, trasferta",
 };
 
@@ -34,7 +34,7 @@ const KIND_HINT: Record<ItemKind, string> = {
 const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: string; firstHint: string; second: "price" | "material_cost" | null; secondLabel: string; secondHint: string }> = {
   work: {
     first: "price",
-    firstLabel: "Prezzo al cliente (€)",
+    firstLabel: "Prezzo di vendita (€)",
     firstHint: "per unità",
     second: null,
     secondLabel: "",
@@ -43,15 +43,15 @@ const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: s
   material: {
     first: "material_cost",
     firstLabel: "Prezzo d'acquisto (€)",
-    firstHint: "obbligatorio: quanto lo paghi",
+    firstHint: "obbligatorio",
     second: "price",
-    secondLabel: "Prezzo al cliente (€, facoltativo)",
-    secondHint: "vuoto = acquisto + ricarico",
+    secondLabel: "Prezzo di vendita (€, facoltativo)",
+    secondHint: "se vuoto: acquisto + ricarico",
   },
   labor: {
     first: "price",
-    firstLabel: "Prezzo al cliente (€, facoltativo)",
-    firstHint: "vuoto = tariffa di Tu › Prezzi",
+    firstLabel: "Prezzo di vendita (€, facoltativo)",
+    firstHint: "se vuoto: tariffa (Profilo › Prezzi)",
     second: null,
     secondLabel: "",
     secondHint: "",
@@ -59,7 +59,7 @@ const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: s
   expense: {
     first: "price",
     firstLabel: "Importo (€)",
-    firstHint: "passa al cliente al costo",
+    firstHint: "riaddebitata al costo",
     second: null,
     secondLabel: "",
     secondHint: "",
@@ -74,16 +74,16 @@ function readForm(form: HTMLFormElement, kind: ItemKind, withMaterial: boolean):
   const first = parseDecimal(String(f.get("first") ?? ""));
   const second = parseDecimal(String(f.get("second") ?? ""));
   const matCost = parseDecimal(String(f.get("mat_cost") ?? ""));
-  if (first === undefined || second === undefined || matCost === undefined) return "I prezzi devono essere numeri (es. 55 o 12,50).";
+  if (first === undefined || second === undefined || matCost === undefined) return "Prezzi non validi (es. 55 o 12,50).";
   const spec = FIELDS[kind];
   const values = { price: null as number | null, material_cost: null as number | null };
   values[spec.first] = first;
   if (spec.second) values[spec.second] = second;
   // Manodopera: il costo e' solo quello del materiale dentro, quindi c'e' solo con "Con materiale".
   if (holdsMaterial(kind)) values.material_cost = withMaterial ? matCost : null;
-  if (kind === "material" && values.material_cost === null) return "Il prezzo d'acquisto è obbligatorio: è il minimo da far pagare per non andare in perdita.";
+  if (kind === "material" && values.material_cost === null) return "Il prezzo d'acquisto è obbligatorio.";
   if (kind !== "expense" && values.price !== null && values.material_cost !== null && values.price < values.material_cost) {
-    return "Il prezzo al cliente è sotto il costo del materiale: andresti in perdita.";
+    return "Il prezzo di vendita è inferiore al costo del materiale.";
   }
   const synonyms = String(f.get("synonyms") ?? "")
     .split(",")
@@ -96,7 +96,7 @@ function readForm(form: HTMLFormElement, kind: ItemKind, withMaterial: boolean):
 }
 
 function messageFor(code: string | undefined): string {
-  return code === "23505" ? "Esiste già una voce con questo nome." : "Non riesco a salvare. Riprova.";
+  return code === "23505" ? "Esiste già una voce di listino con questo nome." : "Impossibile salvare. Riprova.";
 }
 
 const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
@@ -107,16 +107,16 @@ export function entryPriceText(e: CatalogEntry): { text: string; missing: boolea
   switch (e.kind) {
     case "material":
       if (e.materialCost !== null)
-        return { text: `acquisto ${formatEuro(e.materialCost)}${per}${e.price !== null ? ` · al cliente ${formatEuro(e.price)}` : ""}`, missing: false };
-      return e.price !== null ? { text: `${formatEuro(e.price)}${per}`, missing: false } : { text: "da prezzare", missing: true };
+        return { text: `acquisto ${formatEuro(e.materialCost)}${per}${e.price !== null ? ` · vendita ${formatEuro(e.price)}` : ""}`, missing: false };
+      return e.price !== null ? { text: `${formatEuro(e.price)}${per}`, missing: false } : { text: "senza prezzo", missing: true };
     case "expense": {
       const v = e.price ?? e.materialCost;
-      return v !== null ? { text: `${formatEuro(v)}${per}`, missing: false } : { text: "da prezzare", missing: true };
+      return v !== null ? { text: `${formatEuro(v)}${per}`, missing: false } : { text: "senza prezzo", missing: true };
     }
     case "labor":
-      return { text: e.price !== null ? `${formatEuro(e.price)}${per}` : `tariffa di Tu › Prezzi${per}`, missing: false };
+      return { text: e.price !== null ? `${formatEuro(e.price)}${per}` : `tariffa del profilo${per}`, missing: false };
     default:
-      if (e.price === null) return { text: "da prezzare", missing: true };
+      if (e.price === null) return { text: "senza prezzo", missing: true };
       return { text: `${formatEuro(e.price)}${per}${e.materialCost !== null ? ` · materiale ${formatEuro(e.materialCost)}` : ""}`, missing: false };
   }
 }
@@ -190,27 +190,26 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
       {holdsMaterial(kind) && (
         <>
           <label className="check">
-            <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Con materiale (il materiale è compreso
-            nel prezzo)
+            <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Materiale compreso nel prezzo
           </label>
           {withMaterial && (
             <>
               <label>
-                Quanto spendi di materiale (€ per unità, facoltativo)
+                Costo del materiale (€ per unità, facoltativo)
                 <input name="mat_cost" inputMode="decimal" defaultValue={showNum(entry?.materialCost ?? null)} placeholder="es. 2,50 al mq; anche 0" />
-                <span className="small-note">Scritto qui, arriva già sulle righe. Senza, lo scrivi sulla riga: serve per inviare.</span>
+                <span className="small-note">Riportato automaticamente nel preventivo; se manca, va indicato prima dell&apos;invio.</span>
               </label>
               <label>
-                Quale materiale (facoltativo)
+                Descrizione del materiale (facoltativa)
                 <input name="included_material" defaultValue={entry?.includedMaterial ?? ""} placeholder="es. pittura lavabile" maxLength={200} />
-                <span className="small-note">Si vede sulla riga e nel PDF: il cliente sa che il materiale è già nel prezzo.</span>
+                <span className="small-note">Indicata nel PDF come «Materiale compreso».</span>
               </label>
             </>
           )}
         </>
       )}
       <label>
-        Detta anche (separati da virgola)
+        Sinonimi (separati da virgola)
         <input name="synonyms" defaultValue={entry?.synonyms.join(", ") ?? ""} placeholder="es. faretto, spot" />
       </label>
       {error && (
@@ -237,7 +236,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
   async function remove(entry: CatalogEntry) {
     setError(null);
     const { error: err } = await createClient().from("catalog_items").delete().eq("id", entry.id);
-    if (err) throw new Error("Non riesco a eliminare. Riprova.");
+    if (err) throw new Error("Impossibile eliminare. Riprova.");
     setEditing(null);
     router.refresh();
   }
@@ -248,7 +247,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
   const unpriced = entries.filter((e) => entryPriceText(e).missing).length;
   const rateText =
     rates.hourlyRate === null && rates.dailyRate === null
-      ? "tariffe da impostare"
+      ? "tariffe non impostate"
       : [rates.hourlyRate !== null && `${formatEuro(rates.hourlyRate)}/ora`, rates.dailyRate !== null && `${formatEuro(rates.dailyRate)}/giorno`]
           .filter(Boolean)
           .join(" · ");
@@ -304,12 +303,12 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
 
       {unpriced > 0 && (
         <p className="muted">
-          {unpriced} {unpriced === 1 ? "voce" : "voci"} da prezzare.
+          {unpriced} {unpriced === 1 ? "voce" : "voci"} senza prezzo.
         </p>
       )}
 
       {entries.length === 0 ? (
-        <p className="muted">Il listino è vuoto. Aggiungi una voce, oppure salvala dal sopralluogo con &quot;Nel listino&quot;.</p>
+        <p className="muted">Listino vuoto. Aggiungi una voce o salvala da un sopralluogo.</p>
       ) : shown.length === 0 ? (
         <p className="muted">Nessuna voce trovata.</p>
       ) : (
@@ -334,7 +333,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
                           Materiale: {entry.includedMaterial}
                         </span>
                       )}
-                      {entry.synonyms.length > 0 && <span className="row-sub">detta anche: {entry.synonyms.join(", ")}</span>}
+                      {entry.synonyms.length > 0 && <span className="row-sub">sinonimi: {entry.synonyms.join(", ")}</span>}
                     </span>
                   </button>
                 </li>
@@ -353,7 +352,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
               className="btn ghost danger"
               confirm={{
                 question: `Eliminare «${editing.name}» dal listino?`,
-                lines: ["I sopralluoghi che la usano tengono i loro prezzi"],
+                lines: ["I preventivi esistenti mantengono i loro prezzi"],
                 button: "Elimina",
                 run: () => remove(editing),
               }}

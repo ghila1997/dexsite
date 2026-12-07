@@ -16,18 +16,18 @@ export function lookSummary(
   const groups = view === "room" ? rooms : kinds;
   const name = PRICE_VIEW_LABELS[view];
   const only = groups.filter((r) => s.groupSettings[r.key]?.totalOnly).map((r) => r.label);
-  if (only.length === 0) return `${name}, voce per voce`;
-  if (only.length === groups.length) return `${name}, solo i totali`;
-  return `${name} · ${only.join(", ")} solo il totale`;
+  if (only.length === 0) return `${name}, dettagliato`;
+  if (only.length === groups.length) return `${name}, solo totali`;
+  return `${name} · ${only.join(", ")} solo totale`;
 }
 
 export function includedSummary(s: QuoteSettings, excludedCount: number): string {
   const parts = [
-    s.includedNotes ? "compreso scritto" : null,
-    excludedCount ? `${excludedCount} ${excludedCount === 1 ? "voce esclusa" : "voci escluse"}` : null,
+    s.includedNotes ? "compreso indicato" : null,
+    excludedCount ? `${excludedCount} ${excludedCount === 1 ? "riga esclusa" : "righe escluse"}` : null,
     s.excludedNotes ? firstLine(s.excludedNotes, 30) : null,
   ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "Niente da aggiungere";
+  return parts.length ? parts.join(" · ") : "Nessuna nota";
 }
 
 export function conditionsSummary(s: QuoteSettings): string {
@@ -64,8 +64,8 @@ export function sendBlockers(w: QuoteWarnings): SendBlocker[] {
     ...w.missingPurchase.map((m) => ({
       id: m.id,
       title: m.title,
-      text: m.material ? "manca il prezzo d'acquisto" : "manca quanto spendi di materiale",
+      text: m.material ? "manca il prezzo d'acquisto" : "manca il costo del materiale",
     })),
-    ...w.belowCost.map((b) => ({ id: b.id, title: b.title, text: "il prezzo è sotto il costo" })),
+    ...w.belowCost.map((b) => ({ id: b.id, title: b.title, text: "prezzo inferiore al costo" })),
   ];
 }

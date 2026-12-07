@@ -84,7 +84,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       .from("inspection_items")
       .update(touched ? { ...patch, touched: true } : patch)
       .eq("id", id);
-    if (err) return setError("Non riesco a salvare la modifica. Riprova.");
+    if (err) return setError("Impossibile salvare la modifica. Riprova.");
     router.refresh();
   }
 
@@ -104,7 +104,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         supabase.from("inspection_items").update({ sort_order: m.sortOrder, touched: true }).eq("id", m.id),
       ),
     );
-    if (results.some((r) => r.error)) return setError("Non riesco a spostare la riga. Riprova.");
+    if (results.some((r) => r.error)) return setError("Impossibile spostare la riga. Riprova.");
     router.refresh();
   }
 
@@ -141,7 +141,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       ...(zone === "context" ? { visibility: "internal" } : {}),
     });
     if (err) {
-      setError("Non riesco ad aggiungere la riga. Riprova.");
+      setError("Impossibile aggiungere la riga. Riprova.");
       return false;
     }
     router.refresh();
@@ -190,9 +190,9 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       .select("id")
       .single();
     if (err?.code === "23505") {
-      return setError(`Nel listino c'è già una voce "${item.title}": abbinala dal menu "Dal listino".`);
+      return setError(`Nel listino esiste già «${item.title}»: collegala da «Prezzi dal listino».`);
     }
-    if (err || !data) return setError("Non riesco a salvare nel listino. Riprova.");
+    if (err || !data) return setError("Impossibile salvare nel listino. Riprova.");
     await update(item.id, { catalog_item_id: data.id });
   }
 
@@ -273,7 +273,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
           <>
             {zone === "items" && rows.length > 0 && (
               <ChoicePop
-                title="Raggruppa le voci"
+                title="Raggruppa le righe"
                 className="choice-chip"
                 options={[
                   { value: "none", label: "Nessun gruppo" },
@@ -285,7 +285,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 {grouped ? "Per ambiente" : "Raggruppa"} <Icon name="chevron" size={16} />
               </ChoicePop>
             )}
-            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}. Parla un vocale o tocca + qui sotto.</p>}
+            {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
                 <div key={g.key || "generale"} className="tile group">
@@ -322,19 +322,19 @@ type RowProps = {
   onDelete: () => Promise<void>;
 };
 
-const KIND: Record<Zone, string> = { items: "voce", tasks: "attività", context: "nota" };
+const KIND: Record<Zone, string> = { items: "riga", tasks: "attività", context: "nota" };
 
 /** Il costo di una voce, detto come lo pensa l'artigiano per quel tipo. */
 const COST_LABEL: Record<"material" | "expense", string> = {
-  material: "Acquisto €/unità",
-  expense: "Costo €/unità",
+  material: "Prezzo d'acquisto (€/unità)",
+  expense: "Costo (€/unità)",
 };
 
 const COST_HELP: Record<ItemKind, string> = {
-  work: "Il prezzo al cliente resta fisso.",
-  material: "L'acquisto serve per inviare: è il minimo da far pagare. Al cliente vuoto: acquisto più il ricarico di Tu › Prezzi (senza ricarico, al costo).",
-  labor: "Al cliente vuoto: la tariffa a ora o a giornata di Tu › Prezzi.",
-  expense: "Una spesa passa al cliente al costo, senza ricarico, se non scrivi un prezzo.",
+  work: "",
+  material: "Prezzo d'acquisto obbligatorio per l'invio. Se il prezzo unitario è vuoto: acquisto più ricarico (Profilo › Prezzi).",
+  labor: "Se il prezzo unitario è vuoto si applica la tariffa (Profilo › Prezzi).",
+  expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
 function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
@@ -348,19 +348,19 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
     setError(null);
     const f = new FormData(e.currentTarget);
     const title = String(f.get("title") ?? "").trim();
-    if (!title) return setError("Il titolo non può essere vuoto.");
+    if (!title) return setError("La descrizione è obbligatoria.");
     const quantity = parseDecimal(String(f.get("quantity") ?? ""));
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
     const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
     if ([quantity, unitPrice, typedCost].includes(undefined)) {
-      return setError("Quantità, prezzo e costo devono essere numeri (es. 12,50).");
+      return setError("Quantità, prezzo e costo non validi (es. 12,50).");
     }
     const unit = String(f.get("unit") ?? "").trim() || null;
     // Manodopera: il materiale si scrive in totale e si salva per unita'; senza "Con materiale" niente costo.
     let materialCost = typedCost ?? null;
     if (holdsMaterial(item.kind)) {
       const per = withMaterial ? materialPerUnit(typedCost ?? null, quantity ?? null, laborUnitOf(unit) !== null) : null;
-      if (per === "need_quantity") return setError("Scrivi prima le ore (o giornate): il materiale si divide su quelle.");
+      if (per === "need_quantity") return setError("Indica prima la quantità (ore o giornate).");
       materialCost = per;
     }
     if (item.zone === "items" && item.kind !== "expense") {
@@ -368,13 +368,13 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
       const { price } = effectivePrice(row, pricing);
       if (isBelowCost(row, price) && price !== null && materialCost !== null) {
         return setError(
-          `Il prezzo al cliente (${formatEuro(price)}/unità) è sotto il costo del materiale (${formatEuro(materialCost)}/unità): andresti in perdita.`,
+          `Prezzo unitario (${formatEuro(price)}) inferiore al costo del materiale (${formatEuro(materialCost)}).`,
         );
       }
     }
     const linked = String(f.get("linked") ?? "") || null;
     const blocks = f.get("blocks") === "on";
-    if (blocks && !linked) return setError("Per bloccare il prezzo scegli a quale voce collegare l'attività.");
+    if (blocks && !linked) return setError("Per bloccare il prezzo collega l'attività a una riga.");
 
     await onUpdate(item.id, {
       title,
@@ -433,7 +433,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   if (isItem && figures.laborKind && figures.qty === null) warns.push(`mancano le ${LABOR_UNIT_LABEL[figures.laborKind]}`);
   if (item.spokenPrice !== null) warns.push(`detto: ${formatEuro(item.spokenPrice)}`);
   if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
-  if (isItem && !item.excluded && needsPurchaseCost(item)) warns.push(item.kind === "material" ? "manca il prezzo d'acquisto" : "manca quanto spendi di materiale");
+  if (isItem && !item.excluded && needsPurchaseCost(item)) warns.push(item.kind === "material" ? "manca il prezzo d'acquisto" : "manca il costo del materiale");
   if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
 
   const tags: string[] = [];
@@ -441,8 +441,8 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
   if (isItem && item.catalogItemId) tags.push("dal listino");
   else if (isItem && !guess) tags.push("fuori listino");
   if (item.zone === "context") {
-    tags.push(item.room ?? "tutto il lavoro");
-    tags.push(item.visibility === "pdf" ? "cliente" : "solo io");
+    tags.push(item.room ?? "generale");
+    tags.push(item.visibility === "pdf" ? "nel preventivo" : "interna");
   } else if (item.visibility === "internal") tags.push("interna");
   if (item.excluded) tags.push("esclusa");
   if (item.touched) tags.push("modificata");
@@ -479,7 +479,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
           </span>
           {isItem && (
             <span className="row-amount num">
-              {figures.revenue !== null ? formatEuro(figures.revenue) : <span className="warn-text">da prezzare</span>}
+              {figures.revenue !== null ? formatEuro(figures.revenue) : <span className="warn-text">senza prezzo</span>}
             </span>
           )}
         </button>
@@ -502,31 +502,31 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
       {isItem && item.catalogItemId && item.spokenTitle && (
         <div className="said">
           <span>
-            Hai detto <q>{item.spokenTitle}</q>
+            Dettato: <q>{item.spokenTitle}</q>
             {linked && linked.name !== item.title ? ` · listino: ${linked.name}` : ""}
           </span>
           <button type="button" className="btn small ghost" onClick={() => void onUnlinkCatalog()}>
-            Non è questa
+            Scollega
           </button>
         </div>
       )}
       {guess && (
         <div className="guess">
           <span>
-            Forse: <strong>{guess.name}</strong>
+            Dal listino: <strong>{guess.name}</strong>
             {guess.price !== null ? ` (${formatEuro(guess.price)}${guess.unit ? "/" + guess.unit : ""})` : ""}?
           </span>
           {!sameUnit(item.unit, guess.unit) && (
             <span className="muted">
-              Attenzione: la riga è in {item.unit}, la voce del listino in {guess.unit}. Se confermi, controlla quantità e unità.
+              Unità diverse: riga in {item.unit}, listino in {guess.unit}. Verifica quantità e unità dopo il collegamento.
             </span>
           )}
           <span className="guess-btns">
             <button type="button" className="btn small" onClick={() => void onLinkCatalog(guess.id)}>
-              Sì
+              Collega
             </button>
             <button type="button" className="btn small ghost" onClick={() => void onUpdate(item.id, { catalog_guess_id: null }, false)}>
-              No
+              Ignora
             </button>
           </span>
         </div>
@@ -536,11 +536,11 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
         <Sheet title={item.title} onClose={() => setOpen(false)}>
           <form className="form" onSubmit={save} noValidate>
             <label>
-              Titolo
+              Descrizione
               <input name="title" defaultValue={item.title} />
             </label>
             <label>
-              Dettaglio
+              Dettagli
               <input name="detail" defaultValue={item.detail ?? ""} />
             </label>
             {isItem && (
@@ -568,35 +568,34 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                     </label>
                   )}
                   <label>
-                    Al cliente €/unità
+                    Prezzo unitario (€)
                     <input
                       name="unit_price"
                       inputMode="decimal"
                       defaultValue={showNum(item.unitPrice)}
-                      placeholder={item.spokenPrice !== null ? `detto: ${item.spokenPrice}` : item.kind === "work" ? "" : "calcolato"}
+                      placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : item.kind === "work" ? "" : "calcolato"}
                     />
                   </label>
                 </div>
-                <span className="muted">{COST_HELP[item.kind]}</span>
+                {COST_HELP[item.kind] && <span className="muted">{COST_HELP[item.kind]}</span>}
                 {holdsMaterial(item.kind) && (
                   <>
                     <label className="check">
-                      <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Con materiale (il materiale è
-                      compreso nel prezzo)
+                      <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Materiale compreso nel prezzo
                     </label>
                     {withMaterial && (
                       <>
                         <label>
-                          Quanto spendi di materiale (€, in tutto)
+                          Costo totale del materiale (€)
                           <input
                             name="material_cost"
                             inputMode="decimal"
                             defaultValue={showNum(materialTotal(item.materialCost, item.quantity))}
-                            placeholder="serve per inviare, anche 0"
+                            placeholder="obbligatorio, anche 0"
                           />
                         </label>
                         <label>
-                          Quale materiale (facoltativo)
+                          Descrizione del materiale (facoltativa)
                           <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
                         </label>
                       </>
@@ -604,7 +603,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   </>
                 )}
                 <label>
-                  Stanza o gruppo (facoltativo)
+                  Ambiente (facoltativo)
                   <input name="room" defaultValue={item.room ?? ""} />
                 </label>
               </>
@@ -613,7 +612,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               <label>
                 A cosa si riferisce
                 <select name="room" defaultValue={item.room ?? ""}>
-                  <option value="">Tutto il lavoro</option>
+                  <option value="">Generale</option>
                   {roomsOf([...voci, ...(item.room ? [item] : [])]).map((r) => (
                     <option key={r} value={r}>
                       {r}
@@ -623,17 +622,17 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               </label>
             )}
             <label>
-              {item.zone === "context" ? "Chi la legge" : "Nel preventivo"}
+              Visibilità
               <select name="visibility" defaultValue={item.visibility}>
                 {item.zone === "context" ? (
                   <>
-                    <option value="internal">Solo io</option>
-                    <option value="pdf">Il cliente (nel preventivo)</option>
+                    <option value="internal">Interna</option>
+                    <option value="pdf">Nel preventivo</option>
                   </>
                 ) : (
                   <>
-                    <option value="pdf">Compare nel PDF</option>
-                    <option value="internal">Nota interna</option>
+                    <option value="pdf">Nel preventivo</option>
+                    <option value="internal">Interna</option>
                   </>
                 )}
               </select>
@@ -641,7 +640,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
             {item.zone === "tasks" && (
               <>
                 <label>
-                  Collegata alla voce
+                  Riga collegata
                   <select name="linked" defaultValue={item.linkedItemId ?? ""}>
                     <option value="">— nessuna —</option>
                     {voci.map((v) => (
@@ -653,7 +652,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                   </select>
                 </label>
                 <label className="check">
-                  <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della voce finché non è fatta
+                  <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della riga finché non è completata
                 </label>
               </>
             )}
@@ -704,7 +703,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 <span className="cb">
                   <Icon name="link" />
                 </span>
-                Stacca dal listino
+                Scollega dal listino
               </button>
             )}
             {isItem && !item.catalogItemId && (
@@ -712,7 +711,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 <span className="cb">
                   <Icon name="save" />
                 </span>
-                Nel listino
+                Salva nel listino
               </button>
             )}
             <ConfirmButton
@@ -720,7 +719,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
               className="act danger"
               confirm={{
                 question: `Eliminare «${item.title}»?`,
-                lines: ["Se ne riparli in un vocale, l'app non la ricrea"],
+                lines: ["Non verrà ricreata dai vocali successivi"],
                 button: "Elimina",
                 run: async () => {
                   await onDelete();
@@ -737,7 +736,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
 
           {isItem && (
             <ChoicePop
-              title="Tipo di voce"
+              title="Tipo di riga"
               options={PICK_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
               current={pickKind(item.kind)}
               onPick={(v) => {
@@ -773,7 +772,7 @@ function ItemRow({ item, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog
                 value: c.id,
                 label: c.name,
                 hint:
-                  (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "da prezzare") +
+                  (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") +
                   (c.unit ? `/${c.unit}` : ""),
               }))}
               current={item.catalogItemId}

@@ -24,8 +24,8 @@ function reopenConfirm(inspectionId: string, quoteSent: boolean, clientName: str
   return {
     question: quoteSent ? `Il preventivo è già stato inviato${clientName ? ` a ${clientName}` : ""}` : "Riaprire il sopralluogo?",
     lines: quoteSent
-      ? ["Riaprendo puoi aggiungere vocali e cambiare le voci", "Se cambi il preventivo, ricordati di rimandarlo"]
-      : ["Potrai aggiungere vocali e cambiare le voci"],
+      ? ["Riaprendo puoi aggiungere vocali e modificare le righe", "Se modifichi il preventivo, invialo di nuovo al cliente"]
+      : ["Potrai aggiungere vocali e modificare le righe"],
     button: "Riapri",
     danger: false,
     run: async () => {
@@ -44,19 +44,19 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
   async function openPicker() {
     setError(null);
     const d = await loadPickData();
-    if (!d) return setError("Non riesco a leggere i clienti. Riprova.");
+    if (!d) return setError("Impossibile leggere i clienti. Riprova.");
     setPick(d);
   }
 
   async function closeInspection() {
     setError(null);
     // Un vocale ancora sul telefono arriverebbe su un sopralluogo chiuso.
-    if ((await pendingCount(inspectionId)) > 0) return setError("Aspetta che tutti i vocali siano inviati, poi chiudi.");
+    if ((await pendingCount(inspectionId)) > 0) return setError("Attendi l'invio di tutti i vocali prima di chiudere.");
     const { error: err } = await createClient()
       .from("inspections")
       .update({ status: "closed", closed_at: new Date().toISOString() })
       .eq("id", inspectionId);
-    if (err) return setError("Non riesco a chiudere il sopralluogo. Riprova.");
+    if (err) return setError("Impossibile chiudere il sopralluogo. Riprova.");
     router.refresh();
     // Il titolo del lavoro dall'AI, letto tutto il sopralluogo: arriva dopo qualche secondo.
     void fetch(`/api/inspections/${inspectionId}/title`, { method: "POST" })
@@ -65,21 +65,21 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
   }
 
   const actions: Action[] = [];
-  if (assigned && !closed) actions.push({ key: "client", label: "Cambia cliente", hint: "Un altro cliente o indirizzo", icon: "users", run: () => void openPicker() });
+  if (assigned && !closed) actions.push({ key: "client", label: "Cambia cliente", hint: "Altro cliente o indirizzo", icon: "users", run: () => void openPicker() });
   if (assigned && !closed)
-    actions.push({ key: "close", label: "Chiudi sopralluogo", hint: "Niente più vocali: si passa al preventivo", icon: "lock", run: () => void closeInspection() });
+    actions.push({ key: "close", label: "Chiudi sopralluogo", hint: "Termina la registrazione e passa al preventivo", icon: "lock", run: () => void closeInspection() });
   if (closed)
     actions.push({
       key: "reopen",
       label: "Riapri sopralluogo",
-      hint: "Per aggiungere vocali o cambiare voci",
+      hint: "Per aggiungere vocali o modificare le righe",
       icon: "unlock",
       confirm: reopenConfirm(inspectionId, quoteSent, clientName, () => router.refresh()),
     });
   actions.push({
     key: "delete",
     label: "Elimina sopralluogo",
-    hint: "Con vocali, voci e preventivo",
+    hint: "Con vocali, righe e preventivo",
     icon: "trash",
     danger: true,
     confirm: {

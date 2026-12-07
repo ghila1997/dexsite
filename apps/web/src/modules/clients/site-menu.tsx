@@ -23,7 +23,7 @@ export function SiteMenu({ site }: { site: { id: string; address: string } }) {
     setBusy(true);
     const { data, error: err } = await createClient().from("sites").update({ address }).eq("id", site.id).select("id");
     setBusy(false);
-    if (err || !data || data.length !== 1) return setError("Non riesco a salvare. Riprova.");
+    if (err || !data || data.length !== 1) return setError("Impossibile salvare. Riprova.");
     setEditing(false);
     router.refresh();
   }

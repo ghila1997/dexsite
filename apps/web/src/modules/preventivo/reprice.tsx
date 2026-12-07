@@ -13,23 +13,23 @@ export function RepriceNotice({ quoteId, patch }: { quoteId: string; patch: Retu
   const router = useRouter();
   return (
     <div className="stack-xs">
-      <p className="muted">Hai cambiato i prezzi del listino dopo l&apos;invio: questo preventivo tiene quelli di allora.</p>
+      <p className="muted">Prezzi del profilo modificati dopo l&apos;invio: questo preventivo mantiene quelli applicati all&apos;invio.</p>
       <ConfirmButton
-        title="Prezzi di oggi"
+        title="Prezzi aggiornati"
         className="link-btn"
         confirm={{
-          question: "Usare i prezzi di oggi?",
-          lines: ["Ricarico, tariffe e arrotondamento di Tu › Prezzi", "I prezzi scritti a mano sulle righe non cambiano", "Il cliente vede i nuovi prezzi solo se glielo rimandi"],
-          button: "Usa i prezzi di oggi",
+          question: "Applicare i prezzi aggiornati?",
+          lines: ["Ricarico, tariffe e arrotondamento di Profilo › Prezzi", "I prezzi inseriti a mano sulle righe restano invariati", "Il cliente riceve i nuovi prezzi solo con un nuovo invio"],
+          button: "Applica",
           danger: false,
           run: async () => {
             const { error } = await createClient().from("quotes").update(patch).eq("id", quoteId);
-            if (error) throw new Error("Non riesco a salvare. Riprova.");
+            if (error) throw new Error("Impossibile salvare. Riprova.");
             router.refresh();
           },
         }}
       >
-        Usa i prezzi di oggi
+        Applica i prezzi aggiornati
       </ConfirmButton>
     </div>
   );

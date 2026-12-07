@@ -43,10 +43,10 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
         <Icon name="chevron" size={14} />
       </summary>
       <ul className="warn-list">
-        {warnings.empty && <li>Il preventivo è vuoto: aggiungi delle voci nel sopralluogo.</li>}
+        {warnings.empty && <li>Preventivo vuoto: aggiungi delle righe.</li>}
         {warnings.unpriced.length > 0 && (
           <li>
-            {warnings.unpriced.length === 1 ? "1 voce senza prezzo" : `${warnings.unpriced.length} voci senza prezzo`}:{" "}
+            {warnings.unpriced.length === 1 ? "1 riga senza prezzo" : `${warnings.unpriced.length} righe senza prezzo`}:{" "}
             {warnings.unpriced.map((u, i) => (
               <span key={u.id}>
                 {i > 0 && ", "}
@@ -57,13 +57,13 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
         )}
         {warnings.missingRate.map((m) => (
           <li key={m.id}>
-            Manca la tariffa a {LABOR_UNIT_PER[m.kind]} per <Link href={href(m.id)}>{m.title}</Link>: scrivila qui sotto in
-            &quot;Prezzi di questo lavoro&quot;, o scrivi il prezzo sulla riga.
+            Tariffa a {LABOR_UNIT_PER[m.kind]} non impostata per <Link href={href(m.id)}>{m.title}</Link>: indicala in Profilo › Prezzi
+            o inserisci il prezzo nella riga.
           </li>
         ))}
         {warnings.missingQuantity.map((m) => (
           <li key={m.id}>
-            Mancano le ore (o giornate) di <Link href={href(m.id)}>{m.title}</Link>: per ora non compare nel preventivo.
+            Quantità mancante per <Link href={href(m.id)}>{m.title}</Link>: la riga non compare nel preventivo.
           </li>
         ))}
         {warnings.blockingTasks.map((t) => (
@@ -73,7 +73,7 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
         ))}
         {warnings.internalPriced.length > 0 && (
           <li>
-            Voci interne con prezzo, non conteggiate nel totale:{" "}
+            Righe interne con prezzo, escluse dal totale:{" "}
             {warnings.internalPriced.map((u, i) => (
               <span key={u.id}>
                 {i > 0 && ", "}
@@ -82,7 +82,7 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
             ))}
           </li>
         )}
-        {warnings.discountTooHigh && <li>Lo sconto supera il totale: è stato limitato al totale.</li>}
+        {warnings.discountTooHigh && <li>Sconto superiore al totale: ridotto al totale.</li>}
       </ul>
       <span className="small-note">Non bloccano l&apos;invio.</span>
     </details>

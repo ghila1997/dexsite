@@ -14,7 +14,7 @@ export type QuoteOptionsProps = {
   quoteId: string;
   ownerId: string;
   settings: QuoteSettings;
-  /** I predefiniti del profilo (Tu › Prezzi), per offrire "usa anche per i prossimi". */
+  /** I predefiniti del profilo (Profilo › Prezzi), per offrire "usa anche per i prossimi". */
   defaults: { includedNotes: string | null; excludedNotes: string | null; conditions: string | null };
   /** Le stanze delle voci (con "Generale" per quelle senza), come sarebbero raggruppate "Per stanza". */
   rooms: { key: string; label: string; totalOnly: boolean }[];
@@ -28,14 +28,14 @@ export type QuoteOptionsProps = {
 type Kind = "look" | "included" | "conditions";
 
 export const VIEW_HELP: Record<PriceView, string> = {
-  items: "Ogni voce con il suo prezzo.",
-  room: "Le voci divise per stanza, con il totale di ogni stanza. Togli la spunta dove vuoi mostrare solo il totale.",
-  kind: "Le voci divise in lavori, materiali e spese, con il totale di ognuno. Togli la spunta dove vuoi mostrare solo il totale.",
-  total: "L'elenco dei lavori senza prezzi, e solo il totale finale.",
+  items: "Ogni riga con il suo prezzo.",
+  room: "Righe raggruppate per ambiente, con il totale di ciascuno. Togli la spunta per mostrare solo il totale.",
+  kind: "Righe raggruppate in lavori, materiali e spese, con il totale di ciascuna categoria. Togli la spunta per mostrare solo il totale.",
+  total: "Elenco delle righe senza prezzi e totale finale.",
 };
 
 const TITLES: Record<Kind, string> = {
-  look: "Come vede i prezzi",
+  look: "Dettaglio dei prezzi",
   included: "Compreso e non compreso",
   conditions: "Condizioni",
 };
@@ -47,7 +47,7 @@ function textOrNull(v: FormDataEntryValue | null): string | null {
 
 /**
  * Le opzioni del preventivo che si toccano di rado, nel pannello d'invio: partono dai predefiniti
- * di Tu › Prezzi e si cambiano qui solo per questo cliente. Ogni riga dice gia' cosa contiene.
+ * di Profilo › Prezzi e si cambiano qui solo per questo cliente. Ogni riga dice gia' cosa contiene.
  */
 export function QuoteOptions(p: QuoteOptionsProps) {
   const [editing, setEditing] = useState<Kind | null>(null);
@@ -60,7 +60,7 @@ export function QuoteOptions(p: QuoteOptionsProps) {
 
   return (
     <div className="quote-options">
-      <span className="field-label">Prima di inviare, se serve</span>
+      <span className="field-label">Opzioni del preventivo</span>
       <ul className="settings-rows">
         {rows.map((r) => (
           <li key={r.kind}>
@@ -105,7 +105,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     setBusy(true);
     const { error: err } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
-    if (err) return setError("Non riesco a salvare. Riprova.");
+    if (err) return setError("Impossibile salvare. Riprova.");
     router.refresh();
     onDone();
   }
@@ -115,8 +115,8 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     setBusy(true);
     const { error: err } = await createClient().from("profiles").update(patch).eq("owner_id", ownerId);
     setBusy(false);
-    if (err) return setError("Non riesco a salvare il predefinito. Riprova.");
-    setNote("Sarà già scritto nei prossimi preventivi.");
+    if (err) return setError("Impossibile salvare il predefinito. Riprova.");
+    setNote("Salvato come predefinito per i prossimi preventivi.");
     router.refresh();
   }
 
@@ -133,7 +133,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
   if (kind === "look") {
     fields = (
       <>
-        <div className="tabs fill grid2" role="group" aria-label="Come vede i prezzi il cliente">
+        <div className="tabs fill grid2" role="group" aria-label="Dettaglio dei prezzi nel PDF">
           {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
             <button
               key={v}
@@ -150,12 +150,12 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
         <p className="small-note">{VIEW_HELP[view]}</p>
         {(view === "room" || view === "kind") && (
           <div>
-            <span className="field-label">Prezzi delle voci</span>
+            <span className="field-label">Prezzi delle righe</span>
             {(view === "kind" ? kindTotals : roomTotals).map((r) => (
               <label key={r.key} className="check-row">
                 <span>
                   {r.label}
-                  <span className="muted">{r.totalOnly ? " · solo il totale" : " · voce per voce"}</span>
+                  <span className="muted">{r.totalOnly ? " · solo totale" : " · dettagliato"}</span>
                 </span>
                 <input
                   type="checkbox"
@@ -168,7 +168,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
             ))}
           </div>
         )}
-        {!hasRooms && view !== "kind" && <p className="small-note">Per dividere per stanza, scrivi la stanza (o un gruppo, es. &quot;Facciata&quot;) sulle voci.</p>}
+        {!hasRooms && view !== "kind" && <p className="small-note">Per raggruppare per ambiente, indica l&apos;ambiente sulle righe.</p>}
       </>
     );
   } else if (kind === "included") {
@@ -184,7 +184,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
         </label>
         {excludedCount > 0 && (
           <p className="small-note">
-            {excludedCount === 1 ? "1 voce esclusa compare" : `${excludedCount} voci escluse compaiono`} da sola in &quot;Non compreso&quot;.
+            {excludedCount === 1 ? "1 riga esclusa compare" : `${excludedCount} righe escluse compaiono`} automaticamente in &quot;Non compreso&quot;.
           </p>
         )}
         {((s.includedNotes ?? "") !== (defaults.includedNotes ?? "") || (s.excludedNotes ?? "") !== (defaults.excludedNotes ?? "")) && (
@@ -194,7 +194,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
             disabled={busy}
             onClick={() => void saveDefault({ default_included_notes: s.includedNotes, default_excluded_notes: s.excludedNotes })}
           >
-            Usa questi testi anche nei prossimi preventivi
+            Usa come predefiniti
           </button>
         )}
       </>
@@ -208,7 +208,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
         </label>
         {(s.conditions ?? "") !== (defaults.conditions ?? "") && (
           <button type="button" className="link-btn" disabled={busy} onClick={() => void saveDefault({ default_conditions: s.conditions })}>
-            Usa queste condizioni anche nei prossimi preventivi
+            Usa come predefinite
           </button>
         )}
       </>

@@ -94,7 +94,7 @@ export function useRecorder(onDone: (r: Recorded) => void | Promise<void>) {
   /** Butta via la registrazione; dopo 3 secondi chiede conferma. Restituisce false se l'utente ci ripensa. */
   const cancel = useCallback((): boolean => {
     const ms = Date.now() - startedAtRef.current;
-    if (ms > 3000 && !window.confirm("Buttare questo vocale? Non verrà salvato.")) return false;
+    if (ms > 3000 && !window.confirm("Annullare la registrazione? Il vocale non verrà salvato.")) return false;
     discardRef.current = true;
     stopTimer();
     setRecording(false);

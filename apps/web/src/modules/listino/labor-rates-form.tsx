@@ -34,15 +34,15 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
     const cost = parseDecimal(String(f.get("hourly_cost") ?? ""));
     const markup = parseDecimal(String(f.get("markup") ?? ""));
     if (hourly === undefined || daily === undefined || cost === undefined || markup === undefined) {
-      return setMessage({ ok: false, text: "Scrivi dei numeri, es. 40 o 32,50." });
+      return setMessage({ ok: false, text: "Valori non validi (es. 40 o 32,50)." });
     }
-    if (markup !== null && markup > 1000) return setMessage({ ok: false, text: "Il ricarico è una percentuale, es. 20 o 25,5." });
+    if (markup !== null && markup > 1000) return setMessage({ ok: false, text: "Ricarico non valido: indica una percentuale (es. 20 o 25,5)." });
     const { error } = await createClient()
       .from("profiles")
       .update({ hourly_rate: hourly, daily_rate: daily, hourly_cost: cost, default_markup: markup, price_rounding: rounding })
       .eq("owner_id", ownerId);
-    if (error) return setMessage({ ok: false, text: "Non riesco a salvare. Riprova." });
-    setMessage({ ok: true, text: "Salvato. Vale per tutti i preventivi non ancora inviati." });
+    if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
+    setMessage({ ok: true, text: "Salvato. Si applica ai preventivi non ancora inviati." });
     router.refresh();
   }
 
@@ -74,22 +74,18 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
         </label>
       </div>
       <span className="muted">
-        Quanto fai pagare, tutte e due facoltative. Una voce a ore prende la tariffa a ora, una a giornate quella a giornata:
-        niente conversioni. Ricarico, arrotondamento e tariffe valgono per tutti i preventivi non ancora inviati; quelli già
-        inviati restano come li hai mandati.
+        Tariffe di vendita, facoltative. Ricarico, arrotondamento e tariffe si applicano ai preventivi non ancora inviati.
       </span>
 
-      <label htmlFor="hourly-cost">Quanto ti costa un&apos;ora (€, facoltativo)</label>
+      <label htmlFor="hourly-cost">Costo orario (€, facoltativo)</label>
       <input id="hourly-cost" name="hourly_cost" inputMode="decimal" defaultValue={show(initial.cost)} placeholder="anche vuoto" />
       <details>
-        <summary>ⓘ Come si calcola</summary>
+        <summary>ⓘ Calcolo</summary>
         <p className="muted">
-          Non è quanto fai pagare, ma quanto ti costa un&apos;ora di lavoro. Serve solo a vedere il tuo margine, il cliente non lo vede mai.
-          Per le giornate si contano 8 ore.
+          Il costo di un&apos;ora di lavoro, usato solo per calcolare il margine. Una giornata vale 8 ore.
         </p>
         <p className="muted">
-          Somma i costi di un anno: quello che vuoi guadagnare, contributi, furgone, assicurazione, attrezzi, commercialista, telefono.
-          Dividi per le ore che fatturi davvero: tolti viaggi, sopralluoghi, preventivi e giorni fermi, sono circa 1200-1400, non 2000.
+          Costi annui (compenso, contributi, mezzi, assicurazioni, attrezzature, consulenze) divisi per le ore fatturabili, in genere 1.200-1.400.
         </p>
         <p className="muted">Esempio: 45.000 € l&apos;anno ÷ 1.300 ore ≈ 35 € l&apos;ora.</p>
       </details>

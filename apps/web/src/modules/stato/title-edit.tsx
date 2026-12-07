@@ -75,7 +75,7 @@ export function TitleEdit({ inspectionId, title, provisional }: { inspectionId: 
         }}
         disabled={saving}
       />
-      {error && <span className="title-error">Non salvato, riprova</span>}
+      {error && <span className="title-error">Impossibile salvare. Riprova.</span>}
     </form>
   );
 }

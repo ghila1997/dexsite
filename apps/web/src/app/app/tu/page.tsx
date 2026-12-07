@@ -9,14 +9,14 @@ import { LogoutButton } from "@/modules/auth/logout-button";
 import { initials } from "@/modules/tu/business";
 import { logoUrl } from "@/modules/tu/server";
 
-export const metadata = { title: "Tu · Cantiere" };
+export const metadata = { title: "Profilo · Cantiere" };
 
 export default function TuPage() {
   return (
     <main className="page">
       <header className="topbar">
         <BackButton fallback="/app" />
-        <div className="ttl">Tu</div>
+        <div className="ttl">Profilo</div>
         <span className="cb-space" />
       </header>
       <Suspense fallback={<PageSkeleton hero rows={2} />}>
@@ -49,13 +49,13 @@ async function Tu() {
           </span>
         )}
         <span className="stack-xs">
-          <h1>{profile?.business_name || "La tua impresa"}</h1>
+          <h1>{profile?.business_name || "Profilo"}</h1>
           <span className="muted">{user.email}</span>
         </span>
       </section>
 
       <ul className="tile group rows">
-        <MenuRow href="/app/tu/impresa" title="La tua impresa" sub="Nome, P.IVA, contatti, logo" />
+        <MenuRow href="/app/tu/impresa" title="Dati dell'impresa" sub="Nome, P.IVA, contatti, logo" />
         <MenuRow href="/app/tu/prezzi" title="Prezzi" sub="Tariffe, IVA, condizioni" />
         <MenuRow href="/app/tu/aspetto" title="Aspetto" sub="Sfondo e colore" />
       </ul>

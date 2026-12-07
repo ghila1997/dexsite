@@ -133,7 +133,7 @@ function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel
     confirm
       .load()
       .then((l) => live && setLines(l))
-      .catch(() => live && setError("Non riesco a leggere cosa c'è dentro. Controlla la connessione."));
+      .catch(() => live && setError("Impossibile caricare il riepilogo. Controlla la connessione."));
     return () => {
       live = false;
     };
@@ -146,7 +146,7 @@ function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel
       await confirm.run();
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Qualcosa non è andato. Riprova.");
+      setError(e instanceof Error ? e.message : "Si è verificato un errore. Riprova.");
       setBusy(false);
     }
   }
@@ -155,7 +155,7 @@ function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel
     <div className="confirm">
       <p className="confirm-q">{confirm.question}</p>
       {lines === null && !error ? (
-        <p className="muted">Controllo cosa c&apos;è dentro…</p>
+        <p className="muted">Caricamento…</p>
       ) : (
         lines &&
         lines.length > 0 && (
@@ -181,7 +181,7 @@ function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel
           onClick={() => void go()}
           disabled={busy || (lines === null && !!confirm.load && !error)}
         >
-          {busy ? "Un attimo…" : confirm.button}
+          {busy ? "Attendere…" : confirm.button}
         </button>
       </div>
       {confirm.footnote && <p className="muted confirm-foot">{confirm.footnote}</p>}

@@ -37,7 +37,7 @@ export function StatusPop({ quoteId, status, lostReason }: Props) {
     router.refresh();
   }
 
-  const label = status === "lost" && lostReason ? `Perso · ${LOST_REASON_LABEL[lostReason]}` : STATUS_LABEL[status];
+  const label = status === "lost" && lostReason ? `Rifiutato · ${LOST_REASON_LABEL[lostReason]}` : STATUS_LABEL[status];
 
   return (
     <>
@@ -47,7 +47,7 @@ export function StatusPop({ quoteId, status, lostReason }: Props) {
         className={`status-pop pill-${status}`}
         aria-haspopup="dialog"
         aria-expanded={place !== null}
-        aria-label={`Come va: ${label}. Cambia`}
+        aria-label={`Stato: ${label}. Cambia`}
         disabled={busy}
         onClick={open}
       >
@@ -55,11 +55,11 @@ export function StatusPop({ quoteId, status, lostReason }: Props) {
       </button>
       {error && (
         <span role="alert" className="error status-pop-error">
-          Non riesco a salvare. Riprova.
+          Impossibile salvare. Riprova.
         </span>
       )}
       {place && (
-        <PopShell title={askReason ? "Perché è andato perso?" : "Come va"} place={place} onClose={shut}>
+        <PopShell title={askReason ? "Motivo del rifiuto" : "Stato del preventivo"} place={place} onClose={shut}>
           {askReason ? (
             <ChoiceList
               options={LOST_REASONS.map((r) => ({ value: r, label: LOST_REASON_LABEL[r] }))}
@@ -69,7 +69,7 @@ export function StatusPop({ quoteId, status, lostReason }: Props) {
             />
           ) : (
             <ChoiceList
-              options={QUOTE_STATUSES.map((s) => ({ value: s, label: s === "lost" ? "Perso…" : STATUS_LABEL[s] }))}
+              options={QUOTE_STATUSES.map((s) => ({ value: s, label: s === "lost" ? "Rifiutato…" : STATUS_LABEL[s] }))}
               current={status}
               search={false}
               onPick={(v) => {

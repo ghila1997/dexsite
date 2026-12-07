@@ -41,18 +41,18 @@ export function NewClientForm({ assignTo, defaults }: Props = {}) {
     const { data: created, error: clientError } = await supabase.from("clients").insert(client).select("id").single();
     if (clientError || !created) {
       setBusy(false);
-      return setError("Non riesco a salvare il cliente. Riprova.");
+      return setError("Impossibile salvare il cliente. Riprova.");
     }
     const { data: site, error: siteError } = await supabase.from("sites").insert({ client_id: created.id, address }).select("id").single();
     if (siteError || !site) {
       setBusy(false);
-      return setError("Cliente salvato, ma non il cantiere. Aprilo e aggiungilo di nuovo.");
+      return setError("Cliente salvato, ma il cantiere no. Aggiungilo dalla scheda del cliente.");
     }
     if (assignTo) {
       const { error: assignError } = await supabase.from("inspections").update({ site_id: site.id }).eq("id", assignTo);
       if (assignError) {
         setBusy(false);
-        return setError("Cliente salvato, ma non collegato al sopralluogo. Aprilo e scegli il cliente.");
+        return setError("Cliente salvato, ma non collegato al sopralluogo. Assegnalo dal sopralluogo.");
       }
       router.replace(`/app/sopralluoghi/${assignTo}`);
       router.refresh();

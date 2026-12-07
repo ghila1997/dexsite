@@ -205,7 +205,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         notesCount={notes?.length ?? 0}
         notes={
           !notes || notes.length === 0 ? (
-            <p className="muted empty">Nessun vocale ancora. Tocca &quot;Registra vocale&quot; qui sotto.</p>
+            <p className="muted empty">Nessun vocale.</p>
           ) : (
             <ol className="tile group rows">
               {notes.map((n, i) => {
