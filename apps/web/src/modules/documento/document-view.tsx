@@ -9,6 +9,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
+import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
@@ -175,6 +176,12 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     });
   }
 
+  /** "Aggiorna anche nel listino": scrive sulla voce collegata; null se riuscito, altrimenti il messaggio. */
+  async function updateCatalog(entryId: string, patch: Database["public"]["Tables"]["catalog_items"]["Update"]): Promise<string | null> {
+    const { error: err } = await createClient().from("catalog_items").update(patch).eq("id", entryId);
+    return err ? "Impossibile aggiornare il listino. Riprova." : null;
+  }
+
   async function saveToCatalog(item: DocItem) {
     setError(null);
     const supabase = createClient();
@@ -233,6 +240,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       onMove={(dir) => reorder(item.zone, item.id, dir)}
       onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
       onSaveToCatalog={() => saveToCatalog(item)}
+      onUpdateCatalog={updateCatalog}
       onUnlinkCatalog={() => unlinkCatalog(item)}
       onDelete={async () => {
         await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
@@ -322,6 +330,7 @@ type RowProps = {
   onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
+  onUpdateCatalog: (entryId: string, patch: Database["public"]["Tables"]["catalog_items"]["Update"]) => Promise<string | null>;
   onUnlinkCatalog: () => Promise<void>;
   /** Elimina la riga (lancia un errore leggibile se non riesce). */
   onDelete: () => Promise<void>;
@@ -342,9 +351,10 @@ const COST_HELP: Record<ItemKind, string> = {
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
-function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUnlinkCatalog, onDelete }: RowProps) {
+function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toCatalog, setToCatalog] = useState(false);
   // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
   const [withMaterial, setWithMaterial] = useState(item.materialIncluded || (holdsMaterial(item.kind) && item.materialCost !== null));
 
@@ -377,6 +387,13 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
         );
       }
     }
+    const includedMaterial = withMaterial ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
+    if (item.zone === "items" && item.catalogItemId && toCatalog) {
+      const sync = catalogPatchFromRow({ kind: item.kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
+      if ("error" in sync) return setError(sync.error);
+      const failed = await onUpdateCatalog(item.catalogItemId, sync.patch);
+      if (failed) return setError(failed);
+    }
     const linked = String(f.get("linked") ?? "") || null;
     const blocks = f.get("blocks") === "on";
     if (blocks && !linked) return setError("Per bloccare il prezzo collega l'attività a una riga.");
@@ -396,7 +413,7 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
             ...(holdsMaterial(item.kind)
               ? {
                   material_included: withMaterial,
-                  included_material: withMaterial ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null,
+                  included_material: includedMaterial,
                 }
               : {}),
           }
@@ -461,7 +478,7 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <button type="button" className="row-open" onClick={() => { setWithMaterial(item.materialIncluded); setOpen(true); }} aria-haspopup="dialog">
+        <button type="button" className="row-open" onClick={() => { setWithMaterial(item.materialIncluded); setToCatalog(false); setOpen(true); }} aria-haspopup="dialog">
           {isItem && (
             <span className={number ? "row-num num" : "row-num none"} aria-label={number ? `Riga ${number}` : "Non nel preventivo"}>
               {number ?? "–"}
@@ -651,6 +668,17 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
               <p role="alert" className="error">
                 {error}
               </p>
+            )}
+            {isItem && item.catalogItemId && (
+              <label className="check">
+                <input type="checkbox" checked={toCatalog} onChange={(e) => setToCatalog(e.target.checked)} />
+                <span className="stack-sm">
+                  <span>Aggiorna anche nel listino</span>
+                  <span className="muted small-note">
+                    Prezzi, unità e materiale di «{linked?.name ?? "voce collegata"}» per i prossimi sopralluoghi. Nome e preventivi esistenti non cambiano.
+                  </span>
+                </span>
+              </label>
             )}
             <button type="submit" className="btn">
               Salva

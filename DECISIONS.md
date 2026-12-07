@@ -586,3 +586,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - Ogni schermata che crea qualcosa usa lo stesso + verde fluttuante in basso a destra, come già nel sopralluogo: Clienti (nuovo cliente), Listino (nuova voce), scheda cliente (nuovo cantiere), scheda Foto (aggiungi foto). Tolti i pulsanti "Nuovo cliente", "Nuova voce", "Aggiungi un altro cantiere" e "Aggiungi" che stavano in punti diversi: un gesto solo da imparare.
 - Sulle pagine con la barra in basso il + sta sopra la barra, a destra; il microfono al centro resta il gesto principale.
 - Restano pulsanti normali dove si aggiunge dentro un pannello (scelta del cliente, foto nella scheda della riga): un + fluttuante sopra un pannello si confonderebbe.
+
+## 2026-12-07 — Aggiornare il listino dalla riga del sopralluogo
+
+- Nel pannello di una riga collegata al listino c'è l'interruttore "Aggiorna anche nel listino", spento di partenza: salvando, prezzi, unità, tipo e materiale vanno anche sulla voce di listino. In cantiere cambia soprattutto il prezzo; andare nel Listino per riscriverlo era un passaggio in più.
+- Il nome della voce non cambia: il titolo della riga è spesso specifico del lavoro ("Presa Schuko cucina") e sporcherebbe il listino.
+- Le righe già collegate (anche di questo sopralluogo) e i preventivi esistenti non cambiano: i valori restano copiati, come deciso per il listino.
+- Scartato: aprire nel sopralluogo il pannello completo del Listino (due pannelli da compilare per la stessa cosa).
