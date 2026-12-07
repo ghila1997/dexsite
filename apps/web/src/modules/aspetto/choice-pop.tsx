@@ -110,7 +110,12 @@ function PopDialog({
         autoFocus
         style={{ top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, ["--from" as string]: place.from }}
       >
-        <strong className="choice-title">{title}</strong>
+        <div className="choice-head">
+          <strong className="choice-title">{title}</strong>
+          <button type="button" className="cb pop-x" aria-label="Chiudi" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
         {search && (
           <input
             type="search"

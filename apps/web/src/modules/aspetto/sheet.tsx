@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { Icon } from "./icons";
 
 /** Pannello che sale dal basso (dialog nativo: Esc e il tasto indietro lo chiudono, il fuoco resta dentro). */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -24,7 +25,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     >
       {/* Il fuoco va sul pannello, non sul primo campo: su iPhone la tastiera non deve aprirsi da sola. */}
       <div className="sheet-body" tabIndex={-1} autoFocus>
-        <span className="grab" aria-hidden="true" />
+        <div className="sheet-top">
+          <span className="grab" aria-hidden="true" />
+          <button type="button" className="cb pop-x" aria-label="Chiudi" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
         {children}
       </div>
     </dialog>
