@@ -15,7 +15,14 @@ export const PROFILE_QUOTE_DEFAULTS = "default_vat_rate, default_conditions, def
  */
 export async function ensureQuote(supabase: Db, inspectionId: string, existing: QuoteRow | null, profile: ProfileQuoteDefaults): Promise<QuoteRow | null> {
   if (existing) return existing;
-  await supabase.from("quotes").upsert(newQuoteFields(inspectionId, profile), { onConflict: "inspection_id", ignoreDuplicates: true });
+  // Il preventivo appena creato torna dalla scrittura stessa; se un'altra apertura l'ha creato un attimo
+  // prima (conflitto ignorato, nessuna riga), si rilegge.
+  const { data: created } = await supabase
+    .from("quotes")
+    .upsert(newQuoteFields(inspectionId, profile), { onConflict: "inspection_id", ignoreDuplicates: true })
+    .select("*")
+    .maybeSingle();
+  if (created) return created;
   const { data } = await supabase.from("quotes").select("*").eq("inspection_id", inspectionId).maybeSingle();
   return data;
 }
