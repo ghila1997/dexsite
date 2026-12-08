@@ -89,6 +89,8 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
   const router = useRouter();
   const [ready, setReady] = useState<Ready | null>(null);
   const [failed, setFailed] = useState(false);
+  // Prova o abbonamento scaduto: il server non prepara il PDF da inviare.
+  const [needsSub, setNeedsSub] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,6 +102,10 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
     void (async () => {
       try {
         const res = await fetch(`/api/quotes/${quoteId}/pdf`, { method: "POST" });
+        if (res.status === 402) {
+          if (alive) setNeedsSub(true);
+          return;
+        }
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
         const name = decodeURIComponent(res.headers.get("X-File-Name") ?? "") || "Preventivo.pdf";
@@ -173,7 +179,17 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
           />
         )}
 
-        {!ready && !failed && (
+        {needsSub && (
+          <>
+            <p role="alert" className="error">
+              Abbonamento non attivo: per inviare il preventivo abbonati. Puoi sempre guardarlo con Anteprima.
+            </p>
+            <a className="btn" href="/app/tu/abbonamento">
+              Abbonati
+            </a>
+          </>
+        )}
+        {!ready && !failed && !needsSub && (
           <p className="muted" role="status">
             Generazione del PDF…
           </p>

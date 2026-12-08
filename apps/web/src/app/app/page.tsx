@@ -15,6 +15,8 @@ import { loadOverview, searchInspections } from "@/modules/stato/server";
 import { DAY_GROUP_LABEL, dayGroup, relativeDay, type DayGroup } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
 import { SwipeJobList } from "@/modules/stato/swipe-jobs";
+import { trialDaysLeft, type Access } from "@/modules/abbonamento/access";
+import { loadAccess } from "@/modules/abbonamento/server";
 
 export const metadata = { title: "Cantiere" };
 
@@ -53,10 +55,12 @@ async function Home({ searchParams }: { searchParams: Search }) {
     },
     overview,
     { data: profile },
+    access,
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, q ? 200 : 60, found ?? undefined),
     supabase.from("profiles").select("business_name").maybeSingle(),
+    loadAccess(supabase),
   ]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Impossibile caricare i sopralluoghi.</p>;
@@ -87,6 +91,8 @@ async function Home({ searchParams }: { searchParams: Search }) {
         </div>
         <ProfileLink name={profile?.business_name?.trim() || null} />
       </header>
+
+      <SubscriptionNote access={access} now={now} />
 
       {!q && (
         <Link href="/app/statistiche" className="tile month">
@@ -212,5 +218,27 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
         </a>
       )}
     </>
+  );
+}
+
+/** In Home solo quando serve: prova agli ultimi 3 giorni, abbonamento scaduto o carta rifiutata. */
+function SubscriptionNote({ access, now }: { access: Access; now: Date }) {
+  const days = trialDaysLeft(access, now);
+  const text =
+    access.kind === "expired"
+      ? "Abbonamento scaduto: i vocali non vanno all'AI"
+      : access.kind === "past_due"
+        ? "Pagamento non riuscito: aggiorna la carta"
+        : days !== null && days <= 3
+          ? days <= 1
+            ? "Prova gratuita: ultimo giorno"
+            : `Prova gratuita: mancano ${days} giorni`
+          : null;
+  if (!text) return null;
+  return (
+    <Link href="/app/tu/abbonamento" className={access.active ? "tile sub-note" : "tile sub-note off"}>
+      <span>{text}</span>
+      <b>{access.kind === "past_due" ? "Aggiorna" : "Abbonati"}</b>
+    </Link>
   );
 }

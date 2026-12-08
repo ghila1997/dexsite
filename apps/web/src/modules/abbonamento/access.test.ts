@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { accessOf, billingOn, statusText, withSwitch, type BillingRow } from "./access";
+
+const now = new Date("2026-12-10T12:00:00Z");
+const later = "2026-12-20T12:00:00Z";
+const earlier = "2026-12-01T12:00:00Z";
+const base: BillingRow = {
+  free: false,
+  trial_ends_at: later,
+  status: null,
+  cancel_at_period_end: false,
+  cancel_at: null,
+  current_period_end: null,
+};
+
+describe("accessOf", () => {
+  it("nessuna riga: bloccato (mai aperto per sbaglio)", () => {
+    expect(accessOf(null, now)).toEqual({ kind: "expired", active: false, until: null });
+  });
+
+  it("gratis: sempre attivo", () => {
+    expect(accessOf({ ...base, free: true, trial_ends_at: earlier }, now).active).toBe(true);
+  });
+
+  it("prova in corso e prova finita", () => {
+    expect(accessOf(base, now)).toEqual({ kind: "trial", active: true, until: new Date(later) });
+    expect(accessOf({ ...base, trial_ends_at: earlier }, now)).toEqual({ kind: "expired", active: false, until: null });
+  });
+
+  it("active e trialing di Stripe: attivo fino al rinnovo", () => {
+    for (const status of ["active", "trialing"]) {
+      expect(accessOf({ ...base, trial_ends_at: earlier, status, current_period_end: later }, now)).toEqual({
+        kind: "active",
+        active: true,
+        until: new Date(later),
+      });
+    }
+  });
+
+  it("disdetto: attivo fino a fine periodo, poi scaduto", () => {
+    const row = { ...base, trial_ends_at: earlier, status: "active", cancel_at_period_end: true, current_period_end: later };
+    expect(accessOf(row, now)).toEqual({ kind: "ending", active: true, until: new Date(later) });
+    expect(accessOf(row, new Date("2026-12-21T00:00:00Z")).active).toBe(false);
+    // Il portale di Stripe puo' usare cancel_at invece di cancel_at_period_end.
+    const at = { ...base, trial_ends_at: earlier, status: "active", cancel_at: later, current_period_end: "2027-01-10T00:00:00Z" };
+    expect(accessOf(at, now)).toEqual({ kind: "ending", active: true, until: new Date(later) });
+  });
+
+  it("carta rifiutata: attivo mentre Stripe riprova, con l'avviso", () => {
+    expect(accessOf({ ...base, trial_ends_at: earlier, status: "past_due", current_period_end: earlier }, now)).toEqual({
+      kind: "past_due",
+      active: true,
+      until: null,
+    });
+  });
+
+  it("unpaid, canceled, incomplete: scaduto, ma la prova non ancora finita resta", () => {
+    for (const status of ["unpaid", "canceled", "incomplete", "incomplete_expired", "paused"]) {
+      expect(accessOf({ ...base, trial_ends_at: earlier, status }, now).active).toBe(false);
+      expect(accessOf({ ...base, status }, now).kind).toBe("trial");
+    }
+  });
+});
+
+describe("statusText", () => {
+  it("in italiano, con la data", () => {
+    expect(statusText(accessOf(base, now))).toBe("In prova fino al 20 dicembre");
+    expect(statusText(accessOf({ ...base, trial_ends_at: earlier }, now))).toBe("Scaduto");
+    expect(statusText(accessOf({ ...base, free: true }, now))).toBe("Gratuito");
+  });
+});
+
+describe("trialDaysLeft", () => {
+  it("giorni di prova rimasti, per eccesso; null fuori dalla prova", async () => {
+    const { trialDaysLeft } = await import("./access");
+    expect(trialDaysLeft(accessOf({ ...base, trial_ends_at: "2026-12-12T11:00:00Z" }, now), now)).toBe(2);
+    expect(trialDaysLeft(accessOf({ ...base, free: true }, now), now)).toBeNull();
+  });
+});
+
+describe("interruttore dell'abbonamento", () => {
+  const expired = { kind: "expired", active: false, until: null } as const;
+
+  it("e' acceso solo con chiave di Stripe e prezzo", () => {
+    expect(billingOn({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_x" })).toBe(true);
+    expect(billingOn({ STRIPE_SECRET_KEY: "sk_test_x" })).toBe(false);
+    expect(billingOn({ STRIPE_PRICE_ID: "price_x" })).toBe(false);
+    expect(billingOn({ STRIPE_SECRET_KEY: "", STRIPE_PRICE_ID: "" })).toBe(false);
+  });
+
+  it("spento: nessuno e' bloccato, nemmeno a prova finita", () => {
+    expect(withSwitch(expired, false)).toEqual({ kind: "free", active: true, until: null });
+  });
+
+  it("acceso: lo stato resta quello vero", () => {
+    expect(withSwitch(expired, true)).toEqual(expired);
+  });
+});

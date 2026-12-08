@@ -8,6 +8,8 @@ import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { initials } from "@/modules/tu/business";
 import { logoUrl } from "@/modules/tu/server";
+import { statusText } from "@/modules/abbonamento/access";
+import { loadAccess } from "@/modules/abbonamento/server";
 
 export const metadata = { title: "Profilo · Cantiere" };
 
@@ -33,7 +35,8 @@ async function Tu() {
       data: { user },
     },
     { data: profile },
-  ] = await Promise.all([sessionUser(supabase), supabase.from("profiles").select("business_name, logo_path").maybeSingle()]);
+    access,
+  ] = await Promise.all([sessionUser(supabase), supabase.from("profiles").select("business_name, logo_path").maybeSingle(), loadAccess(supabase)]);
   if (!user) redirect("/login");
   const logo = await logoUrl(supabase, profile?.logo_path);
 
@@ -58,6 +61,7 @@ async function Tu() {
         <MenuRow href="/app/tu/impresa" title="Dati dell'impresa" sub="Nome, P.IVA, contatti, logo" />
         <MenuRow href="/app/tu/prezzi" title="Prezzi" sub="Tariffe, IVA, condizioni" />
         <MenuRow href="/app/tu/aspetto" title="Aspetto" sub="Sfondo e colore" />
+        <MenuRow href="/app/tu/abbonamento" title="Abbonamento" sub={statusText(access)} />
       </ul>
 
       <section className="tile stack">

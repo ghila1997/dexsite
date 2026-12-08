@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env-server";
 import { createClient } from "@/lib/supabase/server";
+import { loadAccess } from "@/modules/abbonamento/server";
 import { pdfResponse } from "@/modules/invio/http";
 import { renderQuotePdf } from "@/modules/invio/pdf";
 import { loadLogo, loadQuoteForPdf, reserveNumber } from "@/modules/invio/server";
@@ -37,6 +38,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   const s = await start(context);
   if ("error" in s) return s.error;
+  // Guardare il PDF resta sempre possibile (GET); prepararlo da inviare richiede l'abbonamento attivo.
+  if (!(await loadAccess(s.supabase)).active) return Response.json({ error: "subscription" }, { status: 402 });
   // Un materiale senza prezzo d'acquisto (o sotto il costo) blocca l'invio anche qui, non solo nel pannello.
   const before = await loadQuoteForPdf(s.supabase, s.id, new Date());
   if (!before) return Response.json({ error: "not_found" }, { status: 404 });

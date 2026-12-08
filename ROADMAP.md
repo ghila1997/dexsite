@@ -37,7 +37,7 @@
 - Prezzi (decisioni 2026-12-06; dal 2026-12-07 ricarico, tariffe e arrotondamento stanno solo nel profilo): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
-## Tappa 6b — Aspetto e interfaccia (costruita 2026-12-06, in prova sul telefono)
+## Tappa 6b — Aspetto e interfaccia ✅ (2026-12-08)
 
 - Nuova interfaccia a riquadri scuri (direzione approvata 2026-12-06, [prova visiva](https://claude.ai/artifact/H9xTY1ec8mGLKAersrVzB2)): numeri grandi, un solo colore d'accento, pulsanti tondi. Disposizione: "Registra vocale" fisso in basso, voce che si apre in un pannello dal basso invece dei comandi sempre visibili su ogni riga, schede Voci / Attività / Contesto / Vocali, schermata di registrazione con tempo grande.
 - Tutti i colori sono variabili calcolate in un punto solo (`theme.ts`), compresi manifest, icona e colore della barra del telefono.
@@ -46,7 +46,7 @@
 - **Prima del PDF** perché tocca tutte le schermate, preventivo compreso: farla dopo vorrebbe dire rifare due volte la stessa parte.
 - **Finito quando**: su telefono (anche iOS Safari) tutte le schermate usano la nuova interfaccia, cambio fondo e accento dalle impostazioni e la scelta resta dopo il riaccesso
 
-## Tappa 6c — Stato, attività e statistiche (costruita 2026-12-06, in prova sul telefono)
+## Tappa 6c — Stato, attività e statistiche ✅ (2026-12-08)
 
 - Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
 - Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dal tasto con le iniziali in alto a destra: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
@@ -63,9 +63,9 @@
 - "Resa" facoltativa sulla voce di listino (quanto fai in un'ora o in una giornata); il preventivo propone il tempo dei lavori (ore o giornate) dalle voci più una % di preparazione e pulizia scelta dall'utente. Solo suggerimento, mai applicato da solo.
 - **Finito quando**: da un sopralluogo con voci a resa nota il preventivo propone il tempo e un tocco lo applica
 
-## Tappa 8 — Billing
+## Tappa 8 — Billing (pubblicata spenta 2026-12-08, da provare con Stripe)
 
-- Stripe Checkout flat + webhook.
+- Abbonamento a 29 € al mese + IVA con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; manca la prova con la sandbox (prodotto, chiavi, webhook).
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
 ## Esplicitamente rimandato
@@ -80,4 +80,5 @@
 
 - Dominio proprio + SMTP personalizzato (es. Resend, piano gratuito): email di conferma e "password dimenticata" in italiano e col nostro mittente, senza il limite di poche email all'ora di Supabase (pagine e flusso ci sono già: [docs/auth](docs/auth/README.md))
 - Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
-- Eseguire il test `supabase/tests/rls_profiles.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
+- Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
+- Nome e marchio definitivi (con controllo dei marchi registrati), dominio, pagina di presentazione per Stripe, forma legale con cui incassare e fattura elettronica allo SDI prima dei pagamenti veri: [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)

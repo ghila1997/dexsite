@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env-server";
 import { createClient } from "@/lib/supabase/server";
+import { loadAccess, NOT_ACTIVE_NOTE } from "@/modules/abbonamento/server";
 import { processVoiceNote } from "@/modules/documento/process";
 import { buildProcessDeps } from "@/modules/documento/server";
 
@@ -18,6 +19,12 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+
+  // Prova o abbonamento scaduto: il vocale resta salvato, ma non va all'AI. Si sblocca con Riprova dopo l'abbonamento.
+  if (!(await loadAccess(supabase)).active) {
+    await supabase.from("voice_notes").update({ status: "error", error: NOT_ACTIVE_NOTE }).eq("id", id).in("status", ["pending", "error"]);
+    return Response.json({ error: "subscription" }, { status: 402 });
+  }
 
   let env;
   try {

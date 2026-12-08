@@ -9,6 +9,46 @@ export type Database = {
   };
   public: {
     Tables: {
+      billing: {
+        Row: {
+          owner_id: string;
+          trial_ends_at: string;
+          free: boolean;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
+          status: string | null;
+          cancel_at_period_end: boolean;
+          cancel_at: string | null;
+          current_period_end: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          owner_id: string;
+          trial_ends_at?: string;
+          free?: boolean;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          status?: string | null;
+          cancel_at_period_end?: boolean;
+          cancel_at?: string | null;
+          current_period_end?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          owner_id?: string;
+          trial_ends_at?: string;
+          free?: boolean;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          status?: string | null;
+          cancel_at_period_end?: boolean;
+          cancel_at?: string | null;
+          current_period_end?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       catalog_items: {
         Row: {
           created_at: string;
@@ -528,6 +568,25 @@ export type Database = {
           inspection_id?: string;
           owner_id?: string;
           title_key?: string;
+        };
+        Relationships: [];
+      };
+      stripe_events: {
+        Row: {
+          id: string;
+          type: string;
+          received_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          type: string;
+          received_at?: string;
+        };
+        Update: {
+          id?: string;
+          type?: string;
+          received_at?: string;
         };
         Relationships: [];
       };

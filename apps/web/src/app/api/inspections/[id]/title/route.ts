@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env-server";
 import { createClient } from "@/lib/supabase/server";
+import { loadAccess } from "@/modules/abbonamento/server";
 import { buildTitleDeps, generateJobTitle } from "@/modules/stato/title-job";
 
 export const maxDuration = 60;
@@ -18,6 +19,9 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+
+  // Abbonamento scaduto: resta il titolo provvisorio.
+  if (!(await loadAccess(supabase)).active) return Response.json({ error: "subscription" }, { status: 402 });
 
   let env;
   try {

@@ -1,7 +1,7 @@
 # Cantiere
 
 > Indice del progetto. Descrive lo stato attuale del sistema — non i piani.
-> Ultimo allineamento: 2026-12-07
+> Ultimo allineamento: 2026-12-08
 
 ## Cos'è
 
@@ -33,10 +33,10 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Attività | Terza zona del documento, collegabile a una voce (`blocca il prezzo`); mancano scadenze e promemoria | parziale | [README](docs/documento/README.md) |
 | Listino | Voci personali di tre tipi da scegliere (manodopera, eventualmente "+ materiale" con il nome del materiale; materiale; spesa) con prezzi, unità e sinonimi; ricarico, arrotondamento, tariffe a ora e a giornata e costo orario nel profilo (Profilo › Prezzi), validi per i preventivi da preparare, fissati su ognuno quando esce; parte vuoto e cresce con l'uso; abbina le voci estratte (certo con la stessa unità, identico o "Forse…?") mostrando le parole dette; prezzo effettivo di ogni riga | attivo | [README](docs/listino/README.md) |
 | Preventivo | Preventivo come lo vede il cliente, nella scheda del sopralluogo: dettagliato, per ambiente, per categoria (lavori, materiali, spese) o solo totale, materiale compreso sulla manodopera, IVA, sconto calcolato dal prezzo finale, compreso/non compreso e condizioni (predefiniti dal profilo), avvisi; totali, costi e margine per l'artigiano | attivo | [README](docs/preventivo/README.md) |
-| Stato e statistiche | Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo), Home divisa per giorno con cliente e titolo del lavoro (proposto dall'AI a fine sopralluogo), ricerca e Filtri (stato, da sollecitare), sopralluogo scritto dal + della Home, sezione Attività con le date (anche senza sopralluogo, numero rosso su scadute e di oggi), attività scorrendo la riga Fatta / Domani e "Da sollecitare" dopo 7 giorni, statistiche dell'anno | attivo (in prova dall'utente) | [README](docs/stato/README.md) |
-| Aspetto | Interfaccia a riquadri, colori calcolati in un punto solo con contrasto garantito, fondo e accento scelti dall'artigiano e salvati nel profilo, barra in basso e icone | attivo (in prova dall'utente) | [README](docs/aspetto/README.md) |
+| Stato e statistiche | Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo), Home divisa per giorno con cliente e titolo del lavoro (proposto dall'AI a fine sopralluogo), ricerca e Filtri (stato, da sollecitare), sopralluogo scritto dal + della Home, sezione Attività con le date (anche senza sopralluogo, numero rosso su scadute e di oggi), attività scorrendo la riga Fatta / Domani e "Da sollecitare" dopo 7 giorni, statistiche dell'anno | attivo | [README](docs/stato/README.md) |
+| Aspetto | Interfaccia a riquadri, colori calcolati in un punto solo con contrasto garantito, fondo e accento scelti dall'artigiano e salvati nel profilo, barra in basso e icone | attivo | [README](docs/aspetto/README.md) |
 | Export e invio | PDF del preventivo (grafica classica a colonne con due caratteri incorporati, logo, numero progressivo per anno, non compreso, firma facoltativa) condiviso dal menu del telefono; copia di ciò che è partito, "Inviato" automatico, "Modificato dopo l'invio". Niente mail dal server né tracciamento apertura | attivo | [README](docs/invio/README.md) |
-| Billing | Abbonamento flat (Stripe Checkout + webhook) | pianificato | — |
+| Billing | Abbonamento a 29 €/mese (Stripe Checkout, portale clienti, webhook), prova di 14 giorni senza carta, blocco di AI e invio del PDF quando non è attivo | spento finché mancano le chiavi di Stripe; da provare con Stripe | [README](docs/abbonamento/README.md) |
 
 ## Documenti
 
