@@ -674,3 +674,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: provandolo, l'utente non voleva che lo scorrimento facesse partire l'azione da solo (anche con la conferma dopo): prima si sblocca, poi si sceglie.
 - **Scartato**: azione allo scorrimento lungo, come in Mail su iPhone (si parte per sbaglio, il motivo stesso della richiesta).
 - **Limite**: un tocco in più per Fatta e Domani.
+
+## 2026-12-08 — PDF del preventivo: grafica "A · Classico" con due caratteri incorporati
+
+- **Cosa**: il PDF prende la grafica A tra le quattro proposte (https://claude.ai/artifact/26wLV6GNU6h1sUGa6baeKH): tabella a colonne, gruppi con il subtotale sulla stessa riga, totale grande con riga doppia, Compreso / Non compreso / Condizioni affiancati. Caratteri Source Serif 4 e Inter (licenza OFL), sei file TTF della parte latina dentro il progetto. Resta bianco e neutro come deciso il 2026-12-06. I PDF già inviati, riaperti, escono con la nuova grafica: la copia salvata sono i dati, non il file.
+- **Perché**: il PDF di prima era piatto (un solo carattere, niente colonne), il totale poteva restare da solo sulla seconda pagina, i subtotali si ripetevano e c'era "1 giornate". L'utente ha scelto A.
+- **Scartato**: B · Colore (fascia del colore dell'app: meno formale; si potrà offrire come opzione), C · Lettera, D · Totale in alto; restare su Helvetica e Times (zero file, ma l'aspetto è da documento di Word); "Valido fino al" (oggi non c'è una scadenza: se serve, un'impostazione nel profilo).
+- **Limite**: lettere fuori dalla parte latina (Š, Ž…) perdono il segno; il PDF pesa circa 100 KB in più per i caratteri.

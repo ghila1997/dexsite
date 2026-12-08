@@ -5,7 +5,7 @@ import type { DocItem } from "@/modules/documento/types";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
 import { buildPdfData, imageFormat } from "./data";
-import { renderQuotePdf } from "./pdf";
+import { quantityText, renderQuotePdf } from "./pdf";
 
 // PNG 1x1 valido.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -41,19 +41,78 @@ function item(p: Partial<DocItem>): DocItem {
   };
 }
 
-/** Testo scritto nelle pagine (i flussi sono compressi): basta per cercare una parola. */
-function text(pdf: Buffer): string {
+/** Gli oggetti del PDF con il loro flusso gia' decompresso. */
+function objects(pdf: Buffer): Map<string, { dict: string; stream: string | null }> {
   const raw = pdf.toString("latin1");
-  let out = "";
-  for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
-    try {
-      const page = inflateSync(Buffer.from(m[1], "latin1")).toString("latin1");
-      for (const h of page.matchAll(/<([0-9a-f]+)>/g)) out += Buffer.from(h[1], "hex").toString("latin1");
-    } catch {
-      // non e' un flusso di pagina
+  const out = new Map<string, { dict: string; stream: string | null }>();
+  for (const m of raw.matchAll(/(\d+) 0 obj([\s\S]*?)endobj/g)) {
+    const body = m[2];
+    const at = body.indexOf("stream");
+    let stream: string | null = null;
+    if (at >= 0) {
+      const data = body.slice(at + 6).replace(/^\r?\n/, "").replace(/\r?\nendstream\s*$/, "").replace(/endstream\s*$/, "");
+      try {
+        stream = inflateSync(Buffer.from(data, "latin1")).toString("latin1");
+      } catch {
+        stream = null;
+      }
     }
+    out.set(m[1], { dict: at >= 0 ? body.slice(0, at) : body, stream });
   }
   return out;
+}
+
+/** Tabella glifo -> testo di un font incorporato (ToUnicode). */
+function cmap(text: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const hex = (h: string) => String.fromCodePoint(...(h.match(/.{4}/g) ?? []).map((x) => parseInt(x, 16)));
+  for (const b of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g))
+    for (const m of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) map.set(m[1].toLowerCase(), hex(m[2]));
+  for (const b of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g))
+    for (const m of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(\[[^\]]*\]|<[0-9a-fA-F]+>)/g)) {
+      const lo = parseInt(m[1], 16);
+      const hi = parseInt(m[2], 16);
+      const dst = m[3].startsWith("[") ? [...m[3].matchAll(/<([0-9a-fA-F]+)>/g)].map((x) => x[1]) : null;
+      for (let g = lo; g <= hi; g++) {
+        const key = g.toString(16).padStart(m[1].length, "0");
+        if (dst) {
+          if (dst[g - lo]) map.set(key, hex(dst[g - lo]));
+        }
+        else map.set(key, String.fromCodePoint(parseInt(m[3].slice(1, -1), 16) + (g - lo)));
+      }
+    }
+  return map;
+}
+
+/** Testo scritto nelle pagine: segue il font in uso e lo decodifica con la sua tabella. */
+function text(pdf: Buffer): string {
+  return pageTexts(pdf).join("");
+}
+
+/** Il testo di ogni flusso di pagina, in ordine. */
+function pageTexts(pdf: Buffer): string[] {
+  const objs = objects(pdf);
+  const fonts = new Map<string, Map<string, string>>();
+  for (const { dict } of objs.values())
+    for (const m of dict.matchAll(/\/(F\d+) (\d+) 0 R/g)) {
+      const font = objs.get(m[2]);
+      const ref = font?.dict.match(/\/ToUnicode (\d+) 0 R/);
+      const tu = ref ? objs.get(ref[1])?.stream : null;
+      if (tu) fonts.set(m[1], cmap(tu));
+    }
+  const pages: string[] = [];
+  for (const { stream } of objs.values()) {
+    if (!stream || !stream.includes(" Tf")) continue;
+    let out = "";
+    let map: Map<string, string> | undefined;
+    for (const m of stream.matchAll(/\/(F\d+) [\d.]+ Tf|<([0-9a-fA-F]+)>/g)) {
+      if (m[1]) map = fonts.get(m[1]);
+      else if (map) out += (m[2].match(/.{4}/g) ?? []).map((g) => map!.get(g.toLowerCase()) ?? "").join("");
+      else out += Buffer.from(m[2], "hex").toString("latin1");
+    }
+    pages.push(out);
+  }
+  return pages;
 }
 
 function pages(pdf: Buffer): number {
@@ -136,10 +195,30 @@ describe("renderQuotePdf", () => {
     }
   }, 20_000);
 
+  it("il totale non resta mai da solo in cima a una pagina", async () => {
+    for (let n = 14; n <= 40; n += 2) {
+      const pdf = await renderQuotePdf({ ...sample(n), conditions: null, excludedNotes: null }, null);
+      const withTotal = pageTexts(pdf).find((p) => p.includes("Totale IVA inclusa"))!;
+      // Sulla stessa pagina del totale c'e' almeno una riga del preventivo.
+      expect(withTotal, `${n} righe`).toMatch(/\d pz/);
+    }
+  }, 60_000);
+
   it("bozza senza numero e senza impresa", async () => {
     const d = { ...sample(1), number: null, business: { name: null, vatNumber: null, phone: null, email: null, address: null } };
     const pdf = await renderQuotePdf(d, null);
     expect(pages(pdf)).toBe(1);
+  });
+});
+
+describe("quantityText", () => {
+  it("ore e giornate al singolare con 1", () => {
+    expect(quantityText(1, "giornate")).toBe("1 giornata");
+    expect(quantityText(1, "ore")).toBe("1 ora");
+    expect(quantityText(8, "ore")).toBe("8 ore");
+    expect(quantityText(2.5, "mq")).toBe("2,5 mq");
+    expect(quantityText(1, "pz")).toBe("1 pz");
+    expect(quantityText(null, "pz")).toBe("");
   });
 });
 

@@ -156,11 +156,15 @@ export function pdfFileName(number: string | null, clientName: string | null): s
 const WIN_ANSI_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
 const REPLACE: Record<string, string> = { "−": "-", "‐": "-", "‑": "-", "′": "'", "″": '"', "≤": "<=", "≥": ">=", "→": "->", " ": " " };
 
+// I caratteri del PDF (Inter e Source Serif 4, parte latina) non hanno queste lettere: si scrivono senza segno.
+const NO_GLYPH: Record<string, string> = { Š: "S", š: "s", Ž: "Z", ž: "z", Ÿ: "Y", ƒ: "f" };
+
 export function pdfText(s: string): string {
   let out = "";
   for (const ch of s) {
     const c = ch.codePointAt(0)!;
-    if (c === 10 || (c >= 32 && c <= 126) || (c >= 160 && c <= 255) || WIN_ANSI_EXTRA.includes(ch)) out += ch;
+    if (NO_GLYPH[ch]) out += NO_GLYPH[ch];
+    else if (c === 10 || (c >= 32 && c <= 126) || (c >= 160 && c <= 255) || WIN_ANSI_EXTRA.includes(ch)) out += ch;
     else if (REPLACE[ch]) out += REPLACE[ch];
     else if (c === 9) out += " ";
   }

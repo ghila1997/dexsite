@@ -171,4 +171,12 @@ export function themeCss(t: ResolvedTheme): string {
 export const DEFAULT_THEME = resolveTheme({ bg: DEFAULT_BG, accent: DEFAULT_ACCENT });
 
 /** Colori del PDF per il cliente: bianco e neutro, non seguono l'aspetto scelto nell'app. */
-export const PDF_COLORS = { ink: "#1a1a1a", soft: "#5c5c5c", line: "#d9d9d9" } as const;
+/** PDF del preventivo: inchiostro caldo quasi nero, grigi tenui per etichette e righe (bozza A, 2026-12-08). */
+export const PDF_COLORS = {
+  ink: "#1c1b19",
+  body: "#3d3a35",
+  soft: "#77736b",
+  faint: "#a19c92",
+  rule: "#d8d4cc",
+  line: "#ece8e1",
+} as const;
