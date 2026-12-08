@@ -78,6 +78,7 @@
 
 ## Da chiudere prima del lancio
 
+- Ambiente di prova separato dalla produzione, codice e database: ogni modifica su un branch con il suo indirizzo di prova e un database di prova, agli utenti solo dopo il via ([notes/ambiente-di-prova.md](notes/ambiente-di-prova.md))
 - Dominio proprio + SMTP personalizzato (es. Resend, piano gratuito): email di conferma e "password dimenticata" in italiano e col nostro mittente, senza il limite di poche email all'ora di Supabase (pagine e flusso ci sono già: [docs/auth](docs/auth/README.md))
 - Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
