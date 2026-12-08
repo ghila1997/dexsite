@@ -1,6 +1,6 @@
 # Profilo
 
-Pagina del profilo (`/app/tu`), si apre dall'ingranaggio in alto nella Home. Sostituisce le vecchie Impostazioni (`/app/impostazioni` rimanda qui).
+Pagina del profilo (`/app/tu`), si apre dal tasto tondo con le iniziali dell'impresa, in alto a destra in Home, Attività, Clienti e Listino (`ProfileLink`/`ProfileButton` in `modules/aspetto/profile-button.tsx`). Sostituisce le vecchie Impostazioni (`/app/impostazioni` rimanda qui).
 
 - **Dati dell'impresa** (`/app/tu/impresa`): nome, P.IVA, telefono, email, indirizzo (colonne di `profiles`) e logo. Il logo sta nel bucket privato `logos`, cartella `{owner_id}/`, solo PNG/JPG/WEBP fino a 2 MB; a ogni caricamento nome nuovo e vecchi file tolti; si mostra con un indirizzo firmato di un'ora (`modules/tu/server.ts`). Servono al PDF della tappa 7.
 - **Prezzi** (`/app/tu/prezzi`), due riquadri:
@@ -8,7 +8,7 @@ Pagina del profilo (`/app/tu`), si apre dall'ingranaggio in alto nella Home. Sos
   - **Impostazioni predefinite del preventivo** (`DefaultsForm`): IVA, dettaglio dei prezzi nel PDF, compreso, non compreso, condizioni, spazio per la firma nel PDF (acceso di partenza). Si copiano nel preventivo quando nasce; quelli già creati restano come sono (colonne `default_vat_rate`, `default_price_view`, `default_included_notes`, `default_excluded_notes`, `default_conditions`, `pdf_signature`). Si salvano anche dal pannello d'invio con "Usa … anche nei prossimi preventivi".
 - **Aspetto** (`/app/tu/aspetto`): vedi [docs/aspetto](../aspetto/README.md).
 - **Esci**.
-- Le statistiche non stanno qui: si aprono dal riquadro del mese in Home.
+- Le statistiche non stanno qui: si aprono dalla striscia del mese in Home.
 
 Codice: `src/modules/tu/` (`business.ts` con `initials` e `parseBusiness`, test inclusi). Migrazioni `profile_business_logo`, `profile_quote_defaults` (che ha copiato nel profilo ricarico e arrotondamento dall'ultimo preventivo di ciascuno).
 

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
+import { ProfileButton } from "@/modules/aspetto/profile-button";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { loadOverview } from "@/modules/stato/server";
@@ -18,6 +19,7 @@ export default function TasksPage({ searchParams }: { searchParams: Search }) {
     <main className="page">
       <header className="page-head row">
         <h1>Attività</h1>
+        <ProfileButton />
       </header>
       <Suspense fallback={<PageSkeleton rows={5} />}>
         <Tasks searchParams={searchParams} />

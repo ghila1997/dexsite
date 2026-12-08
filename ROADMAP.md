@@ -49,7 +49,7 @@
 ## Tappa 6c — Stato, attività e statistiche (costruita 2026-12-06, in prova sul telefono)
 
 - Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
-- Home: filtri per stato e riquadro del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dall'ingranaggio della Home: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
+- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sezione Attività (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dal tasto con le iniziali in alto a destra: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o rifiutato, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 
@@ -78,7 +78,6 @@
 
 ## Da chiudere prima del lancio
 
-- SMTP personalizzato (es. Resend con un dominio proprio): sblocca template email, conferma email, "password dimenticata" e il tracciamento apertura dei preventivi
-- Pagina "password dimenticata" e conferma email attiva
-- Informativa privacy per il tracciamento apertura
+- Dominio proprio + SMTP personalizzato (es. Resend, piano gratuito): email di conferma e "password dimenticata" in italiano e col nostro mittente, senza il limite di poche email all'ora di Supabase (pagine e flusso ci sono già: [docs/auth](docs/auth/README.md))
+- Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` (e quelli delle nuove tabelle) prima di ogni rilascio

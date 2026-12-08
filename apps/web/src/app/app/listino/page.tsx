@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
+import { ProfileButton } from "@/modules/aspetto/profile-button";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { createClient, sessionUser } from "@/lib/supabase/server";
@@ -11,8 +12,9 @@ export const metadata = { title: "Listino · Cantiere" };
 export default function ListinoPage() {
   return (
     <main className="page">
-      <header className="page-head">
+      <header className="page-head row">
         <h1>Listino</h1>
+        <ProfileButton />
       </header>
       <Suspense fallback={<PageSkeleton hero />}>
         <ListinoContent />

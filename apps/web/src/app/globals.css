@@ -93,6 +93,19 @@ h3 {
   align-items: center;
 }
 
+.page-head.row > h1 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tasto del profilo in alto a destra nelle pagine principali: iniziali dell'impresa. */
+.profile-btn {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
 /* ===== Pagine d'ingresso (Accedi, Registrati, password) ===== */
 
 .auth-page {
@@ -1741,31 +1754,40 @@ audio {
   gap: 4px;
 }
 
-/* Riquadro del mese in Home */
+/* Striscia del mese in Home: una riga, porta alle statistiche */
 .month {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 12px;
+  padding: 14px 16px;
   color: inherit;
   text-decoration: none;
 }
 
-.month-n {
-  font-size: 1.6rem;
+.month-name {
   font-weight: 800;
-  letter-spacing: -0.02em;
+  text-transform: capitalize;
 }
 
-.month-side {
+.month-figs {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-size: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  font-size: 0.85rem;
+  color: var(--ink2);
 }
 
-.month-side b {
+.month-figs b {
   color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.month > .ico {
+  color: var(--ink2);
 }
 
 /* Pastiglie d'azione sotto una riga (Chiama, WhatsApp...) */
@@ -2845,62 +2867,75 @@ input[type="checkbox"].tick:checked::after {
   font-size: 1.3rem;
 }
 
-/* Home: testata con lente e ingranaggio; la ricerca aperta va a capo, larga quanto la pagina */
-.home-head {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+/* Home: saluto e nome a sinistra, profilo a destra */
 .home-head .head-title {
   flex: 1;
   min-width: 0;
 }
 
-.home-head .head-gear {
-  order: 3;
-}
-
-.home-head > .cb:not(.head-gear) {
-  order: 2;
-}
-
-.home-search {
-  order: 4;
-  flex-basis: 100%;
+/* Home: ricerca e Filtri subito sopra l'elenco */
+.home-tools {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
-  padding: 4px 4px 4px 14px;
-  border-radius: 999px;
-  background: var(--tile);
-  border: 1px solid var(--line);
-  color: var(--ink2);
+  margin-top: 6px;
 }
 
-.home-search input {
+.home-tools-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.home-q {
   flex: 1;
   min-width: 0;
-  height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-  outline: none;
 }
 
-.home-search input::-webkit-search-cancel-button {
+.home-q input::-webkit-search-cancel-button {
   display: none;
 }
 
-.home-search:focus-within {
-  border-color: var(--acc);
+.home-q:focus-within {
+  box-shadow: inset 0 0 0 1px var(--acc);
 }
 
-.home-search .cb {
-  width: 40px;
-  height: 40px;
+.home-q .home-q-clear {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
   background: var(--tile2);
+  color: var(--ink2);
+}
+
+.filter-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  background: var(--tile);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.filter-btn[aria-pressed="true"] {
+  background: var(--acc-fill);
+  color: var(--on-acc);
+}
+
+.filter-on {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--tile2);
+  color: var(--ink);
+  font-size: 0.88rem;
+  text-decoration: none;
 }
 
 /* Home: lavori divisi per giorno */
@@ -2927,7 +2962,6 @@ input[type="checkbox"].tick:checked::after {
 
 .job-title.provisional {
   color: var(--ink2);
-  font-style: italic;
 }
 
 .job-empty .row-open {

@@ -7,10 +7,11 @@ import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { computeStats, type Job } from "@/modules/stato/overview";
-import { HomeSearch } from "@/modules/stato/home-search";
-import { homeHref } from "@/modules/stato/home-href";
+import { ProfileLink } from "@/modules/aspetto/profile-button";
+import { parseHomeFilter, type HomeFilter } from "@/modules/stato/home-href";
+import { HomeTools } from "@/modules/stato/home-tools";
 import { loadOverview, searchInspections } from "@/modules/stato/server";
-import { DAY_GROUP_LABEL, QUOTE_STATUSES, STATUS_LABEL, dayGroup, relativeDay, type DayGroup, type QuoteStatus } from "@/modules/stato/status";
+import { DAY_GROUP_LABEL, dayGroup, relativeDay, type DayGroup } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
 
 export const metadata = { title: "Cantiere" };
@@ -33,13 +34,9 @@ function greeting(now: Date): string {
   return h < 13 ? "Buongiorno" : h < 18 ? "Buon pomeriggio" : "Buonasera";
 }
 
-function parseFilter(v: string | undefined): QuoteStatus | null {
-  return (QUOTE_STATUSES as readonly string[]).includes(v ?? "") ? (v as QuoteStatus) : null;
-}
-
 async function Home({ searchParams }: { searchParams: Search }) {
   const { stato, q: rawQ } = await searchParams;
-  const filter = parseFilter(stato);
+  const filter = parseHomeFilter(stato);
   const q = (rawQ ?? "").trim().slice(0, 80);
   const supabase = await createClient();
   // Ricerca: la fa il database su tutti i lavori (non solo gli ultimi 60).
@@ -64,13 +61,18 @@ async function Home({ searchParams }: { searchParams: Search }) {
   // Cercando, anche quelli da assegnare stanno nell'elenco.
   const unassigned = q ? [] : overview.jobs.filter((j) => j.unassigned);
   const jobs = q ? overview.jobs : overview.jobs.filter((j) => !j.unassigned);
-  const count = (s: QuoteStatus) => jobs.filter((j) => j.status === s).length;
-  const shown = filter ? jobs.filter((j) => j.status === filter) : jobs;
-  const followUps = jobs.filter((j) => j.followUp);
+  const matches = (j: Job, f: HomeFilter) => (f === "sollecitare" ? j.followUp : j.status === f);
+  const counts = {
+    draft: jobs.filter((j) => matches(j, "draft")).length,
+    sent: jobs.filter((j) => matches(j, "sent")).length,
+    accepted: jobs.filter((j) => matches(j, "accepted")).length,
+    lost: jobs.filter((j) => matches(j, "lost")).length,
+    sollecitare: jobs.filter((j) => matches(j, "sollecitare")).length,
+  };
+  const shown = filter ? jobs.filter((j) => matches(j, filter)) : jobs;
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const month = computeStats(jobs, monthStart);
   const monthName = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "Europe/Rome" }).format(now);
-  const hasDecisions = month.accepted + month.lost > 0;
 
   return (
     <>
@@ -79,35 +81,25 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <span className="muted">{greeting(now)}</span>
           <h1>{profile?.business_name || "Cantiere"}</h1>
         </div>
-        <Link href="/app/tu" className="cb head-gear" aria-label="Profilo e impostazioni">
-          <Icon name="settings" />
-        </Link>
-        <HomeSearch />
+        <ProfileLink name={profile?.business_name?.trim() || null} />
       </header>
 
       {!q && (
         <Link href="/app/statistiche" className="tile month">
-          <span className="row-text">
-            <span className="label">{monthName} · preventivi accettati</span>
-            <strong className="num month-n">{formatEuro(month.won)}</strong>
-          </span>
-          <span className="month-side muted">
-            {!hasDecisions && month.pendingCount === 0 && <span>Aggiorna lo stato dei preventivi per vedere l&apos;andamento</span>}
-            {hasDecisions && (
-              <span>
-                <b>{month.accepted} su {month.accepted + month.lost}</b> accettati
-              </span>
-            )}
+          <span className="month-name">{monthName}</span>
+          <span className="month-figs">
+            <span>
+              <b className="num">{formatEuro(month.won)}</b> accettati
+            </span>
             {month.pendingCount > 0 && (
               <span>
-                <b>{formatEuro(month.pending)}</b> in attesa
+                <b className="num">{formatEuro(month.pending)}</b> in attesa
               </span>
             )}
           </span>
           <Icon name="next" />
         </Link>
       )}
-
 
       {unassigned.length > 0 && (
         <>
@@ -136,24 +128,15 @@ async function Home({ searchParams }: { searchParams: Search }) {
         </>
       )}
 
-      <nav className="tabs" aria-label="Filtra per stato">
-        <Link href={homeHref(q, null)} className="tab" aria-current={filter === null ? "true" : undefined}>
-          Tutti <span className="tab-n">{jobs.length}</span>
-        </Link>
-        {QUOTE_STATUSES.map((s) => (
-          <Link key={s} href={homeHref(q, s)} className="tab" aria-current={filter === s ? "true" : undefined}>
-            {STATUS_LABEL[s]} <span className="tab-n">{count(s)}</span>
-          </Link>
-        ))}
-      </nav>
+      <HomeTools counts={counts} total={jobs.length} />
 
       {shown.length === 0 ? (
         <p className="muted empty">
           {q
-            ? `Nessun lavoro trovato per «${q}»${filter ? " in questo stato" : ""}.`
+            ? `Nessun lavoro trovato per «${q}»${filter ? " con questo filtro" : ""}.`
             : jobs.length === 0
               ? "Nessun sopralluogo. Tocca il microfono in basso per registrare il primo."
-              : "Nessun lavoro in questo stato."}
+              : "Nessun lavoro con questo filtro."}
         </p>
       ) : (
         groupByDay(shown, now).map((g) => (
@@ -168,29 +151,6 @@ async function Home({ searchParams }: { searchParams: Search }) {
         ))
       )}
 
-      {!q && followUps.length > 0 && (
-        <>
-          <div className="sec">
-            <h2>Da sollecitare</h2>
-            <Link href="/app/attivita">Tutte le attività</Link>
-          </div>
-          <ul className="tile group rows">
-            {followUps.slice(0, 3).map((j) => (
-              <li key={j.inspectionId}>
-                <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
-                  <span className="row-text">
-                    <span className="row-title">
-                      {j.clientName} · {j.address}
-                    </span>
-                    <span className="row-sub warn-text">Inviato {j.daysSinceSent} giorni fa, nessuna risposta</span>
-                  </span>
-                  {j.total !== null && <span className="row-amount num">{formatEuro(j.total)}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </>
   );
 }
