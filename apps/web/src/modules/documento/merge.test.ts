@@ -418,3 +418,41 @@ describe("planMerge: tipo di voce e parole dette", () => {
     });
   });
 });
+
+describe("voci ridette e unità diverse", () => {
+  const upd = (o: Record<string, unknown>) => ({ id: "e1", title: null, detail: null, room: null, quantity: null, unit: null, spoken_price: null, ...o });
+
+  it("una voce già presente riproposta con le misure: le misure vanno nel suo dettaglio, la quantità no", () => {
+    const existing = [item({ id: "e1", title: "Tinteggio Pareti", unit: "mq" })];
+    const plan = planMerge(existing, parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio Pareti", detail: "5 × 2,70 m", quantity: 13.5, unit: "mq" }], update: [] }), "n");
+    expect(plan.inserts).toHaveLength(0);
+    expect(plan.updates).toEqual([{ id: "e1", patch: { detail: "5 × 2,70 m, 13,5 mq" } }]);
+  });
+
+  it("non ripete nel dettaglio quello che c'è già, e non tocca le righe sistemate a mano", () => {
+    const existing = [item({ id: "e1", title: "Tinteggio Pareti", detail: "5 × 2,70 m" }), item({ id: "e2", title: "Stuccatura", touched: true })];
+    const ai = parseAiOutput({
+      add: [
+        { ...emptyAdd, title: "Tinteggio Pareti", detail: "5 × 2,70 m" },
+        { ...emptyAdd, ref: "a2", title: "Stuccatura", detail: "crepe grandi" },
+      ],
+      update: [],
+    });
+    expect(planMerge(existing, ai, "n").updates).toEqual([]);
+  });
+
+  it("si somma a una modifica dello stesso vocale", () => {
+    const existing = [item({ id: "e1", title: "Tinteggio Pareti", detail: "bianco" })];
+    const ai = parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio Pareti", detail: "5 × 2,70 m" }], update: [upd({ detail: "bianco opaco" })] });
+    expect(planMerge(existing, ai, "n").updates).toEqual([{ id: "e1", patch: { detail: "bianco opaco; 5 × 2,70 m" } }]);
+  });
+
+  it("i litri della pittura non diventano la quantità di una tinteggiatura a mq", () => {
+    const existing = [item({ id: "e1", title: "Tinteggio Pareti", unit: "Mq" })];
+    expect(planMerge(existing, parseAiOutput({ add: [], update: [upd({ quantity: 2, unit: "litri" })] }), "n").updates).toEqual([]);
+    // stessa unita' scritta diversa: va bene
+    expect(planMerge(existing, parseAiOutput({ add: [], update: [upd({ quantity: 20, unit: "mq" })] }), "n").updates).toEqual([
+      { id: "e1", patch: { quantity: 20, unit: "mq" } },
+    ]);
+  });
+});

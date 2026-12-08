@@ -10,7 +10,7 @@ import { assignInspection } from "./assign-box";
 import { deleteInspection, inspectionLines, reopenInspection, summarizeInspection } from "./remove";
 import { AddressForm } from "./address-form";
 import { ClientPickerSheet, loadPickData } from "./client-picker";
-import type { Coords } from "./location";
+import { locationColumns, type Coords } from "./location";
 import { addressChoices, type PickClient } from "./pick";
 
 type Props = {
@@ -64,17 +64,28 @@ export function InspectionMenu({ inspectionId, closed, clientId, address, coords
   }
 
   async function saveAddress(value: string | null, point: Coords | null) {
-    if (!clientId) return;
     setBusy(true);
-    const err = await assign(clientId, value, point);
+    let err: string | null;
+    if (clientId) err = await assign(clientId, value, point);
+    else {
+      // Ancora senza cliente: si cambia solo il posto.
+      const { data, error: e } = await createClient().from("inspections").update({ address: value, ...locationColumns(point) }).eq("id", inspectionId).select("id");
+      err = e || !data || data.length === 0 ? "Impossibile salvare l'indirizzo. Riprova." : null;
+      if (!err) {
+        setPick(null);
+        router.refresh();
+      }
+    }
     setBusy(false);
     if (err) setError(err);
   }
 
   const current = pick?.clients.find((c) => c.id === clientId) ?? null;
   const actions: Action[] = [];
-  if (clientId && !closed) {
+  if (!closed && (clientId || address)) {
     actions.push({ key: "address", label: "Cambia indirizzo", hint: address ?? "Indirizzo dei lavori", icon: "pin", run: () => void open("address") });
+  }
+  if (clientId && !closed) {
     actions.push({ key: "client", label: "Cambia cliente", hint: "Lo stesso sopralluogo a un altro cliente", icon: "users", run: () => void open("client") });
   }
   if (closed)

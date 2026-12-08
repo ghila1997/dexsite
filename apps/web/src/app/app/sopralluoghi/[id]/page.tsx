@@ -23,6 +23,7 @@ import { StatusPop } from "@/modules/stato/status-pop";
 import { toLostReason, toStatus } from "@/modules/stato/status";
 import { Icon } from "@/modules/aspetto/icons";
 import { AssignBox } from "@/modules/stato/assign-box";
+import { HereBox } from "@/modules/stato/here-box";
 import { LockedNotice } from "@/modules/stato/locked-notice";
 import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
@@ -141,7 +142,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
           <span>{client ? client.name : "Da assegnare"}</span>
           <TitleEdit key={job.text ?? ""} inspectionId={inspection.id} title={job.text} provisional={job.provisional} />
           <small>
-            {client && mapHref && (
+            {mapHref && (
               <>
                 <a className="map-link" href={mapHref} target="_blank" rel="noopener noreferrer">
                   {inspection.address ?? "Posizione"}
@@ -165,7 +166,10 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         />
       </header>
 
-      {!client && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
+      {!closed && !inspection.address?.trim() && <HereBox inspectionId={inspection.id} />}
+      {!client && (
+        <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} address={inspection.address} coords={coordsOf(inspection)} />
+      )}
 
       <InternalTotalsCard
         totals={totals}

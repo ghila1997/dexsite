@@ -7,7 +7,8 @@ import { ProfileButton } from "@/modules/aspetto/profile-button";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { formatEuro } from "@/modules/prezzi/format";
 import { loadOverview } from "@/modules/stato/server";
-import { TaskTick } from "@/modules/stato/task-tick";
+import { romeDay } from "@/modules/stato/due";
+import { TaskBoard } from "@/modules/stato/task-board";
 import { whatsappNumber } from "@/modules/clients/contact";
 
 export const metadata = { title: "Attività · Cantiere" };
@@ -38,7 +39,8 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
       data: { user },
     },
     overview,
-  ] = await Promise.all([sessionUser(supabase), loadOverview(supabase, 200)]);
+    { data: clients },
+  ] = await Promise.all([sessionUser(supabase), loadOverview(supabase, 200), supabase.from("clients").select("id, name").order("name")]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Impossibile caricare le attività.</p>;
 
@@ -99,39 +101,27 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
         </>
       )}
 
-      {shown.length === 0 && (done || followUps.length === 0) ? (
-        <p className="muted empty">
-          {done
+      <TaskBoard
+        tasks={shown}
+        done={done}
+        clients={(clients ?? []).map((c) => ({ id: c.id, name: c.name }))}
+        jobs={jobs.map((j) => ({
+          inspectionId: j.inspectionId,
+          clientId: j.clientId,
+          clientName: j.clientName,
+          label: [j.title ?? "Sopralluogo", j.address || null, new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Rome" })]
+            .filter(Boolean)
+            .join(" · "),
+        }))}
+        today={romeDay(new Date())}
+        empty={
+          done
             ? "Nessuna attività completata."
-            : "Nessuna attività. Le attività dettate nei vocali compaiono qui."}
-        </p>
-      ) : (
-        shown.length > 0 && (
-          <>
-            <div className="sec">
-              <h2>Dai sopralluoghi</h2>
-            </div>
-            <ul className="tile group rows">
-              {shown.map((t) => (
-                <li key={t.id} className="row-item">
-                  <div className="row-line">
-                    <TaskTick id={t.id} title={t.title} done={t.done} />
-                    <Link href={`/app/sopralluoghi/${t.inspectionId}#item-${t.id}`} className="row-open">
-                      <span className="row-text">
-                        <span className={t.done ? "row-title done" : "row-title"}>{t.title}</span>
-                        <span className="row-sub">
-                          {t.clientName} · {t.jobTitle ?? t.address}
-                          {t.blocksPrice && !t.done && <span className="warn-text"> · blocca il prezzo</span>}
-                        </span>
-                      </span>
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      )}
+            : followUps.length === 0
+              ? "Nessuna attività. Aggiungila con il +, o dettala in un vocale."
+              : null
+        }
+      />
     </>
   );
 }

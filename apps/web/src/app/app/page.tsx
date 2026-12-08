@@ -10,6 +10,7 @@ import { computeStats, type Job } from "@/modules/stato/overview";
 import { ProfileLink } from "@/modules/aspetto/profile-button";
 import { parseHomeFilter, type HomeFilter } from "@/modules/stato/home-href";
 import { HomeTools } from "@/modules/stato/home-tools";
+import { NewInspectionFab } from "@/modules/stato/new-inspection-fab";
 import { loadOverview, searchInspections } from "@/modules/stato/server";
 import { DAY_GROUP_LABEL, dayGroup, relativeDay, type DayGroup } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
@@ -24,6 +25,8 @@ export default function AppPage({ searchParams }: { searchParams: Search }) {
       <Suspense fallback={<PageSkeleton hero />}>
         <Home searchParams={searchParams} />
       </Suspense>
+      <div className="fab-space" aria-hidden="true" />
+      <NewInspectionFab />
       <BottomNav active="home" />
     </main>
   );
@@ -135,7 +138,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
           {q
             ? `Nessun lavoro trovato per «${q}»${filter ? " con questo filtro" : ""}.`
             : jobs.length === 0
-              ? "Nessun sopralluogo. Tocca il microfono in basso per registrare il primo."
+              ? "Nessun sopralluogo. Tocca il microfono per registrare il primo, o il + per scriverlo."
               : "Nessun lavoro con questo filtro."}
         </p>
       ) : (

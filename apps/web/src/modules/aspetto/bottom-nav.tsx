@@ -1,5 +1,7 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { romeDay } from "@/modules/stato/due";
 import { RecordFab } from "./record-fab";
 
 export type Section = "home" | "attivita" | "clienti" | "listino";
@@ -54,12 +56,32 @@ const ITEMS: { key: Section; href: string; label: string }[] = [
   { key: "listino", href: "/app/listino", label: "Listino" },
 ];
 
-function NavLink({ it, on }: { it: (typeof ITEMS)[number]; on: boolean }) {
+function NavLink({ it, on, badge }: { it: (typeof ITEMS)[number]; on: boolean; badge?: ReactNode }) {
   return (
     <Link href={it.href} className={on ? "nav-btn on" : "nav-btn"} aria-current={on ? "page" : undefined}>
-      <NavIcon name={it.key} on={on} />
+      <span className="nav-ico">
+        <NavIcon name={it.key} on={on} />
+        {badge}
+      </span>
       <span>{it.label}</span>
     </Link>
+  );
+}
+
+/** Attivita' aperte scadute o per oggi (ora italiana): il numero rosso su "Attivita'". */
+async function UrgentBadge() {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("inspection_items")
+    .select("id", { count: "exact", head: true })
+    .eq("zone", "tasks")
+    .eq("done", false)
+    .lte("due_date", romeDay(new Date()));
+  if (!count) return null;
+  return (
+    <span className="nav-badge" aria-label={`${count} da fare entro oggi`}>
+      {count > 9 ? "9+" : count}
+    </span>
   );
 }
 
@@ -71,7 +93,15 @@ export function BottomNav({ active }: { active: Section | null }) {
   return (
     <nav className="bottom-nav" aria-label="Sezioni">
       <NavLink it={ITEMS[0]} on={active === ITEMS[0].key} />
-      <NavLink it={ITEMS[1]} on={active === ITEMS[1].key} />
+      <NavLink
+        it={ITEMS[1]}
+        on={active === ITEMS[1].key}
+        badge={
+          <Suspense fallback={null}>
+            <UrgentBadge />
+          </Suspense>
+        }
+      />
       <span className="nav-fab-slot">
         <RecordFab />
       </span>

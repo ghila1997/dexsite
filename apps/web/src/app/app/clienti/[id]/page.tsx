@@ -10,7 +10,7 @@ import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { clientInitials, telNumber, whatsappNumber } from "@/modules/clients/contact";
 import { EditClientButton } from "@/modules/clients/edit-client";
 import { StartInspectionButton } from "@/modules/clients/start-inspection-button";
-import { clientTotals } from "@/modules/clients/summary";
+import { clientTotals, workAddresses } from "@/modules/clients/summary";
 import { formatEuro } from "@/modules/prezzi/format";
 import type { Job } from "@/modules/stato/overview";
 import { loadOverview } from "@/modules/stato/server";
@@ -55,6 +55,7 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
   const jobs = (overview?.jobs ?? []).filter((j) => j.clientId === client.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const totals = clientTotals(jobs);
   const addresses = { address: client.address, used: uniqueAddresses(jobs.map((j) => j.address)) };
+  const places = workAddresses(client.address, jobs);
   const fiscal = [client.tax_code && `C.F. ${client.tax_code}`, client.vat_number && `P.IVA ${client.vat_number}`].filter(Boolean).join(" · ");
   const tel = client.phone ? telNumber(client.phone) : null;
   const wa = client.phone ? whatsappNumber(client.phone) : null;
@@ -110,6 +111,33 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         <p className="tile client-notes">
           <strong>Note</strong> · {client.notes}
         </p>
+      )}
+
+      {places.length > 0 && (
+        <section className="tile stack" aria-label="Indirizzi dei lavori">
+          <strong>Indirizzi dei lavori</strong>
+          <ul className="rows">
+            {places.map((p) => (
+              <li key={p.address}>
+                <a className="row-open" href={mapsUrl({ address: p.address }) ?? undefined} target="_blank" rel="noopener noreferrer">
+                  <span className="here-pin" aria-hidden="true">
+                    <Icon name="pin" size={18} />
+                  </span>
+                  <span className="row-text">
+                    <span className="row-title">{p.address}</span>
+                    <span className="row-sub">
+                      {[p.ownAddress ? "Indirizzo del cliente" : null, p.jobs === 0 ? "nessun sopralluogo" : p.jobs === 1 ? "1 sopralluogo" : `${p.jobs} sopralluoghi`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span className="map-go">Maps</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {places.length > 1 && <span className="muted small-note">Ogni sopralluogo tiene il suo indirizzo: aprine uno nuovo e scegli dove.</span>}
+        </section>
       )}
 
       <section className="tile stack">

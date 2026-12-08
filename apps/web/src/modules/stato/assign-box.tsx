@@ -9,7 +9,14 @@ import type { Suggestion } from "./hint";
 import { locationColumns, type Coords } from "./location";
 import type { PickClient } from "./pick";
 
-type Props = { inspectionId: string; suggestion: Suggestion | null; waiting: boolean };
+type Props = {
+  inspectionId: string;
+  suggestion: Suggestion | null;
+  waiting: boolean;
+  /** Indirizzo gia' salvato (es. con "Sono qui"): resta, con il suo punto, se non lo si cambia. */
+  address?: string | null;
+  coords?: Coords | null;
+};
 
 /** Assegna (o riassegna) un sopralluogo aperto a un cliente, con l'indirizzo dei lavori. Il messaggio d'errore, o null. */
 export async function assignInspection(
@@ -32,7 +39,7 @@ export async function assignInspection(
  * "Cliente" in cima a un sopralluogo nato dal microfono: proposta da confermare, "Scegli il cliente",
  * "Nuovo cliente". Su un sopralluogo gia' assegnato "Cambia cliente" sta nel menu «⋯» (inspection-menu.tsx).
  */
-export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
+export function AssignBox({ inspectionId, suggestion, waiting, address: current = null, coords: currentCoords = null }: Props) {
   const router = useRouter();
   const [clients, setClients] = useState<PickClient[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +66,8 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
   async function confirm(clientId: string, address: string) {
     setError(null);
     setBusy(true);
-    const err = await assign(clientId, address || null);
+    // Se il posto e' gia' stato salvato sul sopralluogo vale quello (piu' preciso di quanto detto nel vocale).
+    const err = current ? await assign(clientId, current, currentCoords) : await assign(clientId, address || null);
     setBusy(false);
     if (err) setError(err);
   }
@@ -70,7 +78,7 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
       {suggestion?.kind === "client" && (
         <div className="assign-suggest">
           <span className="muted">Dal vocale:</span>
-          <span className="assign-name">{[suggestion.clientName, suggestion.address].filter(Boolean).join(" · ")}</span>
+          <span className="assign-name">{[suggestion.clientName, current ?? suggestion.address].filter(Boolean).join(" · ")}</span>
           <button type="button" className="btn" onClick={() => void confirm(suggestion.clientId, suggestion.address)} disabled={busy}>
             <Icon name="check" /> Conferma
           </button>
@@ -108,6 +116,8 @@ export function AssignBox({ inspectionId, suggestion, waiting }: Props) {
           onPick={assign}
           newClientHref={newClientHref}
           spokenAddress={suggestion?.address}
+          currentAddress={current}
+          currentCoords={currentCoords}
         />
       )}
     </section>

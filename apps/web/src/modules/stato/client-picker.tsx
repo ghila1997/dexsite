@@ -8,7 +8,7 @@ import { Sheet } from "@/modules/aspetto/sheet";
 import { clientInitials } from "@/modules/clients/contact";
 import { AddressForm } from "./address-form";
 import type { Coords } from "./location";
-import { addressChoices, defaultAddress, filterPickClients, toPickClients, type PickClient } from "./pick";
+import { addressChoices, defaultAddress, filterPickClients, toPickClients, uniqueAddresses, type PickClient } from "./pick";
 
 /** I clienti con i loro indirizzi, letti all'apertura della scelta. */
 export async function loadPickData(): Promise<PickClient[] | null> {
@@ -27,13 +27,31 @@ type PickerProps = {
   newClientHref?: string;
   /** Indirizzo detto nel vocale: proposto al posto di quello del cliente. */
   spokenAddress?: string | null;
+  /** Indirizzo gia' salvato sul sopralluogo (es. con "Sono qui"): proposto per primo, con il suo punto. */
+  currentAddress?: string | null;
+  currentCoords?: Coords | null;
+  /** Testo del bottone finale. */
+  submitLabel?: string;
+  /** Riga sotto la scelta dell'indirizzo. */
+  note?: string;
 };
 
 /**
  * Scelta del cliente: una lista con la ricerca (i piu' usati in cima), poi l'indirizzo dei lavori gia' proposto.
  * In fondo "Nuovo cliente".
  */
-export function ClientPickerSheet({ clients, onClose, onPick, title: firstTitle = "Scegli il cliente", newClientHref = "/app/clienti/nuovo", spokenAddress }: PickerProps) {
+export function ClientPickerSheet({
+  clients,
+  onClose,
+  onPick,
+  title: firstTitle = "Scegli il cliente",
+  newClientHref = "/app/clienti/nuovo",
+  spokenAddress,
+  currentAddress,
+  currentCoords = null,
+  submitLabel = "Conferma",
+  note,
+}: PickerProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -92,7 +110,8 @@ export function ClientPickerSheet({ clients, onClose, onPick, title: firstTitle 
             </ul>
           )}
           <div className="pick-foot">
-            <Link href={newClientHref} className="btn ghost">
+            {/* Si chiude prima di cambiare pagina: la pagina di prima resta montata e il pannello aperto bloccherebbe i tocchi. */}
+            <Link href={newClientHref} className="btn ghost" onClick={onClose}>
               Nuovo cliente
             </Link>
           </div>
@@ -100,13 +119,17 @@ export function ClientPickerSheet({ clients, onClose, onPick, title: firstTitle 
       )}
 
       {client && (
-        <AddressForm
-          initial={spokenAddress?.trim() || defaultAddress(client)}
-          choices={addressChoices(client)}
-          busy={busy}
-          submitLabel="Conferma"
-          onSubmit={(a, c) => void pick(a, c)}
-        />
+        <>
+          <AddressForm
+            initial={currentAddress?.trim() || spokenAddress?.trim() || defaultAddress(client)}
+            initialCoords={currentAddress?.trim() ? currentCoords : null}
+            choices={currentAddress?.trim() ? uniqueAddresses([currentAddress, ...addressChoices(client)]) : addressChoices(client)}
+            busy={busy}
+            submitLabel={submitLabel}
+            onSubmit={(a, c) => void pick(a, c)}
+          />
+          {note && <p className="muted small-note">{note}</p>}
+        </>
       )}
 
       {error && (

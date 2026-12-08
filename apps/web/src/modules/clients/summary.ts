@@ -1,4 +1,5 @@
 import type { Job } from "@/modules/stato/overview";
+import { uniqueAddresses } from "@/modules/stato/pick";
 
 export type ClientRow = { id: string; name: string; created_at: string; address: string | null };
 
@@ -69,4 +70,22 @@ export function clientTotals(jobs: Job[]): ClientTotals {
     won: sum(jobs.filter((j) => j.status === "accepted")),
     quotes: jobs.filter((j) => j.total !== null || j.status !== "draft").length,
   };
+}
+
+export type WorkAddress = { address: string; jobs: number; ownAddress: boolean };
+
+/**
+ * Gli indirizzi dei lavori di un cliente: quelli dei suoi sopralluoghi (dal piu' recente) e il suo, senza doppioni
+ * ("Via Roma 12" e "via roma 12," sono lo stesso), con quanti sopralluoghi ci sono stati.
+ */
+export function workAddresses(clientAddress: string | null, jobs: Pick<Job, "address" | "startedAt">[]): WorkAddress[] {
+  const key = (a: string) => norm(a).replace(/[.,]/g, "");
+  const own = clientAddress?.trim() ? key(clientAddress) : null;
+  const sorted = [...jobs].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const list = uniqueAddresses([...sorted.map((j) => j.address), clientAddress]);
+  return list.map((address) => ({
+    address,
+    jobs: jobs.filter((j) => j.address?.trim() && key(j.address) === key(address)).length,
+    ownAddress: key(address) === own,
+  }));
 }

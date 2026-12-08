@@ -155,13 +155,25 @@ export function planMerge(
 
   // 1) righe nuove valide (con titolo, non duplicate, entro il limite)
   const accepted: typeof ai.add = [];
+  // Riga gia' presente riproposta dall'AI con qualcosa di nuovo (es. le misure): quello detto va nel suo dettaglio,
+  // senza toccare quantita' e prezzo. Prima veniva scartata in silenzio e il vocale sembrava non aver fatto niente.
+  const existingByKey = new Map(existing.map((i) => [rowKey(i.zone, i.title, i.room), i]));
+  const saidAgain = new Map<string, string[]>();
   for (const add of ai.add) {
     if (accepted.length >= MAX_ADDS_PER_NOTE) break;
     const title = add.title.trim();
     if (!title) continue;
     const room = canonicalRoom(rooms, add.room);
     const key = rowKey(add.zone, title, room);
-    if (seen.has(key) || gone.has(removedKey(add.zone, title))) continue;
+    if (gone.has(removedKey(add.zone, title))) continue;
+    if (seen.has(key)) {
+      const row = existingByKey.get(key);
+      const text = [add.detail?.trim(), add.quantity !== null ? `${String(add.quantity).replace(".", ",")} ${add.unit?.trim() ?? ""}`.trim() : null]
+        .filter(Boolean)
+        .join(", ");
+      if (row && !row.touched && row.zone !== "tasks" && text) saidAgain.set(row.id, [...(saidAgain.get(row.id) ?? []), text]);
+      continue;
+    }
     seen.add(key);
     accepted.push({ ...add, title, room });
   }
@@ -238,10 +250,28 @@ export function planMerge(
     if (u.included_material && u.included_material.trim() && row.zone === "items" && holdsMaterial(row.kind))
       patch.includedMaterial = materialNote(u.included_material);
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
-    if (u.quantity !== null) patch.quantity = u.quantity;
-    if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
+    // Una quantita' in un'altra unita' (i litri della pittura su una tinteggiatura a mq) non tocca mai la riga:
+    // cambierebbe il prezzo con un numero che non c'entra.
+    const otherUnit = !!(u.unit?.trim() && row.unit && !sameUnit(u.unit, row.unit));
+    if (!otherUnit) {
+      if (u.quantity !== null) patch.quantity = u.quantity;
+      if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
+    }
     if (u.spoken_price !== null) patch.spokenPrice = u.spoken_price;
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });
+  }
+
+  // 3) quanto ridetto su righe gia' presenti: in coda al dettaglio, se non c'e' gia'
+  for (const [id, texts] of saidAgain) {
+    const row = byId.get(id);
+    if (!row) continue;
+    const current = updates.find((u) => u.id === id);
+    const base = current?.patch.detail ?? row.detail ?? "";
+    const extra = texts.filter((t) => !norm(base).includes(norm(t)));
+    if (extra.length === 0) continue;
+    const detail = [base, ...extra].filter(Boolean).join("; ").slice(0, 500);
+    if (current) current.patch.detail = detail;
+    else updates.push({ id, patch: { detail } });
   }
 
   return { inserts, updates, skippedTouched };

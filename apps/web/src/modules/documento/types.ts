@@ -16,6 +16,9 @@ export type DocItem = {
   id: string;
   zone: Zone;
   title: string;
+  /** Solo attivita': giorno (AAAA-MM-GG) e ora facoltativi, scelti dalla pagina Attivita'. */
+  dueDate?: string | null;
+  dueTime?: string | null;
   /** Le parole dette, quando l'AI ha messo come titolo il nome del listino. */
   spokenTitle: string | null;
   /** Tipo di voce (per le righe di Attivita' e Note non conta). */

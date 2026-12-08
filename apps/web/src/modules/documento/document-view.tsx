@@ -1,5 +1,6 @@
 "use client";
 
+import { dueLabel, romeDay } from "@/modules/stato/due";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -454,6 +455,8 @@ function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdat
   if (qty && each) facts.push(`${qty} × ${each}`);
   else if (qty) facts.push(qty);
   if (item.room) facts.push(item.room);
+  const due = item.zone === "tasks" ? dueLabel(item.dueDate ?? null, item.dueTime ?? null, romeDay(new Date())) : null;
+  if (due) facts.push(due);
 
   // Avvisi: sempre visibili sulla riga, sono le cose da sistemare.
   const warns: string[] = [];

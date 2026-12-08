@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Job } from "@/modules/stato/overview";
-import { clientTotals, matchesQuery, summarizeClients } from "./summary";
+import { clientTotals, matchesQuery, summarizeClients, workAddresses } from "./summary";
 import { clientInitials, telNumber, whatsappNumber } from "./contact";
 
 function job(p: Partial<Job>): Job {
@@ -98,5 +98,24 @@ describe("contatti", () => {
   it("iniziali", () => {
     expect(clientInitials("lucia verdi")).toBe("LV");
     expect(clientInitials("  ")).toBe("?");
+  });
+});
+
+describe("workAddresses", () => {
+  it("indirizzi dei lavori senza doppioni, con i sopralluoghi e il suo indirizzo", () => {
+    const jobs = [
+      { address: "Via Roma 12, Caserta", startedAt: "2026-10-10T10:00:00Z" },
+      { address: "Viale Lincoln 40", startedAt: "2026-11-28T10:00:00Z" },
+      { address: "via roma 12 caserta", startedAt: "2026-12-03T10:00:00Z" },
+      { address: "", startedAt: "2026-12-04T10:00:00Z" },
+    ];
+    expect(workAddresses("Via Roma 12, Caserta", jobs)).toEqual([
+      { address: "via roma 12 caserta", jobs: 2, ownAddress: true },
+      { address: "Viale Lincoln 40", jobs: 1, ownAddress: false },
+    ]);
+  });
+  it("senza lavori resta il suo indirizzo, con zero sopralluoghi", () => {
+    expect(workAddresses("Via Po 1", [])).toEqual([{ address: "Via Po 1", jobs: 0, ownAddress: true }]);
+    expect(workAddresses(null, [])).toEqual([]);
   });
 });

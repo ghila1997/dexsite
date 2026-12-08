@@ -90,13 +90,16 @@ export async function deleteVoiceNote(db: Db, noteId: string): Promise<void> {
   await deleteRow(db, "voice_notes", noteId);
 }
 
-/** Elimina una voce e se la ricorda: se ne riparli in un vocale, l'AI non la ricrea. */
-export async function deleteItem(db: Db, item: { id: string; inspectionId: string; zone: Zone; title: string }): Promise<void> {
-  const { error } = await db
-    .from("removed_items")
-    .insert({ inspection_id: item.inspectionId, title_key: removedKey(item.zone, item.title) });
-  if (error) throw new Error(DB_ERROR);
+/** Elimina una voce e se la ricorda: se ne riparli in un vocale, l'AI non la ricrea. Un'attivita' libera si elimina e basta. */
+export async function deleteItem(db: Db, item: { id: string; inspectionId: string | null; zone: Zone; title: string }): Promise<void> {
+  if (item.inspectionId) await rememberRemoved(db, item.inspectionId, item.zone, item.title);
   await deleteRow(db, "inspection_items", item.id);
+}
+
+/** Ricorda che una voce non sta piu' in quel sopralluogo (tolta o spostata): l'AI non la ricrea dai vocali. */
+export async function rememberRemoved(db: Db, inspectionId: string, zone: Zone, title: string): Promise<void> {
+  const { error } = await db.from("removed_items").insert({ inspection_id: inspectionId, title_key: removedKey(zone, title) });
+  if (error) throw new Error(DB_ERROR);
 }
 
 /** Riapre un sopralluogo chiuso. */

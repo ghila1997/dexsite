@@ -9,7 +9,7 @@ import { parseHint } from "@/modules/stato/hint";
 
 export const metadata = { title: "Nuovo cliente · Cantiere" };
 
-type Search = Promise<{ assegna?: string }>;
+type Search = Promise<{ assegna?: string; sopralluogo?: string }>;
 
 export default function NewClientPage({ searchParams }: { searchParams: Search }) {
   return (
@@ -29,14 +29,16 @@ export default function NewClientPage({ searchParams }: { searchParams: Search }
   );
 }
 
-/** Con ?assegna=<sopralluogo>: il cliente creato va a quel sopralluogo, e nome e indirizzo detti nel vocale sono gia' scritti. */
+/** Con ?sopralluogo=1 (dal + della Home): salvato il cliente si apre un sopralluogo scritto. Con ?assegna=<sopralluogo>: il cliente creato va a quel sopralluogo, e nome e indirizzo detti nel vocale sono gia' scritti. */
 async function Form({ searchParams }: { searchParams: Search }) {
-  const { assegna } = await searchParams;
-  if (!assegna || !z.uuid().safeParse(assegna).success) return <NewClientForm />;
+  const { assegna, sopralluogo } = await searchParams;
+  if (!assegna || !z.uuid().safeParse(assegna).success) return <NewClientForm startInspection={sopralluogo === "1"} />;
   const supabase = await createClient();
-  const { data } = await supabase.from("inspections").select("id, client_id, client_hint").eq("id", assegna).maybeSingle();
+  const { data } = await supabase.from("inspections").select("id, client_id, client_hint, address").eq("id", assegna).maybeSingle();
   if (!data) return <NewClientForm />;
   // Nome e indirizzo detti nel vocale solo se non e' ancora assegnato (altrimenti si sta cambiando cliente).
   const hint = data.client_id ? null : parseHint(data.client_hint);
-  return <NewClientForm assignTo={data.id} defaults={{ name: hint?.name ?? null, address: hint?.address ?? null }} />;
+  // Il posto gia' salvato sul sopralluogo resta: il cliente prende come suo indirizzo quello, se non ne scrive un altro.
+  const address = data.address ?? hint?.address ?? null;
+  return <NewClientForm assignTo={data.id} keepAddress={!!data.address} defaults={{ name: hint?.name ?? null, address }} />;
 }

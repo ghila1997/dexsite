@@ -68,6 +68,9 @@ export function RecordFab() {
       >
         <Icon name="mic" size={28} />
       </button>
+      <span className="nav-fab-label" aria-hidden="true">
+        Registra
+      </span>
 
       {recording && (
         <div className="quick-rec" role="dialog" aria-modal="true" aria-label="Registrazione in corso">

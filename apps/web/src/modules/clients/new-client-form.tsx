@@ -10,9 +10,13 @@ type Props = {
   assignTo?: string;
   /** Nome e indirizzo detti nel vocale. */
   defaults?: { name: string | null; address: string | null };
+  /** Il sopralluogo da assegnare ha gia' il suo indirizzo (es. "Sono qui"): non si tocca. */
+  keepAddress?: boolean;
+  /** Dal + della Home: salvato il cliente si apre un sopralluogo scritto, all'indirizzo del cliente. */
+  startInspection?: boolean;
 };
 
-export function NewClientForm({ assignTo, defaults }: Props = {}) {
+export function NewClientForm({ assignTo, defaults, keepAddress, startInspection }: Props = {}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,12 +37,29 @@ export function NewClientForm({ assignTo, defaults }: Props = {}) {
     if (assignTo) {
       // I lavori: l'indirizzo detto nel vocale, altrimenti quello del cliente.
       const address = defaults?.address?.trim() || read.data.address;
-      const { error: assignError } = await supabase.from("inspections").update({ client_id: created.id, address }).eq("id", assignTo);
+      const { error: assignError } = await supabase
+        .from("inspections")
+        .update(keepAddress ? { client_id: created.id } : { client_id: created.id, address })
+        .eq("id", assignTo);
       if (assignError) {
         setBusy(false);
         return setError("Cliente salvato, ma non collegato al sopralluogo. Assegnalo dal sopralluogo.");
       }
       router.replace(`/app/sopralluoghi/${assignTo}`);
+      router.refresh();
+      return;
+    }
+    if (startInspection) {
+      const { data: insp, error: inspError } = await supabase
+        .from("inspections")
+        .insert({ client_id: created.id, address: read.data.address })
+        .select("id")
+        .single();
+      if (inspError || !insp) {
+        setBusy(false);
+        return setError("Cliente salvato, ma il sopralluogo non si è aperto. Aprilo dalla scheda del cliente.");
+      }
+      router.replace(`/app/sopralluoghi/${insp.id}`);
       router.refresh();
       return;
     }
@@ -55,7 +76,7 @@ export function NewClientForm({ assignTo, defaults }: Props = {}) {
         </p>
       )}
       <button type="submit" className="btn" disabled={busy}>
-        {busy ? "Salvataggio…" : "Salva cliente"}
+        {busy ? "Salvataggio…" : startInspection ? "Salva e apri il sopralluogo" : "Salva cliente"}
       </button>
     </form>
   );

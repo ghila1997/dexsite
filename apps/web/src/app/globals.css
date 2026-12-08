@@ -1493,7 +1493,7 @@ audio {
 .nav-fab {
   position: absolute;
   left: 50%;
-  top: -22px;
+  top: -38px;
   transform: translateX(-50%);
   width: 64px;
   height: 64px;
@@ -3280,4 +3280,132 @@ input[type="checkbox"].tick:checked::after {
   text-align: right;
   font-size: 0.7rem;
   color: var(--ink2);
+}
+
+/* "Registra" sotto il microfono, allineata alle altre voci della barra. */
+.nav-fab-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  color: var(--ink2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Il numero rosso su Attivita': scadute e di oggi. */
+.nav-ico {
+  position: relative;
+  display: inline-flex;
+}
+.nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -11px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--warn);
+  color: var(--bg);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Attivita' con le date ===== */
+.sec-n {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.warn-text.strong {
+  font-weight: 700;
+}
+.opt {
+  font-weight: 500;
+  color: var(--ink2);
+  opacity: 0.8;
+}
+.task-when {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-when-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink2);
+}
+/* "Scegli data": il calendario del telefono si apre toccando il bottone (campo trasparente sopra). */
+.sheet label.chip-btn.task-date {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+}
+.sheet label.chip-btn.task-date.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.task-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.task-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-time input {
+  flex: 1;
+}
+
+/* "Sei sul posto?" in cima a un sopralluogo senza indirizzo */
+.here-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.here-head p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.here-pin {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  color: var(--acc);
+}
+.here-acts {
+  display: flex;
+  gap: 8px;
+}
+.here-acts .btn:first-child {
+  flex: 1;
+}
+
+/* Scheda cliente: indirizzi dei lavori */
+.map-go {
+  flex-shrink: 0;
+  color: var(--acc);
+  font-size: 0.85rem;
+  font-weight: 700;
 }

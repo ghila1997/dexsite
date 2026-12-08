@@ -43,6 +43,8 @@ export function rowToDocItem(r: Row): DocItem {
     unitPrice: r.unit_price,
     materialCost: r.material_cost,
     spokenPrice: r.spoken_price,
+    dueDate: r.due_date,
+    dueTime: r.due_time,
   };
 }
 

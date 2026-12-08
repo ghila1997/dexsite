@@ -98,6 +98,9 @@ export type Database = {
       inspection_items: {
         Row: {
           blocks_price: boolean;
+          client_id: string | null;
+          due_date: string | null;
+          due_time: string | null;
           catalog_guess_id: string | null;
           catalog_item_id: string | null;
           material_cost: number | null;
@@ -112,7 +115,7 @@ export type Database = {
           done: boolean;
           excluded: boolean;
           id: string;
-          inspection_id: string;
+          inspection_id: string | null;
           linked_item_id: string | null;
           owner_id: string;
           quantity: number | null;
@@ -129,6 +132,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           blocks_price?: boolean;
+          client_id?: string | null;
+          due_date?: string | null;
+          due_time?: string | null;
           catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
           material_cost?: number | null;
@@ -143,7 +149,7 @@ export type Database = {
           done?: boolean;
           excluded?: boolean;
           id?: string;
-          inspection_id: string;
+          inspection_id?: string | null;
           linked_item_id?: string | null;
           owner_id?: string;
           quantity?: number | null;
@@ -159,6 +165,9 @@ export type Database = {
         };
         Update: {
           blocks_price?: boolean;
+          client_id?: string | null;
+          due_date?: string | null;
+          due_time?: string | null;
           catalog_guess_id?: string | null;
           catalog_item_id?: string | null;
           material_cost?: number | null;
@@ -173,7 +182,7 @@ export type Database = {
           done?: boolean;
           excluded?: boolean;
           id?: string;
-          inspection_id?: string;
+          inspection_id?: string | null;
           linked_item_id?: string | null;
           owner_id?: string;
           quantity?: number | null;
@@ -188,6 +197,13 @@ export type Database = {
           zone?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "inspection_items_client_id_owner_id_fkey";
+            columns: ["client_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id", "owner_id"];
+          },
           {
             foreignKeyName: "inspection_items_catalog_guess_id_owner_id_fkey";
             columns: ["catalog_guess_id", "owner_id"];

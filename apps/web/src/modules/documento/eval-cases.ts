@@ -117,6 +117,16 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
+    name: "misure da moltiplicare: nessun conto, misure nel dettaglio",
+    transcript: "In sala c'è da imbiancare un muro lungo quattro metri e mezzo e alto tre.",
+    check: (out) => {
+      const wall = items(out)[0];
+      if (!wall) return `manca la voce: ${describe(out)}`;
+      if (wall.quantity !== null) return `conto fatto dall'AI (${wall.quantity}): ${describe(out)}`;
+      return /4[,.]5/.test(wall.detail ?? "") && /3/.test(wall.detail ?? "") ? null : `misure non nel dettaglio: ${describe(out)}`;
+    },
+  },
+  {
     name: "cliente e indirizzo non diventano note",
     transcript: "Sono a casa di Massimiliano Iovino in via Garibaldi 8, devo mettere tre prese in cucina.",
     check: (out) => {

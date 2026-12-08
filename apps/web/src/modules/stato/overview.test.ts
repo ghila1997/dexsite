@@ -101,3 +101,34 @@ describe("righe della Home", () => {
     expect(row({ address: "Via Milano 4" })).toMatchObject({ address: "Via Milano 4", clientId: "c" });
   });
 });
+
+describe("attività", () => {
+  const raw = (o: Record<string, unknown>) =>
+    ({
+      id: "t", owner_id: "u", inspection_id: null, zone: "tasks", title: "Comprare stucco", detail: null, room: null, quantity: null, unit: null,
+      visibility: "internal", excluded: false, touched: true, done: false, blocks_price: false, linked_item_id: null, source_note_id: null,
+      sort_order: 0, created_at: "2026-12-08T10:00:00Z", updated_at: "2026-12-08T10:00:00Z", client_id: null, due_date: null, due_time: null,
+      clients: null, ...o,
+    }) as never;
+
+  it("le attività libere arrivano con il loro cliente e la data", () => {
+    const { tasks } = buildOverview([], [], null, new Date(), [
+      raw({ id: "a", client_id: "c1", clients: { id: "c1", name: "Bianchi" }, due_date: "2026-12-08", due_time: "17:00:00" }),
+      raw({ id: "b" }),
+    ]);
+    expect(tasks).toMatchObject([
+      { id: "a", inspectionId: null, clientId: "c1", clientName: "Bianchi", dueDate: "2026-12-08", dueTime: "17:00:00" },
+      { id: "b", inspectionId: null, clientId: null, clientName: null, dueDate: null },
+    ]);
+  });
+
+  it("quelle del sopralluogo prendono cliente e data dal sopralluogo e dalla riga", () => {
+    const insp: RawInspection = {
+      id: "i1", status: "open", started_at: "2026-12-01T10:00:00Z", title: "Bagno", address: "Via Roma 1",
+      clients: { id: "c2", name: "Rossi", phone: null }, voice_notes: [],
+      inspection_items: [raw({ id: "x", inspection_id: "i1", due_date: "2026-12-09" })],
+    };
+    const { tasks } = buildOverview([insp], [], null, new Date());
+    expect(tasks).toMatchObject([{ id: "x", inspectionId: "i1", clientId: "c2", clientName: "Rossi", jobTitle: "Bagno", dueDate: "2026-12-09" }]);
+  });
+});

@@ -61,12 +61,22 @@ export type Task = {
   title: string;
   done: boolean;
   blocksPrice: boolean;
-  inspectionId: string;
-  clientName: string;
+  /** Il sopralluogo dell'attivita'; null per un'attivita' libera scritta a mano. */
+  inspectionId: string | null;
+  /** Il cliente: quello del sopralluogo, o quello scelto per l'attivita' libera. */
+  clientId: string | null;
+  /** null: attivita' libera senza cliente. "Da assegnare" se il sopralluogo non ha ancora il cliente. */
+  clientName: string | null;
   address: string;
   /** Nome del lavoro (anche provvisorio): dice di quale sopralluogo è l'attività. */
   jobTitle: string | null;
+  /** Giorno (AAAA-MM-GG) e ora (HH:MM:SS) facoltativi. */
+  dueDate: string | null;
+  dueTime: string | null;
 };
+
+/** Un'attivita' libera come la restituisce il database, con il cliente incorporato. */
+export type RawFreeTask = ItemRow & { clients: { id: string; name: string } | null };
 
 const PROCESSING = ["pending", "transcribing", "extracting"];
 
@@ -75,6 +85,7 @@ export function buildOverview(
   quotes: QuoteRow[],
   profile: RawProfile,
   now: Date,
+  freeTasks: RawFreeTask[] = [],
 ): { jobs: Job[]; tasks: Task[] } {
   const quoteByInspection = new Map(quotes.map((q) => [q.inspection_id, q]));
   const jobs: Job[] = [];
@@ -121,19 +132,37 @@ export function buildOverview(
       daysSinceSent: daysSince(sentAt, now),
     });
 
-    for (const i of items) {
-      if (i.zone !== "tasks") continue;
+    for (const r of insp.inspection_items) {
+      if (r.zone !== "tasks") continue;
       tasks.push({
-        id: i.id,
-        title: i.title,
-        done: i.done,
-        blocksPrice: i.blocksPrice,
+        id: r.id,
+        title: r.title,
+        done: r.done,
+        blocksPrice: r.blocks_price,
         inspectionId: insp.id,
+        clientId: client?.id ?? null,
         clientName,
         address,
         jobTitle: title.text,
+        dueDate: r.due_date ?? null,
+        dueTime: r.due_time ?? null,
       });
     }
+  }
+  for (const r of freeTasks) {
+    tasks.push({
+      id: r.id,
+      title: r.title,
+      done: r.done,
+      blocksPrice: r.blocks_price,
+      inspectionId: null,
+      clientId: r.clients?.id ?? null,
+      clientName: r.clients?.name ?? null,
+      address: "",
+      jobTitle: null,
+      dueDate: r.due_date,
+      dueTime: r.due_time,
+    });
   }
   return { jobs, tasks };
 }
