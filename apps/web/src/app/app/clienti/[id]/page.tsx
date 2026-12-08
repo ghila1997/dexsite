@@ -15,6 +15,7 @@ import { formatEuro } from "@/modules/prezzi/format";
 import type { Job } from "@/modules/stato/overview";
 import { loadOverview } from "@/modules/stato/server";
 import { relativeDay } from "@/modules/stato/status";
+import { SwipeJobList } from "@/modules/stato/swipe-jobs";
 import { StatusPill } from "@/modules/stato/status-pill";
 import { addressChoices, defaultAddress, uniqueAddresses } from "@/modules/stato/pick";
 import { mapsUrl } from "@/modules/stato/location";
@@ -143,11 +144,14 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="tile stack">
         <strong>Sopralluoghi</strong>
         {jobs.length > 0 ? (
-          <ul className="rows">
-            {jobs.map((j) => (
-              <JobLine key={j.inspectionId} job={j} now={now} />
-            ))}
-          </ul>
+          <SwipeJobList
+            className="rows"
+            jobs={jobs.map((j) => ({
+              id: j.inspectionId,
+              question: `Eliminare «${j.title ?? "Sopralluogo"}»?`,
+              content: <JobLine job={j} now={now} />,
+            }))}
+          />
         ) : (
           <span className="muted">Nessun sopralluogo.</span>
         )}
@@ -190,8 +194,7 @@ function jobSub(j: Job, now: Date): { text: string; warn: boolean } {
 function JobLine({ job: j, now }: { job: Job; now: Date }) {
   const sub = jobSub(j, now);
   return (
-    <li>
-      <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
+    <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
         <span className="row-text">
           <span className={j.titleProvisional ? "row-title job-title provisional" : "row-title"}>{j.title ?? "Sopralluogo"}</span>
           <span className={sub.warn ? "row-sub warn-text" : "row-sub"}>
@@ -203,6 +206,5 @@ function JobLine({ job: j, now }: { job: Job; now: Date }) {
           <StatusPill status={j.status} />
         </span>
       </Link>
-    </li>
   );
 }

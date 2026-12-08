@@ -49,7 +49,7 @@
 ## Tappa 6c — Stato, attività e statistiche (costruita 2026-12-06, in prova sul telefono)
 
 - Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
-- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dal tasto con le iniziali in alto a destra: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
+- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dal tasto con le iniziali in alto a destra: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o rifiutato, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 

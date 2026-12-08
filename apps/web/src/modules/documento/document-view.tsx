@@ -1,8 +1,8 @@
 "use client";
 
-import { dueLabel, romeDay } from "@/modules/stato/due";
+import { addDays, dueLabel, romeDay } from "@/modules/stato/due";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
@@ -14,12 +14,16 @@ import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
-import { groupByRoom, roomKey, roomsOf, shouldGroup } from "./group";
-import { moveItem } from "./order";
+import { groupByRoom, roomsOf, shouldGroup } from "./group";
+import { placeItem } from "./order";
+import { GestureBody, RowHandle, useRowGestures, type RowGesture, type SwipeAction } from "@/modules/aspetto/row-gestures";
+import { useUndo } from "@/modules/aspetto/undo";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { ChoicePop } from "@/modules/aspetto/choice-pop";
-import { ConfirmButton } from "@/modules/aspetto/action-pop";
+import { ConfirmButton, ConfirmView } from "@/modules/aspetto/action-pop";
+import { PopShell } from "@/modules/aspetto/pop-shell";
+import { placePop, type Place } from "@/modules/aspetto/pop-place";
 import { deleteItem } from "@/modules/stato/remove";
 import { ZONES, ZONE_LABELS, type DocItem, type Zone } from "./types";
 import { AddFab, type NewRow } from "./add-sheet";
@@ -96,15 +100,18 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     router.refresh();
   }
 
-  async function reorder(zone: Zone, id: string, direction: "up" | "down") {
-    const target = items.find((i) => i.id === id);
-    let rows = items.filter((i) => i.zone === zone);
-    // Con il raggruppamento attivo si riordina dentro il gruppo, non tra gruppi diversi.
-    if (zone === "items" && grouped && target && shouldGroup(rows)) {
-      rows = rows.filter((i) => roomKey(i.room) === roomKey(target.room));
-    }
-    const moves = moveItem(rows, id, direction);
+  // Gesti: righe eliminate e nuovo ordine mostrati subito, prima che la pagina si ricarichi.
+  const { show: showUndo, toast } = useUndo();
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [placed, setPlaced] = useState<{ base: DocItem[]; order: Record<string, number> } | null>(null);
+  const order = placed?.base === items ? placed.order : {};
+  const sortOf = (i: DocItem) => order[i.id] ?? i.sortOrder;
+
+  /** Trascinamento finito: la riga va alla posizione `toIndex` del suo elenco (con "Per ambiente", del suo gruppo). */
+  async function reorder(list: DocItem[], id: string, toIndex: number) {
+    const moves = placeItem(list.map((i) => ({ id: i.id, sortOrder: sortOf(i) })), id, toIndex);
     if (moves.length === 0) return;
+    setPlaced({ base: items, order: { ...order, ...Object.fromEntries(moves.map((m) => [m.id, m.sortOrder])) } });
     setError(null);
     const supabase = createClient();
     const results = await Promise.all(
@@ -112,8 +119,61 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         supabase.from("inspection_items").update({ sort_order: m.sortOrder, touched: true }).eq("id", m.id),
       ),
     );
-    if (results.some((r) => r.error)) return setError("Impossibile spostare la riga. Riprova.");
+    if (results.some((r) => r.error)) {
+      setPlaced(null);
+      return setError("Impossibile spostare la riga. Riprova.");
+    }
     router.refresh();
+  }
+
+  // Scorri a sinistra su una riga o una nota: prima la conferma, sotto la riga, come per ogni eliminazione.
+  const [asking, setAsking] = useState<{ item: DocItem; place: Place } | null>(null);
+  function askDelete(item: DocItem) {
+    const row = document.getElementById(`item-${item.id}`);
+    if (row) setAsking({ item, place: placePop(row.getBoundingClientRect(), window.innerWidth, window.innerHeight) });
+  }
+  const deleteConfirm = useMemo(() => {
+    if (!asking) return null;
+    const { item } = asking;
+    return {
+      question: `Eliminare «${item.title}»?`,
+      lines: ["Non verrà ricreata dai vocali successivi"],
+      button: "Elimina",
+      run: async () => {
+        await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
+        setHidden((h) => new Set(h).add(item.id));
+        router.refresh();
+      },
+    };
+  }, [asking, inspectionId, router]);
+
+  /** Azioni dello scorrimento per zona; sui Lavori di un preventivo bloccato niente. */
+  function swipeFor(item: DocItem): { left: SwipeAction | null; right: SwipeAction | null } {
+    if (item.zone === "tasks") {
+      const tomorrow = addDays(romeDay(new Date()), 1);
+      return {
+        right: {
+          label: item.done ? "Da fare" : "Fatta",
+          icon: item.done ? "back" : "check",
+          tone: "ok",
+          run: () => {
+            void update(item.id, { done: !item.done }, false);
+            showUndo(item.done ? "Di nuovo da fare" : "Fatta", () => void update(item.id, { done: item.done }, false));
+          },
+        },
+        left: {
+          label: "Domani",
+          icon: "clock",
+          tone: "info",
+          run: () => {
+            void update(item.id, { due_date: tomorrow });
+            showUndo("Spostata a domani", () => void update(item.id, { due_date: item.dueDate ?? null, due_time: item.dueTime ?? null }));
+          },
+        },
+      };
+    }
+    if (locked && item.zone === "items") return { left: null, right: null };
+    return { left: { label: "Elimina", icon: "trash", tone: "danger", run: () => askDelete(item) }, right: null };
   }
 
   /** Riga nuova dal pulsante +: va in cima alla scheda, dove la si vede subito. */
@@ -230,12 +290,18 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
   }
 
   const photoCount = usePhotoCount();
-  const count = (t: Tab) => (t === "notes" ? notesCount : t === "photos" ? photoCount : items.filter((i) => i.zone === t).length);
+  const shown = items.filter((i) => !hidden.has(i.id));
+  const count = (t: Tab) => (t === "notes" ? notesCount : t === "photos" ? photoCount : shown.filter((i) => i.zone === t).length);
   const zone = tab === "notes" || tab === "photos" ? null : tab;
-  const rows = zone ? items.filter((i) => i.zone === zone).sort((a, b) => a.sortOrder - b.sortOrder) : [];
-  const renderRow = (item: DocItem) => (
+  const rows = zone ? shown.filter((i) => i.zone === zone).sort((a, b) => sortOf(a) - sortOf(b)) : [];
+  const canDrag = !(locked && zone === "items");
+  const renderList = (list: DocItem[]) => (
+    <GestureList list={list} canDrag={canDrag} onMove={(id, to) => void reorder(list, id, to)} swipe={swipeFor} render={renderRow} />
+  );
+  const renderRow = (item: DocItem, g: RowGesture) => (
     <ItemRow
       key={item.id}
+      g={g}
       item={item}
       number={numbers[item.id]}
       locked={locked && item.zone === "items"}
@@ -243,7 +309,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       catalog={catalog}
       pricing={pricing}
       onUpdate={update}
-      onMove={(dir) => reorder(item.zone, item.id, dir)}
       onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
       onSaveToCatalog={() => saveToCatalog(item)}
       onUpdateCatalog={updateCatalog}
@@ -308,12 +373,12 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
               groupByRoom(rows).map((g) => (
                 <div key={g.key || "generale"} className="tile group">
                   <h3 className="group-title">{g.label}</h3>
-                  <ul className="rows">{g.items.map(renderRow)}</ul>
+                  {renderList(g.items)}
                 </div>
               ))
             ) : rows.length > 0 ? (
               <div className="tile group">
-                <ul className="rows">{rows.map(renderRow)}</ul>
+                {renderList(rows)}
               </div>
             ) : null}
             {/* Spazio per il + in basso: l'ultima riga resta leggibile sopra il pulsante. */}
@@ -322,11 +387,46 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
           </>
         )}
       </div>
+      {toast}
+      {asking && deleteConfirm && (
+        <PopShell title={`Elimina ${KIND[asking.item.zone]}`} place={asking.place} onClose={() => setAsking(null)}>
+          <ConfirmView confirm={deleteConfirm} onCancel={() => setAsking(null)} onDone={() => setAsking(null)} />
+        </PopShell>
+      )}
     </section>
   );
 }
 
+/** Un elenco di righe con i gesti (un gruppo, con "Per ambiente"): si trascina solo dentro l'elenco. */
+function GestureList({
+  list,
+  canDrag,
+  onMove,
+  swipe,
+  render,
+}: {
+  list: DocItem[];
+  canDrag: boolean;
+  onMove: (id: string, toIndex: number) => void;
+  swipe: (item: DocItem) => { left: SwipeAction | null; right: SwipeAction | null };
+  render: (item: DocItem, g: RowGesture) => ReactNode;
+}) {
+  const byId = new Map(list.map((i) => [i.id, i]));
+  const gestures = useRowGestures({
+    ids: list.map((i) => i.id),
+    canDrag: canDrag && list.length > 1,
+    onMove,
+    swipe: (id) => {
+      const item = byId.get(id);
+      return item ? swipe(item) : { left: null, right: null };
+    },
+  });
+  return <ul className={gestures.dragging ? "rows dragging" : "rows"}>{list.map((i) => render(i, gestures.row(i.id)))}</ul>;
+}
+
 type RowProps = {
+  /** Gesti sulla riga (trascina, scorri). */
+  g: RowGesture;
   item: DocItem;
   /** Numero nel PDF; assente se la riga non va al cliente. */
   number?: number;
@@ -336,7 +436,6 @@ type RowProps = {
   catalog: CatalogEntry[];
   pricing: PricingContext;
   onUpdate: (id: string, patch: ItemUpdate, touched?: boolean) => Promise<void>;
-  onMove: (direction: "up" | "down") => void;
   onLinkCatalog: (entryId: string) => Promise<void>;
   onSaveToCatalog: () => Promise<void>;
   onUpdateCatalog: (entryId: string, patch: Database["public"]["Tables"]["catalog_items"]["Update"]) => Promise<string | null>;
@@ -360,7 +459,7 @@ const COST_HELP: Record<ItemKind, string> = {
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
-function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
+function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUpdate, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toCatalog, setToCatalog] = useState(false);
@@ -478,7 +577,8 @@ function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdat
   if (item.excluded) tags.push("esclusa");
 
   return (
-    <li id={`item-${item.id}`} className={item.excluded ? "row-item excluded" : "row-item"}>
+    <li id={`item-${item.id}`} className={item.excluded ? "row-item gesture excluded" : "row-item gesture"} {...g.liProps}>
+      <GestureBody g={g}>
       <div className="row-line">
         {item.zone === "tasks" && (
           <input
@@ -513,6 +613,7 @@ function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdat
             </span>
           )}
         </button>
+        <RowHandle g={g} title={item.title} />
       </div>
       {isItem && <PhotoThumbs itemId={item.id} max={4} />}
       {(warns.length > 0 || tags.length > 0) && (
@@ -550,6 +651,7 @@ function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdat
           </span>
         </div>
       )}
+      </GestureBody>
 
       {open && (
         <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)}>
@@ -708,18 +810,6 @@ function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdat
           )}
 
           <div className="sheet-acts" aria-label="Altre azioni">
-            <button type="button" className="act" onClick={() => void act(() => onMove("up"))}>
-              <span className="cb">
-                <Icon name="up" />
-              </span>
-              Su
-            </button>
-            <button type="button" className="act" onClick={() => void act(() => onMove("down"))}>
-              <span className="cb">
-                <Icon name="down" />
-              </span>
-              Giù
-            </button>
             {isItem && (
               <button type="button" className="act" onClick={() => void act(() => onUpdate(item.id, { excluded: !item.excluded }))}>
                 <span className="cb">

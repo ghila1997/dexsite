@@ -1028,7 +1028,8 @@ audio {
   color: var(--ink2);
 }
 
-.row-item > .thumbs {
+.row-item > .thumbs,
+.row-slide > .thumbs {
   margin-top: 8px;
 }
 
@@ -3408,4 +3409,174 @@ input[type="checkbox"].tick:checked::after {
   color: var(--acc);
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+/* ===== Gesti sulle righe: tieni premuto e trascina, scorri di lato (row-gestures.tsx) ===== */
+
+.row-item.gesture {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Il contenuto della riga, sopra il colore dell'azione: scorre di lato con il dito. */
+.row-slide {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--tile);
+}
+
+.swipe-under {
+  position: absolute;
+  inset: 1px -16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-radius: var(--r-sm);
+  font-weight: 800;
+  color: var(--bg);
+}
+
+.swipe-under.to-left {
+  justify-content: flex-end;
+}
+
+.swipe-under.danger {
+  background: var(--warn);
+}
+
+.swipe-under.info {
+  background: var(--info);
+}
+
+.swipe-under.ok {
+  background: var(--acc-fill);
+  color: var(--on-acc);
+}
+
+/* La riga presa: si solleva sopra le altre e segue il dito. */
+.row-item.gesture[data-gesture="lifted"] {
+  z-index: 5;
+  scale: 1.02;
+  border-top-color: transparent;
+}
+
+.row-item.gesture[data-gesture="lifted"] > .row-slide {
+  margin: 0 -10px;
+  padding: 12px 10px;
+  border-radius: var(--r-sm);
+  background: var(--tile2);
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+/* Le altre fanno posto. */
+.row-item.gesture[data-gesture="shifting"] {
+  transition: transform 0.16s ease;
+}
+
+.rows.dragging,
+.rows.dragging * {
+  cursor: grabbing;
+}
+
+.row-handle {
+  flex-shrink: 0;
+  width: 36px;
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink2);
+  opacity: 0.7;
+  touch-action: none;
+  cursor: grab;
+}
+
+.row-handle .ico path {
+  stroke-width: 3.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-item.gesture[data-gesture="shifting"] {
+    transition: none;
+  }
+  .row-item.gesture[data-gesture="lifted"] {
+    scale: none;
+  }
+}
+
+/* "Riga eliminata · Annulla": in basso, sopra la barra, lasciando libero il + verde. */
+.undo-toast {
+  position: fixed;
+  z-index: 30;
+  left: max(16px, calc((100vw - 36rem) / 2 + 12px));
+  right: max(96px, calc((100vw - 36rem) / 2 + 92px));
+  bottom: calc(var(--dock-h) + 18px + var(--safe-b));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--bg) 70%, transparent);
+  animation: undo-in 0.18s ease-out;
+}
+
+.undo-toast > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.undo-toast > button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acc-fill);
+  color: var(--on-acc);
+  font-weight: 800;
+}
+
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast {
+    animation: none;
+  }
+}
+
+/* Mentre una riga scorre di lato, resta dentro il suo riquadro. */
+.tile:has(> .rows > [data-gesture="swiping"]),
+.rows.tile:has(> [data-gesture="swiping"]) {
+  overflow: clip;
+}
+
+/* Riga della Home dentro i gesti: link e PDF affiancati come prima. */
+.row-slide.job-row {
+  flex-direction: row;
+  gap: 4px;
+  padding: 0;
+}
+
+.row-slide.job-row > .row-open {
+  padding: 12px 0;
 }

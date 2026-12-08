@@ -14,6 +14,7 @@ import { NewInspectionFab } from "@/modules/stato/new-inspection-fab";
 import { loadOverview, searchInspections } from "@/modules/stato/server";
 import { DAY_GROUP_LABEL, dayGroup, relativeDay, type DayGroup } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
+import { SwipeJobList } from "@/modules/stato/swipe-jobs";
 
 export const metadata = { title: "Cantiere" };
 
@@ -109,9 +110,12 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <div className="sec">
             <h2>Da assegnare</h2>
           </div>
-          <ul className="tile group rows unassigned">
-            {unassigned.map((j) => (
-              <li key={j.inspectionId}>
+          <SwipeJobList
+            className="tile group rows unassigned"
+            jobs={unassigned.map((j) => ({
+              id: j.inspectionId,
+              question: "Eliminare questo sopralluogo?",
+              content: (
                 <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
                   <span className="cb acc" aria-hidden="true">
                     <Icon name="mic" />
@@ -125,9 +129,9 @@ async function Home({ searchParams }: { searchParams: Search }) {
                   </span>
                   <Icon name="next" />
                 </Link>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
         </>
       )}
 
@@ -145,11 +149,15 @@ async function Home({ searchParams }: { searchParams: Search }) {
         groupByDay(shown, now).map((g) => (
           <section key={g.key} className="day-group" aria-label={DAY_GROUP_LABEL[g.key]}>
             <h2 className="group-label">{DAY_GROUP_LABEL[g.key]}</h2>
-            <ul className="tile group rows">
-              {g.jobs.map((j) => (
-                <JobRow key={j.inspectionId} job={j} now={now} />
-              ))}
-            </ul>
+            <SwipeJobList
+              className="tile group rows"
+              jobs={g.jobs.map((j) => ({
+                id: j.inspectionId,
+                question: `Eliminare il sopralluogo di ${j.clientName}?`,
+                lineClass: j.empty ? "job-row job-empty" : "job-row",
+                content: <JobRow job={j} now={now} />,
+              }))}
+            />
           </section>
         ))
       )}
@@ -163,7 +171,7 @@ function groupByDay(jobs: Job[], now: Date): { key: DayGroup; jobs: Job[] }[] {
   return order.map((key) => ({ key, jobs: jobs.filter((j) => dayGroup(j.startedAt, now) === key) })).filter((g) => g.jobs.length > 0);
 }
 
-/** Cliente, poi il lavoro, poi quando e dove; a destra importo e stato. */
+/** Cliente, poi il lavoro, poi quando e dove; a destra importo e stato. Scorrendo a sinistra: elimina (SwipeJobList). */
 function JobRow({ job, now }: { job: Job; now: Date }) {
   const day = relativeDay(job.startedAt, now);
   const inProgress = job.open && job.status === "draft";
@@ -173,7 +181,7 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
       ? `/api/quotes/${job.quoteId}/pdf${job.status !== "draft" && job.hasSentCopy ? "?quale=inviato" : ""}`
       : null;
   return (
-    <li className={job.empty ? "job-row job-empty" : "job-row"}>
+    <>
       <Link href={`/app/sopralluoghi/${job.inspectionId}`} className="row-open">
         <span className="row-text">
           <span className="row-title">{job.clientName}</span>
@@ -203,6 +211,6 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
           <Icon name="doc" size={18} />
         </a>
       )}
-    </li>
+    </>
   );
 }

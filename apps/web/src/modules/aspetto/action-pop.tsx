@@ -121,7 +121,7 @@ export function ConfirmButton({
   );
 }
 
-function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel: () => void; onDone: () => void }) {
+export function ConfirmView({ confirm, onCancel, onDone }: { confirm: Confirm; onCancel: () => void; onDone: () => void }) {
   const [lines, setLines] = useState<string[] | null>(confirm.load ? null : (confirm.lines ?? []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
