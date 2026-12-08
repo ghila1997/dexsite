@@ -171,7 +171,7 @@ describe("renderQuotePdf", () => {
     const pdf = await renderQuotePdf(sample(60), null);
     expect(pages(pdf)).toBeGreaterThan(1);
     expect(text(pdf)).toContain("Pagina 2 di");
-    expect(text(pdf)).toContain("LUOGO DEI LAVORI IndirizzoVia Roma 1, Seriate");
+    expect(text(pdf)).toContain("LUOGO DEI LAVORIVia Roma 1, Seriate");
     expect(text(pdf)).toContain("C.F.DNGMRA70A01A794X");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
   }, 20_000);

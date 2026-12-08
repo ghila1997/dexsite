@@ -687,3 +687,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: cliente e luogo dei lavori stanno in un riquadro solo in cima al sopralluogo, una riga ciascuno, prima il cliente. Finché il vocale non è letto il riquadro mostra solo "Sto leggendo il vocale…" senza pulsanti, poi compare tutto insieme.
 - **Perché**: i due riquadri erano grandi e comparivano in due tempi (prima i pulsanti, qualche secondo dopo la proposta dal vocale), e sembrava un lavoro fatto a metà.
 - **Scartato**: una pagina di caricamento a tutto schermo prima del sopralluogo, perché bloccava anche righe, foto e vocali, che si possono già usare.
+
+## 2026-12-08 — PDF: azienda e cliente in due riquadri affiancati
+
+- **Cosa**: nell'intestazione del PDF i dati dell'azienda e del cliente stanno in due riquadri uno accanto all'altro, su un fondo grigio chiarissimo; il luogo dei lavori in fondo al riquadro del cliente. In alto restano il logo (o il nome) e il numero con la data. Variante C tra quattro (https://claude.ai/artifact/JMG88QiBpnzBApYqGmnWXU). Aggiorna l'intestazione della grafica "A · Classico".
+- **Perché**: con l'azienda sopra e il cliente sotto l'intestazione era lunga e poco elegante; affiancati si confrontano a colpo d'occhio, come in una fattura.
+- **Scartato**: A · colonne divise da una riga (meno ordinata), B · carta intestata con "Spett.le" (più antiquata), D · tre colonne con il luogo dei lavori (colonne troppo strette per indirizzi lunghi).

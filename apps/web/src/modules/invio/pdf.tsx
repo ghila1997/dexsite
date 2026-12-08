@@ -40,12 +40,15 @@ const W = { num: 18, qty: 62, price: 62, amount: 74 };
 // A4: 595,28 x 841,89 pt. La pagina ha tre zone fisse (2026-12-08): intestazione e dati in alto, la tabella che riempie
 // il foglio, e in fondo note, totali e firma. Con 3 righe o con 30 il foglio ha la stessa forma.
 const PAGE_H = 841.89;
+const BOX_GAP = 12;
+const BOX_PAD = 14;
+const BOX_OUTER = (595.28 - 2 * PAD_X - BOX_GAP) / 2;
+const BOX_W = BOX_OUTER - 2 * BOX_PAD;
 const s = StyleSheet.create({
   page: { paddingTop: 42, paddingBottom: 60, paddingHorizontal: PAD_X, fontFamily: "Inter", fontSize: 9, color: C.ink, lineHeight: 1.42 },
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", minHeight: 96, paddingBottom: 12, borderBottomWidth: 1.2, borderBottomColor: C.ink },
-  logo: { width: 170, height: 52, objectFit: "contain", objectPositionX: 0, marginBottom: 8 },
-  biz: { fontFamily: "Serif", fontWeight: 600, fontSize: 22, lineHeight: 1.12, marginBottom: 5 },
-  bizWithLogo: { fontFamily: "Serif", fontWeight: 600, fontSize: 16, lineHeight: 1.15, marginBottom: 4 },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", minHeight: 64, paddingBottom: 12 },
+  logo: { width: 170, height: 52, objectFit: "contain", objectPositionX: 0 },
+  biz: { fontFamily: "Serif", fontWeight: 600, fontSize: 22, lineHeight: 1.12 },
   soft: { color: C.soft },
   kick: { fontSize: 7, letterSpacing: 1.1, textTransform: "uppercase", color: C.soft, fontWeight: 500, marginBottom: 3 },
   docBox: { alignItems: "flex-end", minWidth: 150 },
@@ -54,7 +57,11 @@ const s = StyleSheet.create({
   fieldLabel: { width: 52, fontSize: 7.5, lineHeight: 1.3, color: C.soft },
   fieldValue: { fontSize: 8.5, lineHeight: 1.3, color: C.body },
   docNum: { fontFamily: "Serif", fontSize: 24, lineHeight: 1.05, marginBottom: 8 },
-  meta: { flexDirection: "row", minHeight: 74, paddingVertical: 11, borderBottomWidth: 0.75, borderBottomColor: C.rule },
+  // Azienda e cliente in due riquadri affiancati (variante C, 2026-12-08).
+  meta: { flexDirection: "row", justifyContent: "space-between" },
+  box: { width: BOX_OUTER, backgroundColor: C.tint, paddingVertical: 12, paddingHorizontal: BOX_PAD },
+  party: { fontFamily: "Serif", fontWeight: 600, fontSize: 11.5, lineHeight: 1.25, marginBottom: 3 },
+  place: { marginTop: 7, paddingTop: 6, borderTopWidth: 0.75, borderTopColor: C.rule },
   metaCol: { flex: 1, paddingRight: 20 },
   strong: { fontWeight: 600 },
   intro: { fontFamily: "Serif", fontStyle: "italic", fontSize: 10, lineHeight: 1.45, color: C.body, paddingTop: 12 },
@@ -242,8 +249,7 @@ function Tail({
 }
 
 /** Un dato con la sua etichetta: "P.IVA  01234567890", o solo "P.IVA" se non c'e'. */
-// Larghezze esplicite: con flex il testo viene misurato stretto e ogni riga prende il doppio dell'altezza.
-const META_W = (595.28 - 2 * PAD_X) / 2 - 20;
+// Il valore ha una larghezza esplicita (span): con flex il testo viene misurato stretto.
 function Field({ label, value, span }: { label: string; value: string | null | undefined; span: number }) {
   return (
     <View style={s.field}>
@@ -279,15 +285,11 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
   return (
     <Document title={title} author={b.name ?? undefined} creator="Cantiere" producer="Cantiere" language="it">
       <Page size="A4" style={s.page}>
+        {/* In alto il marchio e il numero; sotto azienda e cliente in due riquadri, con le righe alla stessa altezza. */}
         <View style={s.top}>
           <View style={{ width: 320 }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- Image del PDF, non un'immagine HTML */}
-            {logo && <Image style={s.logo} src={{ data: logo.data, format: logo.format }} />}
-            <Text style={logo ? s.bizWithLogo : s.biz}>{b.name ? t(b.name) : " "}</Text>
-            <Field label="Indirizzo" value={b.address} span={320} />
-            <Field label="P.IVA" value={b.vatNumber} span={320} />
-            <Field label="Telefono" value={b.phone} span={320} />
-            <Field label="Email" value={b.email} span={320} />
+            {logo ? <Image style={s.logo} src={{ data: logo.data, format: logo.format }} /> : <Text style={s.biz}>{b.name ? t(b.name) : " "}</Text>}
           </View>
           <View style={s.docBox}>
             <Text style={s.kick}>Preventivo</Text>
@@ -300,19 +302,26 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
         </View>
 
         <View style={s.meta}>
-          <View style={s.metaCol}>
-            <Text style={s.kick}>Cliente</Text>
-            <Text style={[s.strong, { marginBottom: 2 }]}>{c.name ? t(c.name) : " "}</Text>
-            <Field label="Indirizzo" value={c.address} span={META_W} />
-            <Field label="C.F." value={c.taxCode} span={META_W} />
-            <Field label="P.IVA" value={c.vatNumber} span={META_W} />
-            <Field label="Telefono" value={c.phone} span={META_W} />
-            <Field label="Email" value={c.email} span={META_W} />
+          <View style={s.box}>
+            <Text style={s.kick}>Azienda</Text>
+            <Text style={s.party}>{b.name ? t(b.name) : " "}</Text>
+            <Field label="Indirizzo" value={b.address} span={BOX_W} />
+            <Field label="P.IVA" value={b.vatNumber} span={BOX_W} />
+            <Field label="Telefono" value={b.phone} span={BOX_W} />
+            <Field label="Email" value={b.email} span={BOX_W} />
           </View>
-          <View style={[s.metaCol, { paddingRight: 0 }]}>
-            <Text style={s.kick}>Luogo dei lavori</Text>
-            <Text style={[s.strong, { marginBottom: 2 }]}> </Text>
-            <Field label="Indirizzo" value={data.workAddress || c.address} span={META_W} />
+          <View style={s.box}>
+            <Text style={s.kick}>Cliente</Text>
+            <Text style={s.party}>{c.name ? t(c.name) : " "}</Text>
+            <Field label="Indirizzo" value={c.address} span={BOX_W} />
+            <Field label="P.IVA" value={c.vatNumber} span={BOX_W} />
+            <Field label="Telefono" value={c.phone} span={BOX_W} />
+            <Field label="Email" value={c.email} span={BOX_W} />
+            <Field label="C.F." value={c.taxCode} span={BOX_W} />
+            <View style={s.place}>
+              <Text style={s.kick}>Luogo dei lavori</Text>
+              <Text style={s.fieldValue}>{t(data.workAddress || c.address || "") || " "}</Text>
+            </View>
           </View>
         </View>
 
