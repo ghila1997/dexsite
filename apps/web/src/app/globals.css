@@ -2974,17 +2974,3 @@ input[type="checkbox"].tick:checked::after {
   flex: none;
 }
 
-/* "Dal vocale: Anna · Via Olona 13 · Cambia": assegnato da solo, si corregge con un tocco. */
-.from-voice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  font-size: 0.9rem;
-}
-
-.from-voice-t {
-  min-width: 0;
-}

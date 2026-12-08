@@ -22,10 +22,10 @@ import { SentInfo } from "@/modules/invio/sent-info";
 import { StatusPop } from "@/modules/stato/status-pop";
 import { toLostReason, toStatus } from "@/modules/stato/status";
 import { Icon } from "@/modules/aspetto/icons";
-import { AssignBox, FromVoiceNote } from "@/modules/stato/assign-box";
+import { AssignBox } from "@/modules/stato/assign-box";
 import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
-import { autoSiteId, matchHint, parseHint } from "@/modules/stato/hint";
+import { matchHint, parseHint } from "@/modules/stato/hint";
 import { jobTitle, provisionalTitle } from "@/modules/stato/title";
 import { TitleEdit } from "@/modules/stato/title-edit";
 
@@ -106,16 +106,14 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
 
   const site = inspection.sites;
   const client = site?.clients;
-  // Nato dal microfono: il cliente detto nel vocale, confrontato dal codice. Con un cantiere unico l'elaborazione
-  // lo ha gia' assegnato (si dice, con "Cambia"); altrimenti resta una proposta.
+  // Nato dal microfono e non ancora assegnato: il cliente detto nel vocale, confrontato dal codice, resta una proposta.
+  // (Con un cantiere unico l'elaborazione lo assegna da sola, senza avvisi: si corregge da «⋯» › Cambia cliente.)
   let suggestion = null;
-  let fromVoice = false;
   const hint = parseHint(inspection.client_hint);
-  if (hint && (!site || inspection.status === "open")) {
+  if (hint && !site) {
     const { data: siteRows } = await supabase.from("sites").select("id, address, clients(id, name)");
     const refs = (siteRows ?? []).flatMap((r) => (r.clients ? [{ id: r.id, address: r.address, clientId: r.clients.id, clientName: r.clients.name }] : []));
-    if (!site) suggestion = matchHint(hint, refs);
-    else fromVoice = autoSiteId(hint, refs) === inspection.site_id;
+    suggestion = matchHint(hint, refs);
   }
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
@@ -157,7 +155,6 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       </header>
 
       {!site && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
-      {site && fromVoice && client && <FromVoiceNote inspectionId={inspection.id} clientName={client.name} address={site.address} />}
 
       <InternalTotalsCard
         totals={totals}

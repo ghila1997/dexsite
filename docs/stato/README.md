@@ -27,7 +27,7 @@ Dire come va ogni lavoro (stato del preventivo), mettere in una sezione sola le 
 
 ## Come si prova
 
-1. Microfono al centro della barra in basso → detta "sono da <cliente che esiste, con un solo cantiere>, …" → Fine: si apre il sopralluogo e dopo l'elaborazione è già suo ("Dal vocale: … · Cambia"). Con un cliente non detto: "Cliente e cantiere" → "Scegli il cliente" (vedi [Sopralluogo](../sopralluogo/README.md)).
+1. Microfono al centro della barra in basso → detta "sono da <cliente che esiste, con un solo cantiere>, …" → Fine: si apre il sopralluogo e dopo l'elaborazione è già suo (cliente in cima alla scheda; si corregge da «⋯» › Cambia cliente). Con un cliente non detto: "Cliente e cantiere" → "Scegli il cliente" (vedi [Sopralluogo](../sopralluogo/README.md)).
 2. Apri un sopralluogo: "Stato" → Inviato (oppure invia il PDF dal pannello "Invia al cliente"). Torna in Home: la riga dice "Inviato" e il filtro "Inviato" la mostra.
 3. Segna un altro come Rifiutato: chiede il motivo. Segnane uno Accettato: il riquadro del mese mostra l'importo.
 4. Attività: spunta un'attività (cerchio verde, resta dopo il ricaricamento); "Fatte" la mostra.

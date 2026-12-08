@@ -80,10 +80,23 @@ export function buildPdfData(input: {
   };
 }
 
+/** JSON con le chiavi in ordine alfabetico: il database (jsonb) restituisce la copia salvata con le chiavi riordinate. */
+function stableJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map((x) => (x === undefined ? "null" : stableJson(x))).join(",")}]`;
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const keys = Object.keys(o)
+      .filter((k) => o[k] !== undefined)
+      .sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableJson(o[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
 /** Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data e dati dell'impresa non contano. */
 export function changedSince(current: QuotePdfData, sent: QuotePdfData | null): boolean {
   if (!sent) return false;
-  const content = (d: QuotePdfData) => JSON.stringify([d.client, d.quote, d.includedNotes, d.excludedNotes, d.conditions]);
+  const content = (d: QuotePdfData) => stableJson([d.client, d.quote, d.includedNotes, d.excludedNotes, d.conditions]);
   return content(current) !== content(sent);
 }
 

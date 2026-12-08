@@ -605,3 +605,8 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 
 - **Cosa**: il microfono della barra (Home e sopralluogo) non è più un cerchio che esce dalla barra con l'anello del colore del fondo, ma un quadrato arrotondato color accento che sporge poco, con un bordo più scuro sotto (`--acc-edge`, calcolato in `theme.ts`) e che si abbassa quando lo premi.
 - **Perché**: l'anello sembrava un buco nella barra e il cerchio alto copriva l'ultima riga della lista. Il tasto in rilievo richiama un attrezzo fisico, resta l'azione principale e copre meno. Scelto tra 4 varianti (attuale, tasto dentro la barra, pillola "Registra", tasto in rilievo).
+
+## 2026-12-08 — Niente riquadro "Rilevato dal vocale"
+
+- **Cosa**: quando l'elaborazione assegna da sola il sopralluogo (cliente con un solo cantiere detto nel vocale), la scheda non lo segnala più con il riquadro "Rilevato dal vocale · Cambia". Il cliente si vede in cima; se è sbagliato si corregge da «⋯» › Cambia cliente. Resta il riquadro "Cliente e cantiere" sui sopralluoghi ancora da assegnare.
+- **Perché**: occupava il posto più in vista della scheda per un'informazione che serve solo quando l'AI sbaglia.

@@ -150,3 +150,21 @@ describe("changedSince e materiale compreso", () => {
     expect(changedSince(now, sent)).toBe(true);
   });
 });
+
+describe("changedSince e copia salvata nel database", () => {
+  // Il database (jsonb) riordina le chiavi: la copia riletta ha gli stessi valori in un altro ordine.
+  function reorder(v: unknown): unknown {
+    if (Array.isArray(v)) return v.map(reorder);
+    if (v && typeof v === "object") {
+      const keys = Object.keys(v as Record<string, unknown>).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+      return Object.fromEntries(keys.map((k) => [k, reorder((v as Record<string, unknown>)[k])]));
+    }
+    return v;
+  }
+  it("stesso contenuto con le chiavi in un altro ordine: non modificato", () => {
+    const sent = data([item({ id: "a", title: "Pittura lavabile", unit: "litri", quantity: 1, unitPrice: 10 })]);
+    const stored = reorder(JSON.parse(JSON.stringify(sent))) as typeof sent;
+    expect(JSON.stringify(stored)).not.toBe(JSON.stringify(sent));
+    expect(changedSince(data([item({ id: "a", title: "Pittura lavabile", unit: "litri", quantity: 1, unitPrice: 10 })]), stored)).toBe(false);
+  });
+});
