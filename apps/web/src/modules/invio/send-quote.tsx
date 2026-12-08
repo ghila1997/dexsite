@@ -25,8 +25,8 @@ type Ready = { file: File; url: string; canShare: boolean };
  * di "Condividi" il file deve essere gia' pronto.
  */
 type TriggerProps = Props & {
-  /** "round": pulsante tondo accanto a "Registra vocale"; "wide": il pulsante grande in basso. */
-  variant: "round" | "wide";
+  /** "slot": a destra nella barra in basso del sopralluogo, icona con la scritta sotto. */
+  variant: "slot";
   label?: string;
   /** Se c'e', il pulsante e' spento e dice perche'. */
   disabledReason?: string;
@@ -40,13 +40,10 @@ export function SendQuote({ quoteId, warnings, missingBusiness, options, variant
   const [open, setOpen] = useState(false);
   return (
     <>
-      {variant === "round" ? (
-        <button type="button" className="cb big" aria-label={label} title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
+      {variant === "slot" && (
+        <button type="button" className="dock-slot acc" aria-label={label} title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
           <Icon name="share" />
-        </button>
-      ) : (
-        <button type="button" className="cta" title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
-          <Icon name="share" /> {label}
+          Invia
         </button>
       )}
       {open &&

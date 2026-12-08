@@ -40,6 +40,10 @@ export type Job = {
   /** Niente voci e niente vocali: si mostra attenuato. */
   empty: boolean;
   status: QuoteStatus;
+  /** Il preventivo del sopralluogo, per aprirne il PDF dalla Home; null se non e' ancora nato. */
+  quoteId: string | null;
+  /** C'e' la copia di cio' che e' partito: dalla Home si apre quella. */
+  hasSentCopy: boolean;
   sentAt: string | null;
   decidedAt: string | null;
   lostReason: LostReason | null;
@@ -105,6 +109,8 @@ export function buildOverview(
       open: insp.status === "open",
       empty: items.length === 0 && insp.voice_notes.length === 0,
       status,
+      quoteId: quoteRow?.id ?? null,
+      hasSentCopy: !!quoteRow?.sent_snapshot,
       sentAt,
       decidedAt: quoteRow?.decided_at ?? null,
       lostReason: toLostReason(quoteRow?.lost_reason),

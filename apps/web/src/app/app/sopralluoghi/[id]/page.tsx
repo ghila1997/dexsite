@@ -245,6 +245,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         inspectionId={inspection.id}
         status={inspection.status as "open" | "closed"}
         assigned={!!site}
+        clientName={client?.name ?? null}
         quote={{
           id: quoteRow.id,
           warnings: countWarnings(quote.warnings),

@@ -18,6 +18,8 @@ function job(p: Partial<Job>): Job {
     open: true,
     empty: false,
     status: "draft",
+    quoteId: null,
+    hasSentCopy: false,
     sentAt: null,
     decidedAt: null,
     lostReason: null,

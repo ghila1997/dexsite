@@ -144,6 +144,8 @@ export function resolveTheme(choice: ThemeChoice): ResolvedTheme {
     acc: text,
     "acc-fill": fill,
     "on-acc": onAcc,
+    // Bordo scuro sotto il tasto del microfono (effetto tasto in rilievo).
+    "acc-edge": mix(fill, "#000000", 0.42),
     warn: fitTo(WARN_BASE, textSurfaces, MIN_TEXT, dark),
     ok: fitTo(OK_BASE, textSurfaces, MIN_TEXT, dark),
     info: fitTo(INFO_BASE, textSurfaces, MIN_TEXT, dark),

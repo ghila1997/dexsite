@@ -204,8 +204,13 @@ function groupByDay(jobs: Job[], now: Date): { key: DayGroup; jobs: Job[] }[] {
 function JobRow({ job, now }: { job: Job; now: Date }) {
   const day = relativeDay(job.startedAt, now);
   const inProgress = job.open && job.status === "draft";
+  // Inviato, accettato o rifiutato: la versione partita; bozza: com'e' adesso.
+  const pdfHref =
+    job.quoteId && job.total !== null
+      ? `/api/quotes/${job.quoteId}/pdf${job.status !== "draft" && job.hasSentCopy ? "?quale=inviato" : ""}`
+      : null;
   return (
-    <li className={job.empty ? "job-empty" : undefined}>
+    <li className={job.empty ? "job-row job-empty" : "job-row"}>
       <Link href={`/app/sopralluoghi/${job.inspectionId}`} className="row-open">
         <span className="row-text">
           <span className="row-title">{job.clientName}</span>
@@ -223,6 +228,18 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
           {inProgress ? <span className="pill pill-open">In corso</span> : <StatusPill status={job.status} />}
         </span>
       </Link>
+      {!pdfHref && <span className="job-pdf" aria-hidden="true" />}
+      {pdfHref && (
+        <a
+          href={pdfHref}
+          target="_blank"
+          rel="noopener"
+          className="cb job-pdf"
+          aria-label={job.status !== "draft" && job.hasSentCopy ? `PDF inviato a ${job.clientName}` : `Anteprima PDF di ${job.clientName}`}
+        >
+          <Icon name="doc" size={18} />
+        </a>
+      )}
     </li>
   );
 }

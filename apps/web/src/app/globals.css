@@ -4,7 +4,7 @@
  *
  * --bg fondo · --tile riquadro · --hero riquadro in evidenza · --tile2 campo/elemento dentro un riquadro
  * --line linea · --ink testo · --ink2 testo secondario · --acc testo d'accento · --acc-fill pulsante
- * --on-acc testo sul pulsante · --warn avviso · --ok fatto · --info inviato · --backdrop velo dietro i pannelli
+ * --on-acc testo sul pulsante · --acc-edge bordo del tasto in rilievo · --warn avviso · --ok fatto · --info inviato · --backdrop velo dietro i pannelli
  */
 
 :root {
@@ -901,6 +901,128 @@ audio {
   max-width: 36rem;
 }
 
+/* Riga della Home: il sopralluogo si apre con la riga, il PDF con il foglio a destra */
+.job-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.job-row > .row-open {
+  flex: 1;
+  min-width: 0;
+}
+
+.job-pdf {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 8px;
+  color: var(--ink2);
+}
+
+/* Barra del sopralluogo: Anteprima · microfono (come in Home) · Invia */
+.dock-bar {
+  width: 100%;
+  max-width: 26rem;
+  display: grid;
+  grid-template-columns: 1fr 96px 1fr;
+  align-items: center;
+  padding: 8px 6px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--tile) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent),
+    0 10px 30px var(--backdrop);
+}
+
+.dock-slot {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dock-slot.acc {
+  color: var(--acc);
+}
+
+.dock-slot:disabled {
+  opacity: 0.45;
+}
+
+.dock-mid {
+  position: relative;
+  height: 48px;
+}
+
+.dock-mic {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--acc-fill);
+  color: var(--on-acc);
+  box-shadow:
+    0 5px 0 var(--acc-edge),
+    0 12px 24px var(--backdrop);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.dock-mic:active {
+  transform: translateX(-50%) translateY(4px);
+  box-shadow:
+    0 1px 0 var(--acc-edge),
+    0 4px 10px var(--backdrop);
+}
+
+.dock-mic.locked {
+  background: var(--tile2);
+  color: var(--ink2);
+  box-shadow:
+    0 5px 0 var(--line),
+    0 12px 24px var(--backdrop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-mic {
+    transition: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .dock-note {
   max-width: 36rem;
   width: 100%;
@@ -1167,7 +1289,8 @@ audio {
   font-weight: 700;
 }
 
-/* Il microfono esce dalla barra verso l'alto, con un anello del colore del fondo. */
+/* Il microfono è un tasto in rilievo: quadrato arrotondato che sporge poco dalla barra,
+   con il bordo scuro sotto come un tasto fisico. Premuto, si abbassa. */
 .nav-fab-slot {
   position: relative;
   height: 44px;
@@ -1176,28 +1299,33 @@ audio {
 .nav-fab {
   position: absolute;
   left: 50%;
-  top: -34px;
+  top: -22px;
   transform: translateX(-50%);
   width: 64px;
   height: 64px;
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 22px;
   display: grid;
   place-items: center;
   background: var(--acc-fill);
   color: var(--on-acc);
   box-shadow:
-    0 0 0 6px var(--bg),
-    0 8px 20px color-mix(in srgb, var(--acc-fill) 40%, transparent);
+    0 5px 0 var(--acc-edge),
+    0 12px 24px var(--backdrop);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 .nav-fab:active {
-  transform: translateX(-50%) scale(0.94);
+  transform: translateX(-50%) translateY(4px);
+  box-shadow:
+    0 1px 0 var(--acc-edge),
+    0 4px 10px var(--backdrop);
 }
 
 .nav-fab:disabled {

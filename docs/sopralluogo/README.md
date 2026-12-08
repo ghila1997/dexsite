@@ -16,7 +16,7 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 - **Registrazione**: `MediaRecorder` con il primo formato supportato (`audio/mp4` su Safari/iPhone, `webm` su Chrome), massimo 5 minuti per vocale. Allo stop il vocale diventa un `PendingNote` con un id generato sul telefono.
 - **Coda**: il vocale resta in IndexedDB (`idb-store.ts`) finché l'invio non è confermato. `createFlusher` (`queue.ts`) invia in ordine di registrazione, tiene in coda i falliti, non parte due volte in contemporanea. Riparte al caricamento della pagina e quando torna la rete (`online`).
 - **Invio idempotente** (`upload.ts`): carica il file in `{owner_id}/{sopralluogo}/{vocale}.{estensione}` e inserisce la riga in `voice_notes` con lo stesso id. Se file o riga esistono già (tentativo precedente arrivato a metà) li considera fatti.
-- **Interfaccia**: "Registra vocale" fisso in basso, accanto al pulsante del preventivo. Durante la registrazione una schermata a tutto schermo mostra il tempo in grande, Annulla (dopo 3 secondi chiede conferma, poi il vocale non si salva) e Fine (salva e invia). Nessuna lettura del volume dal microfono: su iPhone aprire un secondo uso del microfono è un rischio per la registrazione.
+- **Interfaccia**: barra fissa in basso come quella della Home: "Anteprima" a sinistra (il PDF com'è adesso, `GET /api/quotes/[id]/pdf`: senza numero se non è mai partito, anche con avvisi o costi mancanti), il microfono verde al centro, "Invia" a destra (il pannello "Invia al cliente", che assegna il numero). A sopralluogo chiuso il microfono diventa un lucchetto grigio che chiede di riaprire. Durante la registrazione una schermata a tutto schermo mostra il tempo in grande, Annulla (dopo 3 secondi chiede conferma, poi il vocale non si salva) e Fine (salva e invia). Nessuna lettura del volume dal microfono: su iPhone aprire un secondo uso del microfono è un rischio per la registrazione.
 - **Chiusura**: `status = closed` con `closed_at`. Il pulsante è disattivo durante la registrazione e finché ci sono vocali in coda. Da chiuso non si aggiungono vocali (lo impone il database); si riapre solo con «Riapri» (riga "Chiuso il…" in cima o menu «⋯»), che passa dalla funzione `reopen_inspection`: se il preventivo era già inviato, ricorda di rimandarlo.
 - **Menu «⋯»** in alto a destra (`modules/stato/inspection-menu.tsx`): Cambia cliente (aperto e assegnato), Riapri (chiuso), Elimina sopralluogo (con vocali, audio, voci e preventivo; la conferma dice quanti). Eliminando, i vocali ancora in coda sul telefono per quel sopralluogo si scartano (`audio/forget.ts`).
 - **Eliminare un vocale**: cestino accanto al vocale, solo a elaborazione finita o in errore. Toglie audio, trascrizione e le voci nate da lui non corrette a mano; quelle corrette restano.
@@ -49,7 +49,7 @@ Un sopralluogo (aperto o chiuso) legato a un cantiere, con i vocali registrati i
 
 Dall'iPhone, nella PWA installata:
 1. Crea un cliente e premi "Inizia sopralluogo".
-2. Registra tre vocali di seguito con "Registra vocale" e Fine; riascoltali nella scheda "Vocali". Prova anche Annulla: quel vocale non compare.
+2. Registra tre vocali di seguito con il microfono al centro della barra e Fine; riascoltali nella scheda "Vocali". Prova anche Annulla: quel vocale non compare.
 3. In modo aereo registra un vocale: compare "in attesa di invio"; riattiva la rete e parte da solo.
 4. Chiudi il sopralluogo, esci e rientra: i vocali ci sono.
 

@@ -593,3 +593,15 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - Il nome della voce non cambia: il titolo della riga è spesso specifico del lavoro ("Presa Schuko cucina") e sporcherebbe il listino.
 - Le righe già collegate (anche di questo sopralluogo) e i preventivi esistenti non cambiano: i valori restano copiati, come deciso per il listino.
 - Scartato: aprire nel sopralluogo il pannello completo del Listino (due pannelli da compilare per la stessa cosa).
+
+## 2026-12-07 — Anteprima del PDF separata dall'invio; barra del sopralluogo come la Home
+
+- **Guardare il PDF non è inviarlo**: prima per vederlo si apriva "Invia al cliente", che assegna il numero progressivo (bruciato se poi non partiva) e con costi mancanti non mostrava il PDF. Ora "Anteprima" apre il PDF com'è adesso, senza numero e sempre; il numero si prende solo da "Invia". Il PDF resta generato al momento, mai salvato a ogni modifica: si salva solo la copia di ciò che parte.
+- **Barra del sopralluogo: Anteprima · microfono · Invia**, con il microfono verde al centro come in Home (stesso gesto ovunque, anche con i guanti), scritte sotto le icone. A sopralluogo chiuso il microfono è un lucchetto che chiede di riaprire. Il + per aggiungere resta fluttuante: in barra sarebbero quattro tasti. Scartato: microfono a sinistra e icone senza scritte.
+- **Foglio PDF sulle righe della Home**: serve soprattutto quando il cliente richiama, per aprire al volo ciò che gli è stato mandato.
+- Il PDF si apre nel lettore del telefono, non dentro l'app.
+
+## 2026-12-08 — Microfono come tasto in rilievo
+
+- **Cosa**: il microfono della barra (Home e sopralluogo) non è più un cerchio che esce dalla barra con l'anello del colore del fondo, ma un quadrato arrotondato color accento che sporge poco, con un bordo più scuro sotto (`--acc-edge`, calcolato in `theme.ts`) e che si abbassa quando lo premi.
+- **Perché**: l'anello sembrava un buco nella barra e il cerchio alto copriva l'ultima riga della lista. Il tasto in rilievo richiama un attrezzo fisico, resta l'azione principale e copre meno. Scelto tra 4 varianti (attuale, tasto dentro la barra, pillola "Registra", tasto in rilievo).

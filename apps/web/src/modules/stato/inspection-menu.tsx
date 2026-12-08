@@ -20,7 +20,7 @@ type Props = {
   backHref: string;
 };
 
-function reopenConfirm(inspectionId: string, quoteSent: boolean, clientName: string | null, done: () => void): Confirm {
+export function reopenConfirm(inspectionId: string, quoteSent: boolean, clientName: string | null, done: () => void): Confirm {
   return {
     question: quoteSent ? `Il preventivo è già stato inviato${clientName ? ` a ${clientName}` : ""}` : "Riaprire il sopralluogo?",
     lines: quoteSent

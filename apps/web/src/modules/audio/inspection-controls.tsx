@@ -6,7 +6,9 @@ import { idbNoteStore } from "./idb-store";
 import type { PendingNote } from "./queue";
 import { formatTime, useRecorder, type Recorded } from "./recorder";
 import { pendingCount, syncNotes } from "./sync";
+import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import { Icon } from "@/modules/aspetto/icons";
+import { reopenConfirm } from "@/modules/stato/inspection-menu";
 import { SendQuote } from "@/modules/invio/send-quote";
 import type { QuoteOptionsProps } from "@/modules/preventivo/quote-options";
 import type { SendBlocker } from "@/modules/preventivo/summary";
@@ -16,6 +18,8 @@ type Props = {
   inspectionId: string;
   status: "open" | "closed";
   assigned: boolean;
+  /** Per la conferma di "Riapri" dal lucchetto, a sopralluogo chiuso. */
+  clientName: string | null;
   /** Il preventivo di questo sopralluogo: si invia dalla barra in basso. */
   quote: {
     id: string;
@@ -29,10 +33,11 @@ type Props = {
 };
 
 /**
- * Registrazione dei vocali: "Registra vocale" fisso in basso, schermata a tutto schermo mentre registra,
+ * Barra in basso del sopralluogo: Anteprima PDF, il microfono al centro (come in Home; a sopralluogo chiuso un lucchetto
+ * che chiede di riaprire) e Invia. Registrazione dei vocali: schermata a tutto schermo mentre registra,
  * coda offline (i vocali partono appena c'e' rete) e invio del preventivo. Chiudere il sopralluogo sta nel menu «⋯».
  */
-export function InspectionControls({ ownerId, inspectionId, status, assigned, quote }: Props) {
+export function InspectionControls({ ownerId, inspectionId, status, assigned, clientName, quote }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(0);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -102,30 +107,35 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, qu
   };
   const noClient = assigned ? undefined : "Assegna prima il cliente";
 
-  if (status === "closed") {
-    return (
-      <div className="dock">
-        {notice}
-        <div className="dock-row">
-          <SendQuote {...sendProps} variant="wide" label={quote.sent ? "Invia di nuovo" : "Invia al cliente"} disabledReason={noClient} />
-          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="cb big" aria-label="Vedi PDF">
-            <Icon name="eye" />
-          </a>
-        </div>
-      </div>
-    );
-  }
-
+  const closed = status === "closed";
   return (
     <>
       <div className="dock">
         {notice}
-        <div className="dock-row">
-          <button type="button" className="cta" onClick={() => void start()} disabled={recording}>
-            <Icon name="mic" /> Registra vocale
-          </button>
-          <SendQuote {...sendProps} variant="round" disabledReason={noClient} />
-        </div>
+        <nav className="dock-bar" aria-label="Azioni del sopralluogo">
+          {/* GET: il PDF com'e' adesso, senza numero e senza invio. */}
+          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="dock-slot" aria-label="Anteprima del PDF">
+            <Icon name="doc" />
+            Anteprima
+          </a>
+          <span className="dock-mid">
+            {closed ? (
+              <ConfirmButton
+                title="Sopralluogo chiuso"
+                className="dock-mic locked"
+                confirm={reopenConfirm(inspectionId, quote.sent, clientName, () => router.refresh())}
+              >
+                <Icon name="lock" size={28} />
+                <span className="sr-only">Sopralluogo chiuso: riapri per registrare</span>
+              </ConfirmButton>
+            ) : (
+              <button type="button" className="dock-mic" onClick={() => void start()} disabled={recording} aria-label="Registra un vocale">
+                <Icon name="mic" size={30} />
+              </button>
+            )}
+          </span>
+          <SendQuote {...sendProps} variant="slot" label={quote.sent ? "Invia di nuovo al cliente" : "Invia al cliente"} disabledReason={noClient} />
+        </nav>
       </div>
 
       {recording && (
