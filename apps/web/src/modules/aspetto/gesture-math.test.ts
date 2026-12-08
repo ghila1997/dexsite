@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropIndex, intentOf, shiftOf, stepOf, swipeCommits } from "./gesture-math";
+import { dropIndex, intentOf, shiftOf, stepOf, swipeOpens } from "./gesture-math";
 
 // Quattro righe alte 60, una sotto l'altra.
 const slots = [0, 60, 120, 180].map((top) => ({ top, height: 60 }));
@@ -37,12 +37,12 @@ describe("stepOf", () => {
   });
 });
 
-describe("swipeCommits", () => {
-  it("lontano o veloce va a segno, poco e lento torna indietro", () => {
-    expect(swipeCommits(-150, 360, 0)).toBe(true);
-    expect(swipeCommits(-60, 360, -1)).toBe(true);
-    expect(swipeCommits(-60, 360, 0.2)).toBe(false);
-    expect(swipeCommits(60, 360, -1)).toBe(false);
+describe("swipeOpens", () => {
+  it("abbastanza lontano o con uno scatto apre, poco e lento no", () => {
+    expect(swipeOpens(-60, 0)).toBe(true);
+    expect(swipeOpens(-30, -0.8)).toBe(true);
+    expect(swipeOpens(-30, 0.1)).toBe(false);
+    expect(swipeOpens(30, -0.8)).toBe(false);
   });
 });
 

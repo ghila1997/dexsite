@@ -422,6 +422,19 @@ h3 {
   color: var(--warn);
 }
 
+/* Pannello della riga: il conto mentre si scrive ("8 ore × 40,00 €/ora = 320,00 €"). */
+.live-total {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tile2);
+  font-weight: 700;
+}
+.live-total.missing {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .empty {
   padding: 8px 6px;
 }
@@ -3579,4 +3592,39 @@ input[type="checkbox"].tick:checked::after {
 
 .row-slide.job-row > .row-open {
   padding: 12px 0;
+}
+
+/* Riga aperta dallo scorrimento: scopre il pulsante dell'azione, che si tocca per farla. */
+.row-slide {
+  transition: transform 0.18s ease;
+}
+
+.swipe-under:has(> .swipe-act) {
+  padding: 0;
+}
+
+.swipe-act {
+  width: 112px;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-slide {
+    transition: none;
+  }
 }

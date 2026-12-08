@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
-import { HOLD_MS, SLOP, dropIndex, intentOf, shiftOf, stepOf, swipeCommits, type Slot } from "./gesture-math";
+import { HOLD_MS, SLOP, dropIndex, intentOf, shiftOf, stepOf, swipeOpens, type Slot } from "./gesture-math";
 
 /**
  * Gesti sulle righe di un elenco:
  * - tieni premuto (o prendi la maniglia) e trascina: la riga si solleva, le altre le fanno posto;
- * - scorri a sinistra o a destra: l'azione scritta sotto la riga (Elimina, Fatta, Domani).
+ * - scorri a sinistra o a destra: la riga resta aperta e scopre il pulsante dell'azione (Elimina, Fatta, Domani);
+ *   l'azione parte solo toccando il pulsante. Un tocco altrove richiude.
  * Lo scorrimento della pagina resta libero: un tocco che va in verticale prima del mezzo secondo e' scroll.
  */
 
@@ -31,7 +32,10 @@ type Options = {
 
 type Active =
   | { mode: "drag"; id: string; dy: number; to: number; from: number; step: number }
-  | { mode: "swipe"; id: string; dx: number; leaving: boolean };
+  | { mode: "swipe"; id: string; dx: number };
+
+/** Larghezza del pulsante scoperto dallo scorrimento (px). */
+export const ACTION_W = 96;
 
 type Track = {
   id: string;
@@ -58,14 +62,17 @@ type Listeners = {
   touch: (e: TouchEvent) => void;
 };
 
-const IGNORE = "input, select, textarea, dialog, .no-gesture";
+const IGNORE = "input, select, textarea, dialog, .swipe-act, .no-gesture";
 
 export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
   const [active, setActive] = useState<Active | null>(null);
+  // La riga rimasta aperta, con il pulsante scoperto a sinistra o a destra.
+  const [open, setOpen] = useState<{ id: string; side: "left" | "right" } | null>(null);
   const track = useRef<Track | null>(null);
   const listeners = useRef<Listeners | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
   const suppressClick = useRef(false);
+  const closing = useRef(false);
   const frame = useRef<number | null>(null);
   // Le funzioni piu' recenti, lette dai gestori globali senza riattaccarli.
   const latest = useRef({ ids, canDrag, onMove, swipe });
@@ -88,11 +95,29 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
       window.removeEventListener("touchmove", l.touch);
       listeners.current = null;
     }
-    // Il click che segue il rilascio non deve aprire il pannello della riga.
-    window.setTimeout(() => (suppressClick.current = false), 60);
+    // Il click che segue il rilascio non deve aprire il pannello della riga: lo consuma onClickCapture,
+    // e il prossimo tocco riparte pulito (begin).
   }, []);
 
   useEffect(() => end, [end]);
+
+  // Con una riga aperta, un tocco ovunque (tranne sul pulsante) la richiude; sulle righe non apre niente.
+  useEffect(() => {
+    if (!open) return;
+    function close(e: Event) {
+      const target = e.target as HTMLElement;
+      if (target.closest(".swipe-act")) return;
+      const onRow = [...els.current.values()].some((el) => el.contains(target));
+      if (onRow) {
+        // Questo tocco serve solo a richiudere: niente pannello e niente nuovo gesto.
+        suppressClick.current = true;
+        closing.current = true;
+      }
+      setOpen(null);
+    }
+    document.addEventListener("pointerdown", close, true);
+    return () => document.removeEventListener("pointerdown", close, true);
+  }, [open]);
 
   function dragDy(t: Track, clientY: number) {
     return clientY - t.y + (window.scrollY - t.scrollY);
@@ -171,7 +196,7 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
       let move = e.clientX - t.x;
       // Dalla parte senza azione la riga resiste e non va oltre pochi pixel.
       if ((move < 0 && !acts?.left) || (move > 0 && !acts?.right)) move = Math.sign(move) * Math.min(Math.abs(move) / 4, 16);
-      setActive({ mode: "swipe", id: t.id, dx: move, leaving: false });
+      setActive({ mode: "swipe", id: t.id, dx: Math.max(-ACTION_W * 1.6, Math.min(ACTION_W * 1.6, move)) });
     }
     if (t.mode === "drag") updateDrag(e.clientY);
   }
@@ -194,16 +219,9 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
       const action = dx < 0 ? acts?.left : acts?.right;
       const id = t.id;
       end();
-      if (action && swipeCommits(dx, t.width, t.velocity)) {
-        // La riga esce dal lato, poi l'azione (che di solito la toglie dall'elenco o la cambia).
-        setActive({ mode: "swipe", id, dx: Math.sign(dx) * (t.width + 40), leaving: true });
-        window.setTimeout(() => {
-          action.run();
-          setActive(null);
-        }, 180);
-      } else {
-        setActive(null);
-      }
+      setActive(null);
+      // Abbastanza lontano o con uno scatto: la riga resta aperta sul pulsante. L'azione la fa il tocco sul pulsante.
+      if (action && swipeOpens(dx, t.velocity)) setOpen({ id, side: dx < 0 ? "left" : "right" });
       return;
     }
     end();
@@ -223,7 +241,12 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
   }
 
   function begin(e: PointerEvent<HTMLElement>, id: string, viaHandle: boolean) {
+    if (closing.current) {
+      closing.current = false;
+      return;
+    }
     if (e.button !== 0 || track.current) return;
+    suppressClick.current = false;
     const target = e.target as HTMLElement;
     if (!viaHandle && target.closest(IGNORE)) return;
     const el = els.current.get(id);
@@ -278,6 +301,7 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
     let state: "lifted" | "shifting" | "swiping" | null = null;
     let under: SwipeAction | null = null;
     let side: "left" | "right" | null = null;
+    let isOpen = false;
     if (active?.mode === "drag") {
       if (active.id === id) {
         state = "lifted";
@@ -289,10 +313,19 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
       }
     } else if (active?.mode === "swipe" && active.id === id) {
       state = "swiping";
-      slide = { transform: `translateX(${active.dx}px)`, transition: active.leaving ? "transform 0.18s ease-in" : "none" };
+      slide = { transform: `translateX(${active.dx}px)`, transition: "none" };
       const acts = swipe?.(id);
       side = active.dx < 0 ? "left" : active.dx > 0 ? "right" : null;
       under = side === "left" ? (acts?.left ?? null) : side === "right" ? (acts?.right ?? null) : null;
+    } else if (open?.id === id) {
+      const acts = swipe?.(id);
+      side = open.side;
+      under = side === "left" ? (acts?.left ?? null) : (acts?.right ?? null);
+      if (under) {
+        state = "swiping";
+        isOpen = true;
+        slide = { transform: `translateX(${side === "left" ? -ACTION_W : ACTION_W}px)` };
+      }
     }
     return {
       liProps: {
@@ -303,6 +336,7 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
         onPointerDown: (e: PointerEvent<HTMLElement>) => begin(e, id, false),
         onClickCapture: (e: MouseEvent<HTMLElement>) => {
           if (!suppressClick.current) return;
+          suppressClick.current = false;
           e.preventDefault();
           e.stopPropagation();
         },
@@ -327,6 +361,12 @@ export function useRowGestures({ ids, canDrag, onMove, swipe }: Options) {
       slide,
       under,
       side,
+      isOpen,
+      /** Tocco sul pulsante scoperto: richiude la riga e fa l'azione. */
+      act: () => {
+        setOpen(null);
+        under?.run();
+      },
     };
   }
 
@@ -340,9 +380,18 @@ export function GestureBody({ g, className, children }: { g: RowGesture; classNa
   return (
     <>
       {g.under && (
-        <span className={`swipe-under ${g.under.tone} ${g.side === "left" ? "to-left" : "to-right"}`} aria-hidden="true">
-          <Icon name={g.under.icon} size={20} />
-          {g.under.label}
+        <span className={`swipe-under ${g.under.tone} ${g.side === "left" ? "to-left" : "to-right"}`} aria-hidden={g.isOpen ? undefined : true}>
+          {g.isOpen ? (
+            <button type="button" className="swipe-act" onClick={g.act}>
+              <Icon name={g.under.icon} size={20} />
+              {g.under.label}
+            </button>
+          ) : (
+            <>
+              <Icon name={g.under.icon} size={20} />
+              {g.under.label}
+            </>
+          )}
         </span>
       )}
       <div className={className ? `row-slide ${className}` : "row-slide"} style={g.slide}>

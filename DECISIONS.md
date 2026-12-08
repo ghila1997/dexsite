@@ -667,3 +667,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: richiesta dell'utente dopo le schermate di prova (https://claude.ai/artifact/26wLV6GNU6h1sUGa6baeKH): aprire il pannello e premere Su/Giù più volte per spostare una riga era lento e brutto. Uno scorrimento può partire per sbaglio: per le eliminazioni l'utente vuole sempre la domanda prima.
 - **Scartato**: menu a pressione lunga (il tocco apre già il pannello con tutto); gesti in Clienti, Listino, Vocali e Foto (lì un tocco basta e uno scorrimento nascosto si scopre per sbaglio; per i sopralluoghi l'utente ha chiesto lo scorrimento con la conferma); "Annulla" dopo l'eliminazione al posto della conferma (proposto: un tocco in meno, ma l'utente preferisce la domanda prima); eliminare un'attività scorrendo (succede di rado, Fatta e Domani servono di più); spostare una riga in un altro ambiente trascinandola (si cambia l'ambiente dal pannello); una libreria esterna per il trascinamento (poco codice nostro, provato con i test).
 - **Limite**: su iPhone niente vibrazione quando la riga si solleva. Da provare a mano su iPhone: la pressione lunga non deve aprire il menu di Safari.
+
+## 2026-12-08 — Lo scorrimento apre il pulsante, non fa l'azione
+
+- **Cosa**: sostituisce in parte [Gesti sulle righe](#2026-12-08--gesti-sulle-righe-trascina-per-riordinare-scorri-per-eliminare). Scorrendo una riga di lato (righe del sopralluogo, attività, sopralluoghi in Home e nella scheda cliente) la riga resta aperta e mostra il pulsante: Elimina, Fatta / Da fare, Domani. L'azione parte solo toccando il pulsante; Elimina poi chiede conferma come prima. Un tocco altrove richiude la riga senza aprire il pannello.
+- **Perché**: provandolo, l'utente non voleva che lo scorrimento facesse partire l'azione da solo (anche con la conferma dopo): prima si sblocca, poi si sceglie.
+- **Scartato**: azione allo scorrimento lungo, come in Mail su iPhone (si parte per sbaglio, il motivo stesso della richiesta).
+- **Limite**: un tocco in più per Fatta e Domani.

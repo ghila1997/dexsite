@@ -1,0 +1,64 @@
+import { rowFigures } from "@/modules/prezzi/calc";
+import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
+import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
+import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
+
+/** I campi del pannello della riga così come sono scritti, prima di salvare. */
+export type RowDraft = {
+  kind: ItemKind;
+  quantity: string;
+  unit: string;
+  unitPrice: string;
+  /** Prezzo d'acquisto (materiale) o costo (spesa); nelle lavorazioni e nella manodopera non fa il prezzo. */
+  materialCost: string;
+};
+
+export type LiveTotal = {
+  /** Il conto della riga da mostrare sotto i campi: "8 ore × 40,00 €/ora = 320,00 €". */
+  text: string;
+  /** Manca qualcosa per arrivare al totale. */
+  missing: boolean;
+  /** Cosa mostrare nel prezzo unitario vuoto: la tariffa o il prezzo calcolato. */
+  placeholder: string | null;
+};
+
+const num = (n: number) => String(n).replace(".", ",");
+
+/** Il conto della riga mentre la si scrive, con le stesse regole del preventivo. */
+export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
+  const quantity = parseDecimal(d.quantity);
+  const unitPrice = parseDecimal(d.unitPrice);
+  const cost = holdsMaterial(d.kind) ? null : parseDecimal(d.materialCost);
+  if (quantity === undefined || unitPrice === undefined || cost === undefined) {
+    return { text: "Scrivi solo numeri (es. 12,50).", missing: true, placeholder: null };
+  }
+  const unit = d.unit.trim() || null;
+  const f = rowFigures({ kind: d.kind, quantity, unit, unitPrice, materialCost: cost }, pricing);
+  const timed = laborUnitOf(unit);
+  const per = timed && f.source === "rate" ? `/${LABOR_UNIT_PER[timed]}` : "";
+  const each = f.price !== null ? `${formatEuro(f.price)}${per}` : null;
+  const placeholder = unitPrice === null && each !== null ? each : null;
+
+  if (timed) {
+    if (f.price === null) {
+      const rate = rateFor(timed, pricing);
+      return {
+        text: rate === null ? `Tariffa a ${LABOR_UNIT_PER[timed]} non impostata (Profilo › Prezzi): scrivi il prezzo unitario.` : "Scrivi il prezzo unitario.",
+        missing: true,
+        placeholder,
+      };
+    }
+    if (quantity === null) return { text: `${each} · scrivi le ${unit}`, missing: true, placeholder };
+    const qtyText = quantity === 1 ? `1 ${LABOR_UNIT_PER[timed]}` : `${num(quantity)} ${unit}`;
+    return { text: `${qtyText} × ${each} = ${formatEuro(f.revenue!)}`, missing: false, placeholder };
+  }
+
+  if (f.price === null) {
+    const text =
+      d.kind === "material" ? "Scrivi il prezzo d'acquisto o il prezzo unitario." : "Senza prezzo: scrivi il prezzo unitario.";
+    return { text, missing: true, placeholder };
+  }
+  if (quantity === null) return { text: `A corpo: ${formatEuro(f.price)}`, missing: false, placeholder };
+  const qtyText = `${num(quantity)}${unit ? ` ${unit}` : ""}`;
+  return { text: `${qtyText} × ${each} = ${formatEuro(f.revenue!)}`, missing: false, placeholder };
+}

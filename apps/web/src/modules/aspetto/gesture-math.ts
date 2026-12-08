@@ -46,10 +46,10 @@ export function stepOf(slots: Slot[], from: number): number {
   return prev ? self.top - prev.top - (prev.height - self.height) : self.height;
 }
 
-/** Uno scorrimento laterale va a segno se supera il 40% della riga (massimo 140 px) o con uno scatto veloce. */
-export function swipeCommits(dx: number, width: number, velocity: number): boolean {
-  const far = Math.abs(dx) >= Math.min(140, width * 0.4);
-  const flick = Math.abs(velocity) > 0.6 && Math.abs(dx) > 50 && Math.sign(velocity) === Math.sign(dx);
+/** Uno scorrimento laterale lascia la riga aperta sul pulsante se supera 48 px o con uno scatto nella stessa direzione. */
+export function swipeOpens(dx: number, velocity: number): boolean {
+  const far = Math.abs(dx) >= 48;
+  const flick = Math.abs(velocity) > 0.4 && Math.abs(dx) > 20 && Math.sign(velocity) === Math.sign(dx);
   return far || flick;
 }
 

@@ -14,6 +14,7 @@ import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
+import { liveTotal, type RowDraft } from "./live-total";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
 import { placeItem } from "./order";
 import { GestureBody, RowHandle, useRowGestures, type RowGesture, type SwipeAction } from "@/modules/aspetto/row-gestures";
@@ -465,6 +466,44 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   const [toCatalog, setToCatalog] = useState(false);
   // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
   const [withMaterial, setWithMaterial] = useState(item.materialIncluded || (holdsMaterial(item.kind) && item.materialCost !== null));
+  // Il pannello mentre lo si scrive: il conto si aggiorna subito, e chiudere senza Salva chiede prima.
+  const [draft, setDraft] = useState<RowDraft | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [leaving, setLeaving] = useState<Place | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+
+  function openSheet() {
+    setWithMaterial(item.materialIncluded);
+    setToCatalog(false);
+    setError(null);
+    setDirty(false);
+    setLeaving(null);
+    setDraft({
+      kind: item.kind,
+      quantity: showNum(item.quantity),
+      unit: item.unit ?? "",
+      unitPrice: showNum(item.unitPrice),
+      materialCost: holdsMaterial(item.kind) ? "" : showNum(item.materialCost),
+    });
+    setOpen(true);
+  }
+
+  /** Un campo cambiato: segna il pannello come modificato e aggiorna il conto. */
+  function edited(e: FormEvent<HTMLFormElement>) {
+    setDirty(true);
+    const t = e.target as HTMLInputElement;
+    const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost" } as const)[t.name as "quantity"];
+    if (key) setDraft((d) => (d ? { ...d, [key]: t.value } : d));
+  }
+
+  /** Chiusura con modifiche non salvate: resta aperto e chiede Salva o Scarta. */
+  function canClose() {
+    if (!dirty) return true;
+    const b = saveRef.current;
+    if (b) setLeaving(placePop(b.getBoundingClientRect(), window.innerWidth, window.innerHeight));
+    return false;
+  }
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -539,6 +578,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
   const figures = rowFigures(item, pricing);
+  const live = open && draft && item.zone === "items" ? liveTotal(draft, pricing) : null;
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
   const isItem = item.zone === "items";
 
@@ -553,6 +593,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       : null;
   if (qty && each) facts.push(`${qty} × ${each}`);
   else if (qty) facts.push(qty);
+  // Manodopera senza ore: la tariffa c'e', si vede; l'avviso sotto dice cosa manca.
+  else if (each && figures.source === "rate") facts.push(each);
   if (item.room) facts.push(item.room);
   const due = item.zone === "tasks" ? dueLabel(item.dueDate ?? null, item.dueTime ?? null, romeDay(new Date())) : null;
   if (due) facts.push(due);
@@ -589,7 +631,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <button type="button" className="row-open" disabled={locked} onClick={() => { setWithMaterial(item.materialIncluded); setToCatalog(false); setOpen(true); }} aria-haspopup="dialog">
+        <button type="button" className="row-open" disabled={locked} onClick={openSheet} aria-haspopup="dialog">
           {isItem && (
             <span className={number ? "row-num num" : "row-num none"} aria-label={number ? `Riga ${number}` : "Non nel preventivo"}>
               {number ?? "–"}
@@ -654,8 +696,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       </GestureBody>
 
       {open && (
-        <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)}>
-          <form className="form" onSubmit={save} noValidate>
+        <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)} beforeClose={canClose}>
+          <form ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
             <label>
               Descrizione
               <input name="title" defaultValue={item.title} />
@@ -666,16 +708,47 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             </label>
             {isItem && (
               <>
-                <div className="fields">
-                  <label>
-                    Quantità
-                    <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
-                  </label>
-                  <label>
-                    Unità
-                    <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
-                  </label>
-                </div>
+                {item.kind === "labor" ? (
+                  <>
+                    {/* Manodopera a tempo: ore o giornate con un tocco, ognuna con la sua tariffa. */}
+                    <div className="chips-row" role="group" aria-label="A ore o a giornate">
+                      {(["ore", "giornate"] as const).map((u) => {
+                        const rate = u === "ore" ? pricing.hourlyRate : pricing.dailyRate;
+                        return (
+                          <button
+                            key={u}
+                            type="button"
+                            className="chip-btn"
+                            aria-pressed={laborUnitOf(draft?.unit) === laborUnitOf(u)}
+                            onClick={() => {
+                              setDraft((d) => (d ? { ...d, unit: u } : d));
+                              setDirty(true);
+                            }}
+                          >
+                            {u === "ore" ? "Ore" : "Giornate"}
+                            {rate !== null ? ` · ${formatEuro(rate)}` : ""}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input type="hidden" name="unit" value={draft?.unit ?? item.unit ?? ""} />
+                    <label>
+                      {laborUnitOf(draft?.unit) === "day" ? "Quante giornate?" : laborUnitOf(draft?.unit) === "hour" ? "Quante ore?" : "Quantità"}
+                      <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
+                    </label>
+                  </>
+                ) : (
+                  <div className="fields">
+                    <label>
+                      Quantità
+                      <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
+                    </label>
+                    <label>
+                      Unità
+                      <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
+                    </label>
+                  </div>
+                )}
                 <div className="fields">
                   {!holdsMaterial(item.kind) && (
                     <label>
@@ -694,10 +767,17 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       name="unit_price"
                       inputMode="decimal"
                       defaultValue={showNum(item.unitPrice)}
-                      placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : item.kind === "work" ? "" : "calcolato"}
+                      placeholder={
+                        item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (live?.placeholder ?? (item.kind === "work" ? "" : "calcolato"))
+                      }
                     />
                   </label>
                 </div>
+                {live && (
+                  <p className={live.missing ? "live-total missing num" : "live-total num"} aria-live="polite">
+                    {live.text}
+                  </p>
+                )}
                 {COST_HELP[item.kind] && <span className="muted">{COST_HELP[item.kind]}</span>}
                 {holdsMaterial(item.kind) && (
                   <>
@@ -793,10 +873,26 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 </span>
               </label>
             )}
-            <button type="submit" className="btn">
+            <button ref={saveRef} type="submit" className="btn">
               Salva
             </button>
           </form>
+          {leaving && (
+            <PopShell title="Modifiche non salvate" place={leaving} onClose={() => setLeaving(null)}>
+              <div className="confirm">
+                <p className="confirm-q">Salvare le modifiche?</p>
+                <p className="muted">Hai cambiato la riga senza premere Salva.</p>
+                <div className="confirm-acts">
+                  <button type="button" className="btn ghost" onClick={() => { setLeaving(null); setOpen(false); }}>
+                    Scarta
+                  </button>
+                  <button type="button" className="btn" onClick={() => { setLeaving(null); formRef.current?.requestSubmit(); }}>
+                    Salva
+                  </button>
+                </div>
+              </div>
+            </PopShell>
+          )}
 
           {isItem && (
             <div className="stack-sm sheet-photos">
