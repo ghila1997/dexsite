@@ -42,7 +42,8 @@ function data(items: DocItem[], settings = DEFAULT_SETTINGS) {
     quote: buildClientQuote(items, settings),
     settings,
     business: { business_name: "Rossi Imbiancature", vat_number: "IT123", phone: null, contact_email: null, address: null },
-    client: { name: "Bianchi", address: "Via Roma 1" },
+    client: { name: "Bianchi", address: "Via Verdi 3, Bergamo", taxCode: "BNCMRA70A01A794X", vatNumber: null },
+    workAddress: "Via Roma 1",
     number: "2026-001",
     now: NOW,
   });
@@ -77,7 +78,8 @@ describe("buildPdfData: nel PDF solo quello che vede il cliente", () => {
   it("dati dell'impresa e del cliente, data di Roma", () => {
     const d = data([]);
     expect(d.business.name).toBe("Rossi Imbiancature");
-    expect(d.client).toEqual({ name: "Bianchi", address: "Via Roma 1" });
+    expect(d.client).toEqual({ name: "Bianchi", address: "Via Verdi 3, Bergamo", taxCode: "BNCMRA70A01A794X", vatNumber: null });
+    expect(d.workAddress).toBe("Via Roma 1");
     expect(d.date).toBe("2026-12-07");
   });
 });
@@ -96,6 +98,18 @@ describe("changedSince", () => {
     const now = { ...sent, date: "2027-01-02", number: "2027-004", business: { ...sent.business, phone: "333" } };
     expect(changedSince(now, sent)).toBe(false);
   });
+  it("cambia il luogo dei lavori: modificato; cambiano solo indirizzo o dati fiscali del cliente: no", () => {
+    const sent = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
+    expect(changedSince({ ...sent, workAddress: "Via Milano 2" }, sent)).toBe(true);
+    expect(changedSince({ ...sent, client: { ...sent.client, address: "Altrove", vatNumber: "IT1" } }, sent)).toBe(false);
+  });
+  it("fotografia di prima del luogo dei lavori: l'indirizzo del cantiere conta come luogo dei lavori", () => {
+    const now = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
+    const { workAddress, ...old } = now;
+    const oldSnap = JSON.parse(JSON.stringify({ ...old, client: { name: "Bianchi", address: workAddress } }));
+    expect(changedSince(now, parseSnapshot(oldSnap))).toBe(false);
+    expect(changedSince({ ...now, workAddress: "Via Milano 2" }, parseSnapshot(oldSnap))).toBe(true);
+  });
 });
 
 describe("parseSnapshot", () => {
@@ -103,6 +117,12 @@ describe("parseSnapshot", () => {
     expect(parseSnapshot(null)).toBeNull();
     expect(parseSnapshot({})).toBeNull();
     expect(parseSnapshot({ v: 2, date: "x", quote: {}, business: {}, client: {} })).toBeNull();
+  });
+  it("fotografia vecchia: l'indirizzo del cliente diventa il luogo dei lavori", () => {
+    const old = { v: 1, date: "2026-12-01", quote: {}, business: {}, client: { name: "Anna", address: "Via Olona 13" } };
+    const d = parseSnapshot(old)!;
+    expect(d.workAddress).toBe("Via Olona 13");
+    expect(d.client.address).toBeNull();
   });
 });
 

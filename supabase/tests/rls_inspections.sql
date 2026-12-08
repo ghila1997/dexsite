@@ -1,4 +1,4 @@
--- Test anti-leak cross-tenant: clients, sites, inspections, voice_notes, bucket audio.
+-- Test anti-leak cross-tenant: clients, inspections, voice_notes, bucket audio.
 -- Tutto in una transazione con ROLLBACK: non lascia dati.
 -- Fallisce (exception) se un'asserzione non regge; altrimenti torna 'OK'.
 begin;
@@ -11,7 +11,7 @@ do $$
 declare
   a constant uuid := '00000000-0000-0000-0000-00000000000a';
   b constant uuid := '00000000-0000-0000-0000-00000000000b';
-  ca uuid; sa uuid; ia uuid; na uuid;
+  ca uuid; ia uuid; na uuid;
   n int;
 begin
   -- ===== A costruisce la sua catena =====
@@ -19,8 +19,7 @@ begin
   set local role authenticated;
 
   insert into public.clients (name) values ('Cliente A') returning id into ca;
-  insert into public.sites (client_id, address) values (ca, 'Via A 1') returning id into sa;
-  insert into public.inspections (site_id) values (sa) returning id into ia;
+  insert into public.inspections (client_id, address) values (ca, 'Via A') returning id into ia;
   insert into public.voice_notes (inspection_id, storage_path, mime_type, duration_ms, size_bytes)
     values (ia, a || '/' || ia || '/n1.webm', 'audio/webm', 1000, 10) returning id into na;
   insert into storage.objects (bucket_id, name) values ('audio', a || '/' || ia || '/n1.webm');
@@ -45,8 +44,6 @@ begin
 
   select count(*) into n from public.clients;
   if n <> 0 then raise exception 'LEAK: B legge % clients', n; end if;
-  select count(*) into n from public.sites;
-  if n <> 0 then raise exception 'LEAK: B legge % sites', n; end if;
   select count(*) into n from public.inspections;
   if n <> 0 then raise exception 'LEAK: B legge % inspections', n; end if;
   select count(*) into n from public.voice_notes;
@@ -63,13 +60,8 @@ begin
   if n <> 0 then raise exception 'LEAK: B chiude il sopralluogo di A'; end if;
 
   begin
-    insert into public.sites (client_id, address) values (ca, 'Via B');
-    raise exception 'LEAK: B ha agganciato un cantiere al cliente di A';
-  exception when foreign_key_violation then null;
-  end;
-  begin
-    insert into public.inspections (site_id) values (sa);
-    raise exception 'LEAK: B ha agganciato un sopralluogo al cantiere di A';
+    insert into public.inspections (client_id, address) values (ca, 'Via B');
+    raise exception 'LEAK: B ha agganciato un sopralluogo al cliente di A';
   exception when foreign_key_violation then null;
   end;
   begin
@@ -84,18 +76,18 @@ begin
   exception when insufficient_privilege then null;
   end;
 
-  -- ===== Registrazione rapida: sopralluogo senza cantiere, assegnabile solo a cantieri propri =====
-  insert into public.inspections (id, site_id) values ('00000000-0000-0000-0000-0000000000b1', null);
+  -- ===== Registrazione rapida: sopralluogo senza cliente, assegnabile solo a clienti propri =====
+  insert into public.inspections (id) values ('00000000-0000-0000-0000-0000000000b1');
   begin
-    update public.inspections set site_id = sa where id = '00000000-0000-0000-0000-0000000000b1';
-    raise exception 'LEAK: B ha assegnato il suo sopralluogo al cantiere di A';
+    update public.inspections set client_id = ca where id = '00000000-0000-0000-0000-0000000000b1';
+    raise exception 'LEAK: B ha assegnato il suo sopralluogo al cliente di A';
   exception when foreign_key_violation then null;
   end;
 
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  update public.inspections set site_id = sa where id = '00000000-0000-0000-0000-0000000000b1';
+  update public.inspections set client_id = ca, address = 'Via A' where id = '00000000-0000-0000-0000-0000000000b1';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'LEAK: A ha modificato il sopralluogo di B'; end if;
 
@@ -207,8 +199,6 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   begin perform 1 from public.clients; raise exception 'anon legge clients';
-  exception when insufficient_privilege then null; end;
-  begin perform 1 from public.sites; raise exception 'anon legge sites';
   exception when insufficient_privilege then null; end;
   begin perform 1 from public.inspections; raise exception 'anon legge inspections';
   exception when insufficient_privilege then null; end;

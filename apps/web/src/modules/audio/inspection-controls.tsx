@@ -18,6 +18,8 @@ type Props = {
   inspectionId: string;
   status: "open" | "closed";
   assigned: boolean;
+  /** Vocali ancora in elaborazione sul server: l'invio aspetta, altrimenti le loro righe arriverebbero dopo. */
+  processing: boolean;
   /** Per la conferma di "Riapri" dal lucchetto, a sopralluogo chiuso. */
   clientName: string | null;
   /** Il preventivo di questo sopralluogo: si invia dalla barra in basso. */
@@ -33,11 +35,11 @@ type Props = {
 };
 
 /**
- * Barra in basso del sopralluogo: Anteprima PDF, il microfono al centro (come in Home; a sopralluogo chiuso un lucchetto
- * che chiede di riaprire) e Invia. Registrazione dei vocali: schermata a tutto schermo mentre registra,
- * coda offline (i vocali partono appena c'e' rete) e invio del preventivo. Chiudere il sopralluogo sta nel menu «⋯».
+ * Barra in basso del sopralluogo: Anteprima PDF, il microfono al centro (come in Home; a preventivo bloccato un lucchetto
+ * che chiede se modificarlo) e Invia. Registrazione dei vocali: schermata a tutto schermo mentre registra,
+ * coda offline (i vocali partono appena c'e' rete) e invio del preventivo, che lo blocca.
  */
-export function InspectionControls({ ownerId, inspectionId, status, assigned, clientName, quote }: Props) {
+export function InspectionControls({ ownerId, inspectionId, status, assigned, processing, clientName, quote }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(0);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -97,17 +99,22 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, cl
     </>
   );
 
+  const closed = status === "closed";
   const sendProps = {
     quoteId: quote.id,
     warnings: quote.warnings,
     blockers: quote.blockers,
     inspectionId,
     missingBusiness: quote.missingBusiness,
-    options: quote.options,
+    // Bloccato: si puo' rimandare lo stesso PDF, ma le opzioni si cambiano solo dopo "Modifica".
+    options: closed ? undefined : quote.options,
   };
-  const noClient = assigned ? undefined : "Assegna prima il cliente";
+  const waitReason = !assigned
+    ? "Assegna prima il cliente"
+    : pending > 0 || processing
+      ? "Attendi che i vocali siano elaborati"
+      : undefined;
 
-  const closed = status === "closed";
   return (
     <>
       <div className="dock">
@@ -121,12 +128,12 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, cl
           <span className="dock-mid">
             {closed ? (
               <ConfirmButton
-                title="Sopralluogo chiuso"
+                title="Preventivo bloccato"
                 className="dock-mic locked"
                 confirm={reopenConfirm(inspectionId, quote.sent, clientName, () => router.refresh())}
               >
                 <Icon name="lock" size={28} />
-                <span className="sr-only">Sopralluogo chiuso: riapri per registrare</span>
+                <span className="sr-only">Preventivo bloccato: tocca per modificarlo</span>
               </ConfirmButton>
             ) : (
               <button type="button" className="dock-mic" onClick={() => void start()} disabled={recording} aria-label="Registra un vocale">
@@ -134,7 +141,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, cl
               </button>
             )}
           </span>
-          <SendQuote {...sendProps} variant="slot" label={quote.sent ? "Invia di nuovo al cliente" : "Invia al cliente"} disabledReason={noClient} />
+          <SendQuote {...sendProps} variant="slot" label={quote.sent ? "Invia di nuovo al cliente" : "Invia al cliente"} disabledReason={waitReason} />
         </nav>
       </div>
 

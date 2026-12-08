@@ -79,7 +79,8 @@ function sample(n: number) {
     quote: buildClientQuote(items, settings),
     settings,
     business: { business_name: "Rossi Imbiancature di Niccolò Rossi", vat_number: "IT01234567890", phone: "333 1234567", contact_email: "info@rossi.it", address: "Via Garibaldi 12, Bergamo" },
-    client: { name: "Famiglia D'Angelo", address: "Via Roma 1, Seriate" },
+    client: { name: "Famiglia D'Angelo", address: "Via Verdi 3, Bergamo", taxCode: "DNGMRA70A01A794X", vatNumber: null },
+    workAddress: "Via Roma 1, Seriate",
     number: "2026-007",
     now: new Date("2026-12-07T10:00:00Z"),
   });
@@ -97,6 +98,8 @@ describe("renderQuotePdf", () => {
     const pdf = await renderQuotePdf(sample(60), null);
     expect(pages(pdf)).toBeGreaterThan(1);
     expect(text(pdf)).toContain("Pagina 2 di");
+    expect(text(pdf)).toContain("LUOGO DEI LAVORIVia Roma 1, Seriate");
+    expect(text(pdf)).toContain("C.F. DNGMRA70A01A794X");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
   }, 20_000);
 
@@ -122,6 +125,7 @@ describe("renderQuotePdf", () => {
           settings,
           business: { business_name: "Rossi" },
           client: { name: "Anna", address: null },
+          workAddress: null,
           number: "2026-001",
           now: new Date("2026-12-07T10:00:00Z"),
         });

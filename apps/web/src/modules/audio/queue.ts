@@ -8,7 +8,7 @@ export type PendingNote = {
   durationMs: number;
   createdAt: number;
   attempts: number;
-  /** Registrazione rapida: il sopralluogo (id nato sul telefono) va creato prima del vocale, senza cantiere. */
+  /** Registrazione rapida: il sopralluogo (id nato sul telefono) va creato prima del vocale, senza cliente. */
   createInspection?: boolean;
 };
 

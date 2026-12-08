@@ -610,3 +610,27 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 
 - **Cosa**: quando l'elaborazione assegna da sola il sopralluogo (cliente con un solo cantiere detto nel vocale), la scheda non lo segnala più con il riquadro "Rilevato dal vocale · Cambia". Il cliente si vede in cima; se è sbagliato si corregge da «⋯» › Cambia cliente. Resta il riquadro "Cliente e cantiere" sui sopralluoghi ancora da assegnare.
 - **Perché**: occupava il posto più in vista della scheda per un'informazione che serve solo quando l'AI sbaglia.
+
+## 2026-12-08 — Preventivo bloccato dopo l'invio (sostituisce la chiusura a mano)
+
+- **Cosa**: inviare il preventivo chiude il sopralluogo; da chiuso righe "Lavori", opzioni e prezzi non si cambiano (lo impone il database con i trigger `items_locked_guard` e `quotes_locked_guard`), né si aggiungono vocali. Per cambiarli: "Modifica" con conferma ("Il cliente ha già questo preventivo"), poi si rimanda e si blocca di nuovo. Attività, note interne, titolo e stato restano liberi. Tolto "Chiudi sopralluogo" dal menu: "chiuso" e "inviato" erano due concetti per la stessa cosa e la chiusura a mano, nascosta nel menu, non la faceva nessuno.
+- **Perché**: dopo l'invio era facile cambiare per sbaglio un prezzo che il cliente aveva già; l'avviso "Modificato dopo l'invio" arrivava solo dopo. Il blocco nel database vale anche con due telefoni aperti. Sostituisce la chiusura manuale della voce 2026-12-07 "Eliminare, riaprire, ricordare le voci tolte" per la parte "si riapre".
+- **Limite**: l'invio con vocali ancora in elaborazione non chiude (le loro righe devono arrivare); "Invia" aspetta finché ci sono vocali in coda o in elaborazione.
+
+## 2026-12-08 — Niente cantieri: l'indirizzo sta sul sopralluogo
+
+- **Cosa**: tolta la tabella `sites`. Il cliente ha la sua anagrafica completa (nome, telefono, email, indirizzo proprio, codice fiscale, partita IVA, note; obbligatorio solo il nome); ogni sopralluogo ha il suo `client_id` e il suo indirizzo dei lavori (`inspections.address`). La scelta del cliente è un elenco con la ricerca, senza "+" né "N cantieri"; l'indirizzo è proposto da solo (detto nel vocale, poi l'ultimo usato con quel cliente, poi quello del cliente) con gli indirizzi già usati da toccare. Il PDF mostra "Cliente" (con indirizzo e dati fiscali) e "Luogo dei lavori" separati. I dati esistenti: ogni sopralluogo ha preso indirizzo e cliente del suo cantiere, ogni cliente senza indirizzo quello del suo primo cantiere. Migrazione in due passi (`20261208120000` aggiunge e copia, `20261208130000` ricopia e toglie `sites`) per non rompere la versione online nel frattempo.
+- **Perché**: il cantiere come oggetto a sé obbligava a scegliere o creare un cantiere prima di lavorare, e il "+" sulla riga del cliente non lo capiva nessuno. Per un artigiano lo stesso indirizzo torna di rado; quando torna, basta riproporlo. Sostituisce la parte "cantieri" della voce "Tappa 3: chiavi composite, permessi minimi e nessuna cancellazione" (le chiavi composite restano, ora su `inspections.client_id`).
+- **Limite**: lo stesso cliente con due lavori nello stesso posto non è "un cantiere" con una storia unica: i sopralluoghi si ritrovano per cliente o cercando l'indirizzo.
+
+## 2026-12-08 — "Usa la mia posizione" con Google e il punto esatto salvato
+
+- **Cosa**: nel campo dell'indirizzo dei lavori un pulsante prende la posizione dal GPS (fino a 15 s, la lettura migliore, stop sotto i 15 m), la trasforma in indirizzo con la Geocoding API di Google dal nostro server e salva anche coordinate e precisione sul sopralluogo. L'indirizzo, ovunque compare in cima, apre Google Maps: sul punto esatto se c'è, altrimenti cercando il testo. Mai automatico: solo al tocco.
+- **Perché**: l'artigiano vuole ritrovare il posto da casa con un tocco; in campagna, in zona industriale o senza civico le coordinate valgono più di qualunque indirizzo scritto. Google perché è il più preciso sui civici italiani (OpenStreetMap li ha spesso mancanti); dietro un'interfaccia sottile (`lib/geocode.ts`) come gli altri provider. Il civico che Google stima lungo la via si segnala come "stimato".
+- **Limite**: la precisione è quella del GPS del telefono: 3–10 m all'aperto, 20–100 m al chiuso, e lo dice. La mappa con il pin da trascinare è rimandata a dopo la prova sul campo. Senza `GOOGLE_MAPS_API_KEY` il punto si salva lo stesso e l'indirizzo va scritto a mano.
+
+## 2026-12-08 — Suggerimenti di Google Maps nel campo indirizzo
+
+- **Cosa**: scrivendo un indirizzo (dei lavori o del cliente) compaiono i suggerimenti di Google (Places API "New", solo Italia); sceglierne uno scrive l'indirizzo pulito e, sul sopralluogo, salva il punto esatto. Scrivere a mano resta possibile, con la scritta "Non verificato su Maps". Stessa chiave `GOOGLE_MAPS_API_KEY`, sempre dal server (`/api/places`).
+- **Perché**: un indirizzo scelto da Maps non ha errori di battitura e porta il punto esatto senza GPS (comodo anche da casa). Non lo rendiamo obbligatorio: capannoni, cascine e cantieri nuovi spesso non sono su Maps.
+- **Limite**: richiede anche la Places API (New) attiva sulla chiave. Suggerimento e scelta vanno nella stessa sessione di Google per pagare una ricerca sola; senza scelta Google conta ogni suggerimento.

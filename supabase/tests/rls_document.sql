@@ -10,7 +10,7 @@ do $$
 declare
   a constant uuid := '00000000-0000-0000-0000-00000000000a';
   b constant uuid := '00000000-0000-0000-0000-00000000000b';
-  ca uuid; sa uuid; ia uuid; na uuid; item1 uuid; item2 uuid;
+  ca uuid; ia uuid; na uuid; item1 uuid; item2 uuid;
   n int;
 begin
   -- ===== A costruisce sopralluogo, vocale e righe =====
@@ -18,8 +18,7 @@ begin
   set local role authenticated;
 
   insert into public.clients (name) values ('Cliente A') returning id into ca;
-  insert into public.sites (client_id, address) values (ca, 'Via A 1') returning id into sa;
-  insert into public.inspections (site_id) values (sa) returning id into ia;
+  insert into public.inspections (client_id, address) values (ca, 'Via A') returning id into ia;
   insert into public.voice_notes (inspection_id, storage_path, mime_type, duration_ms, size_bytes)
     values (ia, a || '/' || ia || '/n1.webm', 'audio/webm', 1000, 10) returning id into na;
 
@@ -81,11 +80,10 @@ begin
   end;
 
   -- B non puo' collegare una sua riga a una riga di A, ne' citare un vocale di A
-  declare ib uuid; sb uuid; cb uuid;
+  declare ib uuid; cb uuid;
   begin
     insert into public.clients (name) values ('Cliente B') returning id into cb;
-    insert into public.sites (client_id, address) values (cb, 'Via B') returning id into sb;
-    insert into public.inspections (site_id) values (sb) returning id into ib;
+    insert into public.inspections (client_id, address) values (cb, 'Via B') returning id into ib;
     begin
       insert into public.inspection_items (inspection_id, zone, title, linked_item_id) values (ib, 'tasks', 'x', item1);
       raise exception 'LEAK: B ha collegato una riga a una riga di A';

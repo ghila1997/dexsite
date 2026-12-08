@@ -19,7 +19,9 @@ const s = StyleSheet.create({
   soft: { color: SOFT },
   titleBox: { alignItems: "flex-end" },
   title: { fontFamily: "Helvetica-Bold", fontSize: 18, lineHeight: 1.2, marginBottom: 2 },
-  forBox: { borderTopWidth: 1, borderTopColor: LINE, borderBottomWidth: 1, borderBottomColor: LINE, paddingVertical: 8, marginBottom: 6 },
+  forBox: { flexDirection: "row", borderTopWidth: 1, borderTopColor: LINE, borderBottomWidth: 1, borderBottomColor: LINE, paddingVertical: 8, marginBottom: 6 },
+  forCol: { flex: 1, paddingRight: 16 },
+  forSep: { flex: 1, paddingLeft: 16, borderLeftWidth: 0.5, borderLeftColor: LINE },
   label: { fontSize: 8, color: SOFT, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
   h3: { fontFamily: "Helvetica-Bold", fontSize: 11, marginTop: 10, marginBottom: 3 },
   line: { flexDirection: "row", paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: LINE },
@@ -109,9 +111,19 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
         </View>
 
         <View style={s.forBox}>
-          <Text style={s.label}>Spett.le</Text>
-          {c.name && <Text style={{ fontFamily: "Helvetica-Bold" }}>{t(c.name)}</Text>}
-          {c.address && <Text>Lavori in {t(c.address)}</Text>}
+          <View style={s.forCol}>
+            <Text style={s.label}>Cliente</Text>
+            {c.name && <Text style={{ fontFamily: "Helvetica-Bold" }}>{t(c.name)}</Text>}
+            {c.address && <Text>{t(c.address)}</Text>}
+            {c.taxCode && <Text style={s.soft}>C.F. {t(c.taxCode)}</Text>}
+            {c.vatNumber && <Text style={s.soft}>P.IVA {t(c.vatNumber)}</Text>}
+          </View>
+          {data.workAddress && (
+            <View style={s.forSep}>
+              <Text style={s.label}>Luogo dei lavori</Text>
+              <Text>{t(data.workAddress)}</Text>
+            </View>
+          )}
         </View>
 
         {q.intro.length > 0 && (

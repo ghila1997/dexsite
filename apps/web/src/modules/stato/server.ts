@@ -10,7 +10,7 @@ import { buildOverview, type RawInspection } from "./overview";
 export async function loadOverview(supabase: SupabaseClient<Database>, limit: number, ids?: string[]) {
   let query = supabase
     .from("inspections")
-    .select("id, status, started_at, title, sites(id, address, clients(id, name, phone)), inspection_items(*), voice_notes(status)")
+    .select("id, status, started_at, title, address, clients(id, name, phone), inspection_items(*), voice_notes(status)")
     .order("started_at", { ascending: false })
     .limit(limit);
   // Ricerca: solo i sopralluoghi trovati (al massimo 200, gia' filtrati dalla RLS).

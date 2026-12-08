@@ -45,7 +45,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
     overview,
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("clients").select("id, name, created_at, sites(address)"),
+    supabase.from("clients").select("id, name, created_at, address"),
     loadOverview(supabase, 500),
   ]);
   if (!user) redirect("/login");
@@ -56,10 +56,9 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
       <p className="muted empty">Nessun cliente. Aggiungilo con il +.</p>
     );
 
-  const byId = new Map(clients.map((c) => [c.id, c]));
   const all = summarizeClients(clients, overview.jobs);
   const waitingCount = all.filter((c) => c.waiting).length;
-  const shown = all.filter((c) => (!waitingOnly || c.waiting) && matchesQuery(byId.get(c.id)!, q));
+  const shown = all.filter((c) => (!waitingOnly || c.waiting) && matchesQuery(c, q));
   const keepQ = q ? `q=${encodeURIComponent(q)}` : "";
 
   return (
@@ -94,7 +93,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
 }
 
 function ClientRowView({ c }: { c: ClientSummary }) {
-  const sub = [c.address ?? "Nessun cantiere", c.jobCount > 0 ? `${c.jobCount} ${c.jobCount === 1 ? "lavoro" : "lavori"}` : null]
+  const sub = [c.last?.address || c.address, c.jobCount > 0 ? `${c.jobCount} ${c.jobCount === 1 ? "lavoro" : "lavori"}` : null]
     .filter(Boolean)
     .join(" · ");
   return (

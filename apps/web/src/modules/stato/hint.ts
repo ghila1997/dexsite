@@ -1,8 +1,13 @@
 import { z } from "zod";
-import type { Suggestion } from "./assign-box";
+import { defaultAddress, type PickClient } from "./pick";
 
 /** Cliente e indirizzo nominati nel vocale, come li salva l'elaborazione (`inspections.client_hint`). */
 export type ClientHint = { name: string | null; address: string | null };
+
+/** Cosa proporre in cima a un sopralluogo senza cliente. */
+export type Suggestion =
+  | { kind: "client"; clientId: string; clientName: string; address: string }
+  | { kind: "new"; name: string | null; address: string | null };
 
 const hintSchema = z.object({
   name: z.string().trim().max(120).nullable().catch(null),
@@ -43,58 +48,51 @@ function nameTokens(s: string): string[] {
     .filter((w) => w.length > 1 && !["signora", "signor", "sig", "sigra", "dott", "ing", "la", "il"].includes(w));
 }
 
-export type SiteRef = { id: string; address: string; clientId: string; clientName: string };
+/** Il cliente come serve al confronto: nome e indirizzi (il suo e quelli dei sopralluoghi, dal piu' recente). */
+export type ClientRef = Pick<PickClient, "id" | "name" | "address" | "used">;
+
+function sameAddress(a: string, b: string): boolean {
+  const ka = addressKey(a);
+  const kb = addressKey(b);
+  return ka === kb || ka.startsWith(`${kb} `) || kb.startsWith(`${ka} `);
+}
 
 /**
- * Dal suggerimento al cantiere, deciso dal codice e mai dall'AI. Un cantiere solo se e' l'unico possibile (e allora
- * l'elaborazione lo assegna da sola, `autoSiteId`): con due "Anna" o due indirizzi uguali non si propone nulla.
- * Un cliente noto con piu' cantieri, o con un indirizzo detto che non e' tra i suoi: si propone il cliente, e
- * l'artigiano sceglie o aggiunge il cantiere. Senza corrispondenze: un cliente nuovo con quello che e' stato detto.
+ * Dal suggerimento al cliente, deciso dal codice e mai dall'AI. Un cliente solo se e' l'unico possibile: con due
+ * "Anna" o lo stesso indirizzo per due clienti non si propone nulla e sceglie l'artigiano.
+ * L'indirizzo proposto: quello detto nel vocale, altrimenti l'ultimo usato con quel cliente, altrimenti il suo.
+ * Senza corrispondenze: un cliente nuovo con quello che e' stato detto.
  */
-export function matchHint(hint: ClientHint | null, sites: SiteRef[]): Suggestion | null {
+export function matchHint(hint: ClientHint | null, clients: ClientRef[]): Suggestion | null {
   if (!hint) return null;
-  const byName = (list: SiteRef[]) => {
-    const want = hint.name ? nameTokens(hint.name) : [];
-    if (want.length === 0) return list;
-    return list.filter((s) => {
-      const have = nameTokens(s.clientName);
-      return want.every((w) => have.includes(w));
-    });
-  };
+  const want = hint.name ? nameTokens(hint.name) : [];
+  const byName = (list: ClientRef[]) =>
+    want.length === 0 ? list : list.filter((c) => want.every((w) => nameTokens(c.name).includes(w)));
+  const toClient = (c: ClientRef): Suggestion => ({
+    kind: "client",
+    clientId: c.id,
+    clientName: c.name,
+    address: hint.address ?? defaultAddress(c),
+  });
 
-  if (hint.address) {
-    const key = addressKey(hint.address);
-    if (key.length >= 3) {
-      const byAddr = sites.filter((s) => {
-        const k = addressKey(s.address);
-        return k === key || k.startsWith(`${key} `) || key.startsWith(`${k} `);
-      });
-      const narrowed = byAddr.length > 1 ? byName(byAddr) : byAddr;
-      if (narrowed.length === 1) return toSite(narrowed[0]);
-      if (byAddr.length > 0) return null;
-    }
+  if (hint.address && addressKey(hint.address).length >= 3) {
+    const byAddr = clients.filter((c) => [c.address, ...c.used].some((a) => !!a && sameAddress(a, hint.address!)));
+    const narrowed = byAddr.length > 1 ? byName(byAddr) : byAddr;
+    if (narrowed.length === 1) return toClient(narrowed[0]);
+    if (narrowed.length > 1) return null;
   }
 
-  if (hint.name && nameTokens(hint.name).length > 0) {
-    const named = byName(sites);
-    const clients = new Set(named.map((s) => s.clientId));
-    // Detto un indirizzo che non e' tra i cantieri: e' un cantiere nuovo di quel cliente, non quello vecchio.
-    const otherAddress = !!hint.address && addressKey(hint.address).length >= 3;
-    if (named.length === 1 && !otherAddress) return toSite(named[0]);
-    if (clients.size === 1) return { kind: "client", clientId: named[0].clientId, clientName: named[0].clientName, address: hint.address };
-    // Piu' clienti con quel nome: decide l'artigiano.
-    if (clients.size > 1) return null;
+  if (want.length > 0) {
+    const named = byName(clients);
+    if (named.length === 1) return toClient(named[0]);
+    if (named.length > 1) return null;
   }
 
   return { kind: "new", name: hint.name, address: hint.address };
 }
 
-/** Il cantiere da assegnare da solo: solo quando il suggerimento porta a un cantiere unico. */
-export function autoSiteId(hint: ClientHint | null, sites: SiteRef[]): string | null {
-  const s = matchHint(hint, sites);
-  return s?.kind === "site" ? s.siteId : null;
-}
-
-function toSite(s: SiteRef): Suggestion {
-  return { kind: "site", siteId: s.id, clientName: s.clientName, address: s.address };
+/** Il cliente da assegnare da solo durante l'elaborazione: solo quando il suggerimento porta a un cliente unico. */
+export function autoAssign(hint: ClientHint | null, clients: ClientRef[]): { clientId: string; address: string | null } | null {
+  const s = matchHint(hint, clients);
+  return s?.kind === "client" ? { clientId: s.clientId, address: s.address || null } : null;
 }

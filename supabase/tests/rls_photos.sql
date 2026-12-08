@@ -10,7 +10,7 @@ do $$
 declare
   a constant uuid := '00000000-0000-0000-0000-00000000000a';
   b constant uuid := '00000000-0000-0000-0000-00000000000b';
-  ca uuid; sa uuid; ia uuid; ia2 uuid; item_a uuid; item_other uuid;
+  ca uuid; ia uuid; ia2 uuid; item_a uuid; item_other uuid;
   pa uuid := gen_random_uuid();
   n int;
 begin
@@ -18,9 +18,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
   insert into public.clients (name) values ('Cliente A') returning id into ca;
-  insert into public.sites (client_id, address) values (ca, 'Via A') returning id into sa;
-  insert into public.inspections (site_id) values (sa) returning id into ia;
-  insert into public.inspections (site_id) values (sa) returning id into ia2;
+  insert into public.inspections (client_id, address) values (ca, 'Via A') returning id into ia;
+  insert into public.inspections (client_id, address) values (ca, 'Via A') returning id into ia2;
   insert into public.inspection_items (inspection_id, zone, title) values (ia, 'items', 'Tapparelle') returning id into item_a;
   insert into public.inspection_items (inspection_id, zone, title) values (ia2, 'items', 'Bagno') returning id into item_other;
 

@@ -29,14 +29,14 @@ export default function NewClientPage({ searchParams }: { searchParams: Search }
   );
 }
 
-/** Con ?assegna=<sopralluogo>: il cantiere creato va a quel sopralluogo, e nome e indirizzo detti nel vocale sono gia' scritti. */
+/** Con ?assegna=<sopralluogo>: il cliente creato va a quel sopralluogo, e nome e indirizzo detti nel vocale sono gia' scritti. */
 async function Form({ searchParams }: { searchParams: Search }) {
   const { assegna } = await searchParams;
   if (!assegna || !z.uuid().safeParse(assegna).success) return <NewClientForm />;
   const supabase = await createClient();
-  const { data } = await supabase.from("inspections").select("id, site_id, client_hint").eq("id", assegna).maybeSingle();
+  const { data } = await supabase.from("inspections").select("id, client_id, client_hint").eq("id", assegna).maybeSingle();
   if (!data) return <NewClientForm />;
   // Nome e indirizzo detti nel vocale solo se non e' ancora assegnato (altrimenti si sta cambiando cliente).
-  const hint = data.site_id ? null : parseHint(data.client_hint);
+  const hint = data.client_id ? null : parseHint(data.client_hint);
   return <NewClientForm assignTo={data.id} defaults={{ name: hint?.name ?? null, address: hint?.address ?? null }} />;
 }

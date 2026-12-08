@@ -53,14 +53,13 @@ async function removeFiles(db: Db, inspectionIds: string[]): Promise<void> {
   await removePhotos(db, inspectionIds);
 }
 
-async function deleteRow(db: Db, table: "clients" | "sites" | "inspections" | "voice_notes" | "inspection_items", id: string) {
+async function deleteRow(db: Db, table: "clients" | "inspections" | "voice_notes" | "inspection_items", id: string) {
   const { data, error } = await db.from(table).delete().eq("id", id).select("id");
   if (error || !data || data.length !== 1) throw new Error(DB_ERROR);
 }
 
-async function inspectionsOfSites(db: Db, siteIds: string[]): Promise<string[]> {
-  if (siteIds.length === 0) return [];
-  return idsOf(db.from("inspections").select("id").in("site_id", siteIds));
+async function inspectionsOfClient(db: Db, clientId: string): Promise<string[]> {
+  return idsOf(db.from("inspections").select("id").eq("client_id", clientId));
 }
 
 /** Elimina un sopralluogo con vocali, audio, voci e preventivo. Restituisce gli id eliminati. */
@@ -70,18 +69,9 @@ export async function deleteInspection(db: Db, inspectionId: string): Promise<st
   return [inspectionId];
 }
 
-/** Elimina un cantiere con tutti i suoi sopralluoghi. Restituisce i sopralluoghi eliminati. */
-export async function deleteSite(db: Db, siteId: string): Promise<string[]> {
-  const inspections = await inspectionsOfSites(db, [siteId]);
-  await removeFiles(db, inspections);
-  await deleteRow(db, "sites", siteId);
-  return inspections;
-}
-
-/** Elimina un cliente con cantieri, sopralluoghi e audio. Restituisce i sopralluoghi eliminati. */
+/** Elimina un cliente con sopralluoghi, audio e foto. Restituisce i sopralluoghi eliminati. */
 export async function deleteClient(db: Db, clientId: string): Promise<string[]> {
-  const sites = await idsOf(db.from("sites").select("id").eq("client_id", clientId));
-  const inspections = await inspectionsOfSites(db, sites);
+  const inspections = await inspectionsOfClient(db, clientId);
   await removeFiles(db, inspections);
   await deleteRow(db, "clients", clientId);
   return inspections;
@@ -119,7 +109,7 @@ export async function reopenInspection(db: Db, inspectionId: string): Promise<vo
 
 export type InspectionSummary = { notes: number; items: number; tasks: number; context: number; photos?: number; quoteSent: boolean };
 export type VoiceNoteSummary = { removed: number; kept: string[] };
-export type ParentSummary = { sites: number; inspections: number; notes: number };
+export type ClientDeleteSummary = { inspections: number; notes: number };
 
 function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
@@ -147,9 +137,8 @@ export function voiceNoteLines(s: VoiceNoteSummary): string[] {
   return lines;
 }
 
-export function parentLines(s: ParentSummary, withSites: boolean): string[] {
+export function clientLines(s: ClientDeleteSummary): string[] {
   const lines: string[] = [];
-  if (withSites && s.sites > 0) lines.push(plural(s.sites, "cantiere", "cantieri"));
   if (s.inspections > 0) lines.push(`${plural(s.inspections, "sopralluogo", "sopralluoghi")} con righe e preventivi`);
   if (s.notes > 0) lines.push(`${plural(s.notes, "vocale", "vocali")}, con audio`);
   if (lines.length === 0) lines.push("Solo l'anagrafica (nessun sopralluogo)");
@@ -190,16 +179,11 @@ export async function summarizeVoiceNote(db: Db, noteId: string): Promise<VoiceN
   return { removed: rows.filter((r) => !r.touched).length, kept: rows.filter((r) => r.touched).map((r) => r.title) };
 }
 
-export async function summarizeSites(db: Db, siteIds: string[]): Promise<ParentSummary> {
-  const inspections = await inspectionsOfSites(db, siteIds);
+export async function summarizeClient(db: Db, clientId: string): Promise<ClientDeleteSummary> {
+  const inspections = await inspectionsOfClient(db, clientId);
   const notes =
     inspections.length === 0
       ? 0
       : await count(db.from("voice_notes").select("id", { count: "exact", head: true }).in("inspection_id", inspections));
-  return { sites: siteIds.length, inspections: inspections.length, notes };
-}
-
-export async function summarizeClient(db: Db, clientId: string): Promise<ParentSummary> {
-  const sites = await idsOf(db.from("sites").select("id").eq("client_id", clientId));
-  return summarizeSites(db, sites);
+  return { inspections: inspections.length, notes };
 }

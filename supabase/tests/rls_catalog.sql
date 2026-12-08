@@ -10,7 +10,7 @@ do $$
 declare
   a constant uuid := '00000000-0000-0000-0000-00000000000a';
   b constant uuid := '00000000-0000-0000-0000-00000000000b';
-  cat_a uuid; ca uuid; sa uuid; ia uuid; item_a uuid;
+  cat_a uuid; ca uuid; ia uuid; item_a uuid;
   n int;
 begin
   -- ===== A: listino, costo orario, riga abbinata =====
@@ -30,8 +30,7 @@ begin
   if n <> 1 then raise exception 'A non riesce a salvare il costo orario'; end if;
 
   insert into public.clients (name) values ('Cliente A') returning id into ca;
-  insert into public.sites (client_id, address) values (ca, 'Via A') returning id into sa;
-  insert into public.inspections (site_id) values (sa) returning id into ia;
+  insert into public.inspections (client_id, address) values (ca, 'Via A') returning id into ia;
   insert into public.inspection_items (inspection_id, zone, title, catalog_item_id, unit_price)
     values (ia, 'items', 'Presa schuko', cat_a, 55) returning id into item_a;
 
@@ -109,11 +108,10 @@ begin
   if n <> 0 then raise exception 'LEAK: B modifica il costo orario di A'; end if;
 
   -- B non puo' agganciare una sua riga al listino di A
-  declare cb uuid; sb uuid; ib uuid;
+  declare cb uuid; ib uuid;
   begin
     insert into public.clients (name) values ('Cliente B') returning id into cb;
-    insert into public.sites (client_id, address) values (cb, 'Via B') returning id into sb;
-    insert into public.inspections (site_id) values (sb) returning id into ib;
+    insert into public.inspections (client_id, address) values (cb, 'Via B') returning id into ib;
     begin
       insert into public.inspection_items (inspection_id, zone, title, catalog_item_id) values (ib, 'items', 'x', cat_a);
       raise exception 'LEAK: B ha agganciato una riga al listino di A';

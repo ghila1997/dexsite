@@ -27,20 +27,20 @@ export type ProcessDeps = {
   loadCatalog(): Promise<CatalogEntry[]>;
   extract(transcript: string, items: DocItem[], catalog: CatalogEntry[]): Promise<unknown>;
   apply(note: ClaimedNote, plan: MergePlan): Promise<void>;
-  /** Vero se il sopralluogo e' da assegnare e non ha ancora un suggerimento sul cliente. */
+  /** Vero se il sopralluogo e' da assegnare senza un suggerimento sul cliente, o assegnato ma senza indirizzo dei lavori. */
   needsClientHint(inspectionId: string): Promise<boolean>;
   /** Chiamata AI separata e piccola: cliente e indirizzo nominati nel vocale. */
   extractClient(transcript: string): Promise<unknown>;
   /** Salva cliente e indirizzo nominati, solo su un sopralluogo ancora da assegnare. */
   saveClientHint(inspectionId: string, hint: { name: string | null; address: string | null }): Promise<void>;
-  /** Se il suggerimento porta a un solo cantiere possibile, assegna il sopralluogo (solo se ancora da assegnare). */
+  /** Scrive l'indirizzo detto se manca; se il suggerimento porta a un solo cliente possibile, assegna il sopralluogo. */
   assignFromHint(inspectionId: string, hint: { name: string | null; address: string | null }): Promise<void>;
 };
 
 export type ProcessResult = "done" | "skipped" | "error";
 
 /**
- * Solo per i sopralluoghi nati dal microfono e non ancora assegnati: chiede all'AI (a parte, per non disturbare
+ * Per i sopralluoghi non ancora assegnati (o senza indirizzo dei lavori): chiede all'AI (a parte, per non disturbare
  * l'estrazione delle voci) chi e' il cliente nominato. Qualunque errore qui si ignora: il vocale resta fatto.
  */
 async function suggestClient(note: ClaimedNote, transcript: string, deps: ProcessDeps): Promise<void> {

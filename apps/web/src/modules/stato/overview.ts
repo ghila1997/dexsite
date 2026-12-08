@@ -14,7 +14,8 @@ export type RawInspection = {
   status: string;
   started_at: string;
   title?: string | null;
-  sites: { id?: string; address: string; clients: { id: string; name: string; phone: string | null } | null } | null;
+  address: string | null;
+  clients: { id: string; name: string; phone: string | null } | null;
   inspection_items: ItemRow[];
   voice_notes: { status: string }[];
 };
@@ -25,8 +26,7 @@ export type RawProfile = (NonNullable<ProfilePricing> & { hourly_cost: number | 
 export type Job = {
   inspectionId: string;
   clientId: string | null;
-  siteId: string | null;
-  /** Registrazione rapida non ancora assegnata a un cantiere. */
+  /** Registrazione rapida non ancora assegnata a un cliente. */
   unassigned: boolean;
   clientName: string;
   phone: string | null;
@@ -88,9 +88,9 @@ export function buildOverview(
     const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
     const status = toStatus(quoteRow?.status);
     const sentAt = quoteRow?.sent_at ?? null;
-    const client = insp.sites?.clients ?? null;
-    const address = insp.sites?.address ?? "";
-    const unassigned = !insp.sites;
+    const client = insp.clients;
+    const address = insp.address ?? "";
+    const unassigned = !client;
     const clientName = unassigned ? "Da assegnare" : (client?.name ?? "Cliente");
     const title = jobTitle(insp.title ?? null, provisionalTitle(items, quote));
     const itemCount = items.filter((i) => i.zone === "items" && !i.excluded).length;
@@ -98,7 +98,6 @@ export function buildOverview(
     jobs.push({
       inspectionId: insp.id,
       clientId: client?.id ?? null,
-      siteId: insp.sites?.id ?? null,
       unassigned,
       clientName,
       phone: client?.phone ?? null,

@@ -2974,3 +2974,95 @@ input[type="checkbox"].tick:checked::after {
   flex: none;
 }
 
+
+/* "Bloccato dopo l'invio · Modifica" in cima a "Lavori"; le righe si leggono ma non si aprono. */
+.locked-note {
+  flex-direction: row;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.locked-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink2);
+}
+
+.row-open:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Indirizzo che apre Google Maps: si capisce che si tocca, senza sembrare un link web. */
+.map-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+/* "Usa la mia posizione" sotto il campo dell'indirizzo. */
+.locate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.locate-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Campo indirizzo con i suggerimenti di Google Maps sotto. */
+.addr-input {
+  position: relative;
+}
+.addr-input > input {
+  width: 100%;
+}
+.addr-suggest {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 10px 30px var(--backdrop);
+}
+.addr-suggest button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.addr-suggest button:active {
+  background: var(--tile);
+}
+.addr-suggest button > .ico {
+  flex: none;
+  color: var(--acc);
+}
+.addr-suggest-by {
+  padding: 4px 10px 2px;
+  text-align: right;
+  font-size: 0.7rem;
+  color: var(--ink2);
+}

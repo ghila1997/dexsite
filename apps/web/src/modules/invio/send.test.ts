@@ -10,6 +10,7 @@ const snap = buildPdfData({
   settings: DEFAULT_SETTINGS,
   business: null,
   client: { name: "Bianchi", address: null },
+  workAddress: null,
   number: "2026-001",
   now: NOW,
 });

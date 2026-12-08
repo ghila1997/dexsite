@@ -37,6 +37,10 @@ type Props = {
   notesCount: number;
   /** Numero di ogni riga come nel PDF (vedi lineNumbers); le righe che non vanno al cliente non ci sono. */
   numbers: Record<string, number>;
+  /** Sopralluogo chiuso (preventivo inviato): le righe "Lavori" si leggono e basta; attivita' e note restano libere. */
+  locked?: boolean;
+  /** In cima a "Lavori" quando e' bloccato: perche' e come sbloccarlo. */
+  lockedNotice?: ReactNode;
 };
 
 type Tab = Zone | "photos" | "notes";
@@ -51,7 +55,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "notes", label: "Vocali" },
 ];
 
-export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers }: Props) {
+export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers, locked = false, lockedNotice }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -233,6 +237,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       key={item.id}
       item={item}
       number={numbers[item.id]}
+      locked={locked && item.zone === "items"}
       voci={items.filter((i) => i.zone === "items")}
       catalog={catalog}
       pricing={pricing}
@@ -296,6 +301,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 {grouped ? "Per ambiente" : "Raggruppa"} <Icon name="chevron" size={16} />
               </ChoicePop>
             )}
+            {zone === "items" && locked && lockedNotice}
             {rows.length === 0 && <p className="muted empty">Nessuna riga in {ZONE_LABELS[zone]}.</p>}
             {zone === "items" && grouped && shouldGroup(rows) ? (
               groupByRoom(rows).map((g) => (
@@ -310,8 +316,8 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
               </div>
             ) : null}
             {/* Spazio per il + in basso: l'ultima riga resta leggibile sopra il pulsante. */}
-            <div className="fab-space" aria-hidden="true" />
-            <AddFab zone={zone} catalog={catalog} pricing={pricing} rooms={roomsOf(items.filter((i) => i.zone === "items"))} onAdd={(row) => add(zone, row)} />
+            {!(locked && zone === "items") && <div className="fab-space" aria-hidden="true" />}
+            {!(locked && zone === "items") && <AddFab zone={zone} catalog={catalog} pricing={pricing} rooms={roomsOf(items.filter((i) => i.zone === "items"))} onAdd={(row) => add(zone, row)} />}
           </>
         )}
       </div>
@@ -323,6 +329,8 @@ type RowProps = {
   item: DocItem;
   /** Numero nel PDF; assente se la riga non va al cliente. */
   number?: number;
+  /** Preventivo bloccato dopo l'invio: la riga si legge ma non si apre. */
+  locked?: boolean;
   voci: DocItem[];
   catalog: CatalogEntry[];
   pricing: PricingContext;
@@ -351,7 +359,7 @@ const COST_HELP: Record<ItemKind, string> = {
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
-function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
+function ItemRow({ item, number, locked = false, voci, catalog, pricing, onUpdate, onMove, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toCatalog, setToCatalog] = useState(false);
@@ -478,7 +486,7 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <button type="button" className="row-open" onClick={() => { setWithMaterial(item.materialIncluded); setToCatalog(false); setOpen(true); }} aria-haspopup="dialog">
+        <button type="button" className="row-open" disabled={locked} onClick={() => { setWithMaterial(item.materialIncluded); setToCatalog(false); setOpen(true); }} aria-haspopup="dialog">
           {isItem && (
             <span className={number ? "row-num num" : "row-num none"} aria-label={number ? `Riga ${number}` : "Non nel preventivo"}>
               {number ?? "–"}
@@ -518,7 +526,7 @@ function ItemRow({ item, number, voci, catalog, pricing, onUpdate, onMove, onLin
           ))}
         </div>
       )}
-      {guess && (
+      {guess && !locked && (
         <div className="guess">
           <span>
             Dal listino: <strong>{guess.name}</strong>

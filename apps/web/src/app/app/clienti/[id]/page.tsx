@@ -7,8 +7,6 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
-import { AddSiteForm } from "@/modules/clients/add-site-form";
-import { SiteMenu } from "@/modules/clients/site-menu";
 import { clientInitials, telNumber, whatsappNumber } from "@/modules/clients/contact";
 import { EditClientButton } from "@/modules/clients/edit-client";
 import { StartInspectionButton } from "@/modules/clients/start-inspection-button";
@@ -18,6 +16,8 @@ import type { Job } from "@/modules/stato/overview";
 import { loadOverview } from "@/modules/stato/server";
 import { relativeDay } from "@/modules/stato/status";
 import { StatusPill } from "@/modules/stato/status-pill";
+import { addressChoices, defaultAddress, uniqueAddresses } from "@/modules/stato/pick";
+import { mapsUrl } from "@/modules/stato/location";
 
 export const metadata = { title: "Cliente · Cantiere" };
 
@@ -45,16 +45,17 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
     overview,
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("clients").select("id, name, phone, email, notes, sites(id, address, created_at)").eq("id", id).maybeSingle(),
+    supabase.from("clients").select("id, name, phone, email, notes, address, tax_code, vat_number").eq("id", id).maybeSingle(),
     loadOverview(supabase, 500),
   ]);
   if (!user) redirect("/login");
   if (!client) notFound();
 
   const now = new Date();
-  const jobs = (overview?.jobs ?? []).filter((j) => j.clientId === client.id);
+  const jobs = (overview?.jobs ?? []).filter((j) => j.clientId === client.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const totals = clientTotals(jobs);
-  const sites = [...(client.sites ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const addresses = { address: client.address, used: uniqueAddresses(jobs.map((j) => j.address)) };
+  const fiscal = [client.tax_code && `C.F. ${client.tax_code}`, client.vat_number && `P.IVA ${client.vat_number}`].filter(Boolean).join(" · ");
   const tel = client.phone ? telNumber(client.phone) : null;
   const wa = client.phone ? whatsappNumber(client.phone) : null;
   const mail = client.email?.trim() || null;
@@ -74,6 +75,12 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="client-id">
           <h1>{client.name}</h1>
           <span className="muted">{[client.phone, client.email].filter(Boolean).join(" · ") || "Nessun contatto salvato"}</span>
+          {client.address && (
+            <a className="muted map-link" href={mapsUrl({ address: client.address }) ?? undefined} target="_blank" rel="noopener noreferrer">
+              {client.address}
+            </a>
+          )}
+          {fiscal && <span className="muted">{fiscal}</span>}
         </div>
         <div className="contact-acts">
           <ContactAct href={tel ? `tel:${tel}` : null} icon="phone" label="Chiama" primary />
@@ -105,28 +112,19 @@ async function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
 
-      {sites.map((site) => {
-        const own = jobs.filter((j) => j.siteId === site.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-        return (
-          <section key={site.id} className="tile stack">
-            <div className="row site-head">
-              <Icon name="pin" />
-              <strong>{site.address}</strong>
-              <SiteMenu site={{ id: site.id, address: site.address }} />
-            </div>
-            {own.length > 0 && (
-              <ul className="rows">
-                {own.map((j) => (
-                  <JobLine key={j.inspectionId} job={j} now={now} />
-                ))}
-              </ul>
-            )}
-            <StartInspectionButton siteId={site.id} label="Nuovo sopralluogo" />
-          </section>
-        );
-      })}
-
-      <AddSiteForm clientId={client.id} />
+      <section className="tile stack">
+        <strong>Sopralluoghi</strong>
+        {jobs.length > 0 ? (
+          <ul className="rows">
+            {jobs.map((j) => (
+              <JobLine key={j.inspectionId} job={j} now={now} />
+            ))}
+          </ul>
+        ) : (
+          <span className="muted">Nessun sopralluogo.</span>
+        )}
+        <StartInspectionButton clientId={client.id} initial={defaultAddress(addresses)} choices={addressChoices(addresses)} />
+      </section>
     </>
   );
 }
@@ -169,7 +167,7 @@ function JobLine({ job: j, now }: { job: Job; now: Date }) {
         <span className="row-text">
           <span className={j.titleProvisional ? "row-title job-title provisional" : "row-title"}>{j.title ?? "Sopralluogo"}</span>
           <span className={sub.warn ? "row-sub warn-text" : "row-sub"}>
-            {new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} · {sub.text}
+            {[j.address || null, new Date(j.startedAt).toLocaleDateString("it-IT", { day: "numeric", month: "short" }), sub.text].filter(Boolean).join(" · ")}
           </span>
         </span>
         <span className="job-side">

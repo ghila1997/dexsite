@@ -2,18 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Sheet } from "@/modules/aspetto/sheet";
 import { createClient } from "@/lib/supabase/browser";
 import { ActionMenu, type Action, type Confirm } from "@/modules/aspetto/action-pop";
 import { forgetPending } from "@/modules/audio/forget";
-import { pendingCount } from "@/modules/audio/sync";
 import { assignInspection } from "./assign-box";
 import { deleteInspection, inspectionLines, reopenInspection, summarizeInspection } from "./remove";
-import { loadPickData, SitePickerSheet, type PickData } from "./site-picker";
+import { AddressForm } from "./address-form";
+import { ClientPickerSheet, loadPickData } from "./client-picker";
+import type { Coords } from "./location";
+import { addressChoices, type PickClient } from "./pick";
 
 type Props = {
   inspectionId: string;
   closed: boolean;
-  assigned: boolean;
+  /** Il cliente assegnato, se c'e'. */
+  clientId: string | null;
+  address: string | null;
+  coords: Coords | null;
   quoteSent: boolean;
   clientName: string | null;
   /** Dove tornare dopo l'eliminazione. */
@@ -22,11 +28,11 @@ type Props = {
 
 export function reopenConfirm(inspectionId: string, quoteSent: boolean, clientName: string | null, done: () => void): Confirm {
   return {
-    question: quoteSent ? `Il preventivo è già stato inviato${clientName ? ` a ${clientName}` : ""}` : "Riaprire il sopralluogo?",
+    question: quoteSent ? `${clientName ?? "Il cliente"} ha già questo preventivo. Modificarlo?` : "Modificare il preventivo?",
     lines: quoteSent
-      ? ["Riaprendo puoi aggiungere vocali e modificare le righe", "Se modifichi il preventivo, invialo di nuovo al cliente"]
-      : ["Potrai aggiungere vocali e modificare le righe"],
-    button: "Riapri",
+      ? ["Potrai cambiare righe, prezzi e opzioni e aggiungere vocali", "Dopo le modifiche invialo di nuovo: si blocca da solo"]
+      : ["Potrai cambiare righe, prezzi e opzioni e aggiungere vocali"],
+    button: "Modifica",
     danger: false,
     run: async () => {
       await reopenInspection(createClient(), inspectionId);
@@ -35,44 +41,47 @@ export function reopenConfirm(inspectionId: string, quoteSent: boolean, clientNa
   };
 }
 
-/** Menu «⋯» del sopralluogo: Cambia cliente, Chiudi o Riapri, Elimina. */
-export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clientName, backHref }: Props) {
+/** Menu «⋯» del sopralluogo: Cambia cliente (se modificabile), Modifica il preventivo (se bloccato), Elimina. */
+export function InspectionMenu({ inspectionId, closed, clientId, address, coords, quoteSent, clientName, backHref }: Props) {
   const router = useRouter();
-  const [pick, setPick] = useState<PickData | null>(null);
+  const [pick, setPick] = useState<{ step: "client" | "address"; clients: PickClient[] } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function openPicker() {
+  async function open(step: "client" | "address") {
     setError(null);
     const d = await loadPickData();
     if (!d) return setError("Impossibile leggere i clienti. Riprova.");
-    setPick(d);
+    setPick({ step, clients: d });
   }
 
-  async function closeInspection() {
-    setError(null);
-    // Un vocale ancora sul telefono arriverebbe su un sopralluogo chiuso.
-    if ((await pendingCount(inspectionId)) > 0) return setError("Attendi l'invio di tutti i vocali prima di chiudere.");
-    const { error: err } = await createClient()
-      .from("inspections")
-      .update({ status: "closed", closed_at: new Date().toISOString() })
-      .eq("id", inspectionId);
-    if (err) return setError("Impossibile chiudere il sopralluogo. Riprova.");
+  async function assign(id: string, value: string | null, point: Coords | null = null): Promise<string | null> {
+    const err = await assignInspection(inspectionId, id, value, point);
+    if (err) return err;
+    setPick(null);
     router.refresh();
-    // Il titolo del lavoro dall'AI, letto tutto il sopralluogo: arriva dopo qualche secondo.
-    void fetch(`/api/inspections/${inspectionId}/title`, { method: "POST" })
-      .then((r) => r.ok && router.refresh())
-      .catch(() => {});
+    return null;
   }
 
+  async function saveAddress(value: string | null, point: Coords | null) {
+    if (!clientId) return;
+    setBusy(true);
+    const err = await assign(clientId, value, point);
+    setBusy(false);
+    if (err) setError(err);
+  }
+
+  const current = pick?.clients.find((c) => c.id === clientId) ?? null;
   const actions: Action[] = [];
-  if (assigned && !closed) actions.push({ key: "client", label: "Cambia cliente", hint: "Altro cliente o indirizzo", icon: "users", run: () => void openPicker() });
-  if (assigned && !closed)
-    actions.push({ key: "close", label: "Chiudi sopralluogo", hint: "Termina la registrazione e passa al preventivo", icon: "lock", run: () => void closeInspection() });
+  if (clientId && !closed) {
+    actions.push({ key: "address", label: "Cambia indirizzo", hint: address ?? "Indirizzo dei lavori", icon: "pin", run: () => void open("address") });
+    actions.push({ key: "client", label: "Cambia cliente", hint: "Lo stesso sopralluogo a un altro cliente", icon: "users", run: () => void open("client") });
+  }
   if (closed)
     actions.push({
       key: "reopen",
-      label: "Riapri sopralluogo",
-      hint: "Per aggiungere vocali o modificare le righe",
+      label: "Modifica il preventivo",
+      hint: "Sblocca righe, prezzi e vocali",
       icon: "unlock",
       confirm: reopenConfirm(inspectionId, quoteSent, clientName, () => router.refresh()),
     });
@@ -104,20 +113,26 @@ export function InspectionMenu({ inspectionId, closed, assigned, quoteSent, clie
           {error}
         </p>
       )}
-      {pick && (
-        <SitePickerSheet
-          data={pick}
-          title="Scegli il cliente"
+      {pick?.step === "client" && (
+        <ClientPickerSheet
+          clients={pick.clients}
           newClientHref={`/app/clienti/nuovo?assegna=${inspectionId}`}
           onClose={() => setPick(null)}
-          onPick={async (siteId) => {
-            const err = await assignInspection(inspectionId, siteId);
-            if (err) return err;
-            setPick(null);
-            router.refresh();
-            return null;
-          }}
+          onPick={assign}
         />
+      )}
+      {pick?.step === "address" && (
+        <Sheet title="Cambia indirizzo" onClose={() => setPick(null)}>
+          <h2>Cambia indirizzo</h2>
+          <AddressForm
+            initial={address ?? ""}
+            initialCoords={coords}
+            choices={current ? addressChoices(current) : []}
+            busy={busy}
+            submitLabel="Salva"
+            onSubmit={(v, p) => void saveAddress(v, p)}
+          />
+        </Sheet>
       )}
     </>
   );

@@ -57,6 +57,7 @@ export type Database = {
       };
       clients: {
         Row: {
+          address: string | null;
           created_at: string;
           email: string | null;
           id: string;
@@ -64,9 +65,12 @@ export type Database = {
           notes: string | null;
           owner_id: string;
           phone: string | null;
+          tax_code: string | null;
+          vat_number: string | null;
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
           created_at?: string;
           email?: string | null;
           id?: string;
@@ -74,8 +78,11 @@ export type Database = {
           notes?: string | null;
           owner_id?: string;
           phone?: string | null;
+          tax_code?: string | null;
+          vat_number?: string | null;
         };
         Update: {
+          address?: string | null;
           created_at?: string;
           email?: string | null;
           id?: string;
@@ -83,6 +90,8 @@ export type Database = {
           notes?: string | null;
           owner_id?: string;
           phone?: string | null;
+          tax_code?: string | null;
+          vat_number?: string | null;
         };
         Relationships: [];
       };
@@ -266,7 +275,11 @@ export type Database = {
           closed_at: string | null;
           id: string;
           owner_id: string;
-          site_id: string | null;
+          client_id: string | null;
+          address: string | null;
+          lat: number | null;
+          lng: number | null;
+          location_accuracy: number | null;
           started_at: string;
           status: string;
           client_hint: Json | null;
@@ -278,7 +291,11 @@ export type Database = {
           closed_at?: string | null;
           id?: string;
           owner_id?: string;
-          site_id?: string | null;
+          client_id?: string | null;
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          location_accuracy?: number | null;
           started_at?: string;
           status?: string;
           client_hint?: Json | null;
@@ -289,7 +306,11 @@ export type Database = {
           closed_at?: string | null;
           id?: string;
           owner_id?: string;
-          site_id?: string | null;
+          client_id?: string | null;
+          address?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          location_accuracy?: number | null;
           started_at?: string;
           status?: string;
           client_hint?: Json | null;
@@ -298,10 +319,10 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "inspections_site_id_owner_id_fkey";
-            columns: ["site_id", "owner_id"];
+            foreignKeyName: "inspections_client_fk";
+            columns: ["client_id", "owner_id"];
             isOneToOne: false;
-            referencedRelation: "sites";
+            referencedRelation: "clients";
             referencedColumns: ["id", "owner_id"];
           },
         ];
@@ -490,39 +511,6 @@ export type Database = {
           title_key?: string;
         };
         Relationships: [];
-      };
-      sites: {
-        Row: {
-          address: string;
-          client_id: string;
-          created_at: string;
-          id: string;
-          owner_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          address: string;
-          client_id: string;
-          created_at?: string;
-          id?: string;
-          owner_id?: string;
-        };
-        Update: {
-          address?: string;
-          client_id?: string;
-          created_at?: string;
-          id?: string;
-          owner_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "sites_client_id_owner_id_fkey";
-            columns: ["client_id", "owner_id"];
-            isOneToOne: false;
-            referencedRelation: "clients";
-            referencedColumns: ["id", "owner_id"];
-          },
-        ];
       };
       voice_notes: {
         Row: {

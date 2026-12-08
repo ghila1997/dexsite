@@ -3,7 +3,7 @@ import { buildOverview, computeStats, type Job, type RawInspection } from "./ove
 
 const from = new Date("2026-01-01T00:00:00Z");
 const base: Job = {
-  inspectionId: "i", clientId: "c", siteId: null, unassigned: false, clientName: "Anna", phone: null, address: "Via Roma 1", startedAt: "2026-11-01T10:00:00Z",
+  inspectionId: "i", clientId: "c", unassigned: false, clientName: "Anna", phone: null, address: "Via Roma 1", startedAt: "2026-11-01T10:00:00Z",
   title: null, titleProvisional: false, open: true, empty: false,
   status: "draft", quoteId: null, hasSentCopy: false, sentAt: null, decidedAt: null, lostReason: null, total: null, margin: 0, itemCount: 0,
   processing: false, followUp: false, daysSinceSent: 0,
@@ -70,7 +70,7 @@ describe("statistiche", () => {
 describe("righe della Home", () => {
   const insp = (o: Partial<RawInspection>): RawInspection => ({
     id: "i1", status: "open", started_at: "2026-11-01T10:00:00Z", title: null,
-    sites: { id: "s", address: "Via Roma 1", clients: { id: "c", name: "Anna", phone: null } },
+    address: "Via Roma 1", clients: { id: "c", name: "Anna", phone: null },
     inspection_items: [], voice_notes: [], ...o,
   });
   const row = (o: Partial<RawInspection>) => buildOverview([insp(o)], [], null, new Date("2026-11-02T10:00:00Z")).jobs[0];
@@ -94,6 +94,10 @@ describe("righe della Home", () => {
   });
 
   it("da assegnare: il nome dice da assegnare", () => {
-    expect(row({ sites: null })).toMatchObject({ unassigned: true, clientName: "Da assegnare" });
+    expect(row({ clients: null, address: null })).toMatchObject({ unassigned: true, clientName: "Da assegnare", address: "" });
+  });
+
+  it("l'indirizzo e' quello del sopralluogo", () => {
+    expect(row({ address: "Via Milano 4" })).toMatchObject({ address: "Via Milano 4", clientId: "c" });
   });
 });

@@ -24,7 +24,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Fondamenta | Repo, deploy, CI | attivo | [README](docs/fondamenta/README.md) |
 | Auth | Accesso con email e password (Supabase Auth) | attivo | [README](docs/auth/README.md) |
 | Tenancy | Isolamento dati per attività (`owner_id` + RLS) | attivo | [README](docs/tenancy/README.md) |
-| Clienti e cantieri | Anagrafica cliente, indirizzo, cantiere per lavoro | attivo | [README](docs/clienti/README.md) |
+| Clienti | Anagrafica cliente con indirizzo e dati fiscali; l'indirizzo dei lavori sta sul sopralluogo | attivo | [README](docs/clienti/README.md) |
 | Sopralluogo | Sessione aperta/chiusa, vocali in sequenza, coda offline (registra senza rete, invia appena c'è connessione); foto per voce e del sopralluogo, solo per l'artigiano | attivo | [README](docs/sopralluogo/README.md) |
 | Storage | Salvataggio file audio e foto (vedi Sopralluogo) | attivo | [README](docs/sopralluogo/README.md) |
 | Job asincroni | Stato di elaborazione per vocale su `voice_notes` e rotta server con presa in carico atomica e ripresa (nessuna coda dedicata) | attivo | [README](docs/documento/README.md) |

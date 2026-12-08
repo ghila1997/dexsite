@@ -7,7 +7,6 @@ function job(p: Partial<Job>): Job {
   return {
     inspectionId: "i",
     clientId: "c1",
-    siteId: null,
     unassigned: false,
     clientName: "Anna",
     phone: null,
@@ -34,9 +33,9 @@ function job(p: Partial<Job>): Job {
 }
 
 const clients = [
-  { id: "c1", name: "Anna Bianchi", created_at: "2026-11-01T00:00:00Z", sites: [{ address: "Via Olona 13" }] },
-  { id: "c2", name: "Lucia Verdi", created_at: "2026-11-20T00:00:00Z", sites: [{ address: "Corso Italia 22" }] },
-  { id: "c3", name: "Giulia Fontana", created_at: "2026-11-25T00:00:00Z", sites: [] },
+  { id: "c1", name: "Anna Bianchi", created_at: "2026-11-01T00:00:00Z", address: "Via Olona 13" },
+  { id: "c2", name: "Lucia Verdi", created_at: "2026-11-20T00:00:00Z", address: null },
+  { id: "c3", name: "Giulia Fontana", created_at: "2026-11-25T00:00:00Z", address: null },
 ];
 
 describe("summarizeClients", () => {
@@ -62,11 +61,15 @@ describe("summarizeClients", () => {
 });
 
 describe("matchesQuery", () => {
-  it("nome o indirizzo, senza maiuscole e accenti", () => {
-    expect(matchesQuery(clients[0], "bianchi")).toBe(true);
-    expect(matchesQuery(clients[1], "corso ITÀLIA")).toBe(true);
-    expect(matchesQuery(clients[0], "roma")).toBe(false);
-    expect(matchesQuery(clients[0], "  ")).toBe(true);
+  it("nome, indirizzo del cliente o dei suoi lavori, senza maiuscole e accenti", () => {
+    const s = summarizeClients(clients, [job({ inspectionId: "a", clientId: "c2", address: "Corso Italia 22" })]);
+    const anna = s.find((c) => c.id === "c1")!;
+    const lucia = s.find((c) => c.id === "c2")!;
+    expect(matchesQuery(anna, "bianchi")).toBe(true);
+    expect(matchesQuery(anna, "olona")).toBe(true);
+    expect(matchesQuery(lucia, "corso ITÀLIA")).toBe(true);
+    expect(matchesQuery(anna, "roma")).toBe(false);
+    expect(matchesQuery(anna, "  ")).toBe(true);
   });
 });
 

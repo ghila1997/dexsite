@@ -5,7 +5,7 @@ import {
   deleteItem,
   deleteVoiceNote,
   inspectionLines,
-  parentLines,
+  clientLines,
   voiceNoteLines,
 } from "./remove";
 
@@ -84,16 +84,14 @@ describe("deleteInspection", () => {
 });
 
 describe("deleteClient", () => {
-  it("raccoglie l'audio di tutti i cantieri e sopralluoghi, poi elimina il cliente", async () => {
+  it("raccoglie audio e foto di tutti i suoi sopralluoghi, poi elimina il cliente", async () => {
     const { db, log } = fakeDb({
-      "sites:select": { data: [{ id: "s1" }, { id: "s2" }] },
       "inspections:select": { data: [{ id: "i1" }, { id: "i2" }] },
       "voice_notes:select": { data: [{ storage_path: "p1" }] },
     });
     expect(await deleteClient(db, "c1")).toEqual(["i1", "i2"]);
     expect(log).toEqual([
-      "sites:select client_id=c1",
-      "inspections:select site_id in s1,s2",
+      "inspections:select client_id=c1",
       "voice_notes:select inspection_id in i1,i2",
       "audio:remove p1",
       "inspection_photos:select inspection_id in i1,i2",
@@ -145,12 +143,8 @@ describe("testi della conferma", () => {
     ]);
   });
 
-  it("cliente e cantiere", () => {
-    expect(parentLines({ sites: 2, inspections: 1, notes: 4 }, true)).toEqual([
-      "2 cantieri",
-      "1 sopralluogo con righe e preventivi",
-      "4 vocali, con audio",
-    ]);
-    expect(parentLines({ sites: 1, inspections: 0, notes: 0 }, false)).toEqual(["Solo l'anagrafica (nessun sopralluogo)"]);
+  it("cliente", () => {
+    expect(clientLines({ inspections: 1, notes: 4 })).toEqual(["1 sopralluogo con righe e preventivi", "4 vocali, con audio"]);
+    expect(clientLines({ inspections: 0, notes: 0 })).toEqual(["Solo l'anagrafica (nessun sopralluogo)"]);
   });
 });

@@ -23,7 +23,7 @@ export function storagePathFor(n: Pick<PendingNote, "id" | "ownerId" | "inspecti
 export async function uploadVoiceNote(supabase: SupabaseClient<Database>, note: PendingNote): Promise<void> {
   if (note.createInspection) {
     // Sopralluogo "Da assegnare": stesso id a ogni tentativo, quindi mai doppio.
-    const { error } = await supabase.from("inspections").insert({ id: note.inspectionId, site_id: null });
+    const { error } = await supabase.from("inspections").insert({ id: note.inspectionId });
     if (error && error.code !== "23505") throw error;
   }
 

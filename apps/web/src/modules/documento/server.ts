@@ -3,7 +3,8 @@ import { transcribeUrl } from "@/lib/deepgram";
 import type { ServerEnv } from "@/lib/env-server";
 import { extractClient, extractDocument } from "@/lib/openai";
 import { buildClientMessages } from "@/modules/stato/client-prompt";
-import { autoSiteId } from "@/modules/stato/hint";
+import { autoAssign } from "@/modules/stato/hint";
+import { toPickClients } from "@/modules/stato/pick";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { inferKind, toKind } from "@/modules/listino/kind";
@@ -111,21 +112,27 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
         .from("inspections")
         .update({ client_hint: hint })
         .eq("id", inspectionId)
-        .is("site_id", null)
+        .is("client_id", null)
         .is("client_hint", null);
       if (error) throw new Error("Salvataggio del suggerimento non riuscito");
     },
 
     async assignFromHint(inspectionId, hint) {
-      // Il codice decide, non l'AI: solo un cantiere unico (vedi matchHint). Si cambia da "Cambia".
-      const { data: rows, error } = await supabase.from("sites").select("id, address, clients(id, name)");
+      // Gia' assegnato ma senza indirizzo: vale quello detto nel vocale.
+      if (hint.address) {
+        await supabase
+          .from("inspections")
+          .update({ address: hint.address.slice(0, 200) })
+          .eq("id", inspectionId)
+          .not("client_id", "is", null)
+          .is("address", null);
+      }
+      // Il codice decide, non l'AI: solo un cliente unico (vedi matchHint). Si cambia da «⋯» › Cambia cliente.
+      const { data: rows, error } = await supabase.from("clients").select("id, name, address, created_at, inspections(address, started_at)");
       if (error || !rows) return;
-      const siteId = autoSiteId(
-        hint,
-        rows.flatMap((r) => (r.clients ? [{ id: r.id, address: r.address, clientId: r.clients.id, clientName: r.clients.name }] : [])),
-      );
-      if (!siteId) return;
-      await supabase.from("inspections").update({ site_id: siteId }).eq("id", inspectionId).is("site_id", null);
+      const pick = autoAssign(hint, toPickClients(rows));
+      if (!pick) return;
+      await supabase.from("inspections").update({ client_id: pick.clientId, address: pick.address }).eq("id", inspectionId).is("client_id", null);
     },
 
     async saveTranscript(noteId, transcript) {
@@ -158,8 +165,9 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
     extractClient: (transcript) => extractClient(env, buildClientMessages(transcript)),
 
     async needsClientHint(inspectionId) {
-      const { data } = await supabase.from("inspections").select("site_id, client_hint").eq("id", inspectionId).maybeSingle();
-      return !!data && data.site_id === null && data.client_hint === null;
+      const { data } = await supabase.from("inspections").select("client_id, address, client_hint").eq("id", inspectionId).maybeSingle();
+      // Da assegnare (e nessun vocale ha ancora nominato il cliente), o assegnato ma senza indirizzo dei lavori.
+      return !!data && ((data.client_id === null && data.client_hint === null) || (data.client_id !== null && data.address === null));
     },
 
     async apply(note, plan: MergePlan) {

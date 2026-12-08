@@ -19,7 +19,13 @@ export type QuotePdfData = {
     email: string | null;
     address: string | null;
   };
-  client: { name: string | null; address: string | null };
+  /** Il cliente con il suo indirizzo e i dati fiscali (questi mancano nelle fotografie vecchie). */
+  client: PdfClient;
+  /**
+   * Dove si fanno i lavori (l'indirizzo del sopralluogo). Nelle fotografie salvate prima del 2026-12-08 non c'e':
+   * li' `client.address` era l'indirizzo del cantiere, e `parseSnapshot` lo sposta qui.
+   */
+  workAddress?: string | null;
   quote: Omit<ClientQuote, "warnings">;
   includedNotes: string | null;
   excludedNotes: string | null;
@@ -27,6 +33,13 @@ export type QuotePdfData = {
   /** Spazio per data e firma di accettazione; manca nelle fotografie salvate prima che si potesse togliere (= si'). */
   signature?: boolean;
 };
+
+export type PdfClient = { name: string | null; address: string | null; taxCode?: string | null; vatNumber?: string | null };
+
+/** Il cliente come esce dal database (`clients`), per il PDF. */
+export function toPdfClient(c: { name: string; address: string | null; tax_code: string | null; vat_number: string | null } | null): PdfClient {
+  return { name: c?.name ?? null, address: c?.address ?? null, taxCode: c?.tax_code ?? null, vatNumber: c?.vat_number ?? null };
+}
 
 export type BusinessRow = {
   business_name?: string | null;
@@ -52,7 +65,8 @@ export function buildPdfData(input: {
   quote: ClientQuote;
   settings: Pick<QuoteSettings, "includedNotes" | "excludedNotes" | "conditions">;
   business: BusinessRow | null;
-  client: { name: string | null; address: string | null };
+  client: PdfClient;
+  workAddress: string | null;
   number: string | null;
   now: Date;
 }): QuotePdfData {
@@ -71,7 +85,13 @@ export function buildPdfData(input: {
       email: b?.contact_email ?? null,
       address: b?.address ?? null,
     },
-    client: input.client,
+    client: {
+      name: input.client.name,
+      address: input.client.address,
+      taxCode: input.client.taxCode ?? null,
+      vatNumber: input.client.vatNumber ?? null,
+    },
+    workAddress: input.workAddress,
     quote,
     includedNotes: input.settings.includedNotes,
     excludedNotes: input.settings.excludedNotes,
@@ -93,10 +113,14 @@ function stableJson(v: unknown): string {
   return JSON.stringify(v) ?? "null";
 }
 
-/** Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data e dati dell'impresa non contano. */
+/**
+ * Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data e dati dell'impresa non contano, e del
+ * cliente solo nome e luogo dei lavori (indirizzo e dati fiscali si correggono in anagrafica, non nel preventivo).
+ */
 export function changedSince(current: QuotePdfData, sent: QuotePdfData | null): boolean {
   if (!sent) return false;
-  const content = (d: QuotePdfData) => stableJson([d.client, d.quote, d.includedNotes, d.excludedNotes, d.conditions]);
+  const content = (d: QuotePdfData) =>
+    stableJson([d.client.name, d.workAddress ?? null, d.quote, d.includedNotes, d.excludedNotes, d.conditions]);
   return content(current) !== content(sent);
 }
 
@@ -105,6 +129,8 @@ export function parseSnapshot(v: unknown): QuotePdfData | null {
   if (!v || typeof v !== "object") return null;
   const d = v as Partial<QuotePdfData>;
   if (d.v !== 1 || typeof d.date !== "string" || !d.quote || !d.business || !d.client) return null;
+  // Fotografia di prima del luogo dei lavori: l'indirizzo del cliente era quello del cantiere.
+  if (!("workAddress" in d)) return { ...(d as QuotePdfData), client: { ...d.client, address: null }, workAddress: d.client.address ?? null };
   return d as QuotePdfData;
 }
 

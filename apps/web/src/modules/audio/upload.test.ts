@@ -52,7 +52,7 @@ describe("uploadVoiceNote con registrazione rapida", () => {
     const { supabase, calls } = fakeSupabase();
     await uploadVoiceNote(supabase, { ...note, createInspection: true });
     expect(calls.map((c) => c.table)).toEqual(["inspections", "voice_notes"]);
-    expect(calls[0].row).toEqual({ id: "i1", site_id: null });
+    expect(calls[0].row).toEqual({ id: "i1" });
   });
 
   it("sopralluogo gia' creato da un tentativo precedente: va avanti", async () => {

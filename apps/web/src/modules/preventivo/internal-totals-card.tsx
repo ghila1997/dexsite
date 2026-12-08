@@ -19,6 +19,8 @@ type Props = {
   aside?: ReactNode;
   /** Sotto: cosa verificare, quando e' partito. */
   children?: ReactNode;
+  /** Preventivo bloccato dopo l'invio: sconto e prezzo finale non si cambiano. */
+  locked?: boolean;
 };
 
 /** Margine credibile solo con tutti i costi noti (costo orario per la manodopera a tempo, acquisto dei materiali). */
@@ -28,7 +30,7 @@ const complete = (t: InternalTotals) => !t.laborWithoutCost && t.missingCost.len
  * Riepilogo economico in cima alla scheda, solo per l'artigiano: una striscia con imponibile, costi e margine.
  * Toccandola si apre il dettaglio (subtotale, sconto, IVA, totale, costi divisi, margine lordo, sconto e prezzo finale).
  */
-export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, aside, children }: Props) {
+export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, aside, children, locked = false }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <section className="tile hero summary" aria-label="Riepilogo economico, riservato">
@@ -103,6 +105,7 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
                 </div>
               )}
             </div>
+            {!locked && (
             <FinalPriceButton
               quoteId={quoteId}
               clientName={clientName}
@@ -113,6 +116,7 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
             >
               <Icon name="edit" size={18} /> Sconto e prezzo finale
             </FinalPriceButton>
+            )}
           </div>
         </Sheet>
       )}

@@ -1,24 +1,16 @@
-export type PickSite = { id: string; address: string; clientId: string; clientName: string; lastUsed: string };
-export type PickClientRef = { id: string; name: string };
+/**
+ * Un cliente per la scelta: il suo indirizzo e gli indirizzi dei suoi sopralluoghi (dal piu' recente, senza doppioni).
+ * `lastUsed`: l'ultimo sopralluogo, o la creazione del cliente.
+ */
+export type PickClient = { id: string; name: string; address: string | null; used: string[]; lastUsed: string };
 
-type RawSite = {
+export type RawPickClient = {
   id: string;
-  address: string;
+  name: string;
+  address: string | null;
   created_at: string;
-  clients: { id: string; name: string } | null;
-  inspections: { started_at: string }[] | null;
+  inspections: { address: string | null; started_at: string }[] | null;
 };
-
-/** Una riga per cantiere ("Anna · Via Olona, 13"), dal piu' usato di recente (ultimo sopralluogo, o creazione). */
-export function toPickSites(rows: RawSite[]): PickSite[] {
-  return rows
-    .filter((r) => r.clients)
-    .map((r) => {
-      const last = (r.inspections ?? []).reduce((m, i) => (i.started_at > m ? i.started_at : m), r.created_at);
-      return { id: r.id, address: r.address, clientId: r.clients!.id, clientName: r.clients!.name, lastUsed: last };
-    })
-    .sort((a, b) => b.lastUsed.localeCompare(a.lastUsed));
-}
 
 export function norm(s: string): string {
   return s
@@ -29,26 +21,49 @@ export function norm(s: string): string {
     .trim();
 }
 
-/** Un cliente con i suoi cantieri (dal piu' usato), per la scelta "prima il cliente, poi il cantiere". */
-export type PickClient = { id: string; name: string; sites: PickSite[]; lastUsed: string };
+/** Indirizzi diversi, nell'ordine dato; "Via Olona 13" e "via olona 13" sono lo stesso. */
+export function uniqueAddresses(list: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of list) {
+    const v = a?.trim();
+    if (!v) continue;
+    const k = norm(v).replace(/[.,]/g, "");
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(v);
+  }
+  return out;
+}
 
-/**
- * Clienti dal piu' usato di recente (il loro cantiere piu' recente); quelli senza cantieri in fondo, per nome.
- * `sites` arriva gia' ordinato da `toPickSites`.
- */
-export function toPickClients(sites: PickSite[], clients: PickClientRef[]): PickClient[] {
-  const byClient = new Map<string, PickSite[]>();
-  for (const s of sites) byClient.set(s.clientId, [...(byClient.get(s.clientId) ?? []), s]);
-  return clients
-    .map((c) => {
-      const own = byClient.get(c.id) ?? [];
-      return { id: c.id, name: c.name, sites: own, lastUsed: own[0]?.lastUsed ?? "" };
+/** Clienti dal piu' usato di recente; a parita', per nome. */
+export function toPickClients(rows: RawPickClient[]): PickClient[] {
+  return rows
+    .map((r) => {
+      const insp = [...(r.inspections ?? [])].sort((a, b) => b.started_at.localeCompare(a.started_at));
+      return {
+        id: r.id,
+        name: r.name,
+        address: r.address?.trim() || null,
+        used: uniqueAddresses(insp.map((i) => i.address)),
+        lastUsed: insp[0]?.started_at ?? r.created_at,
+      };
     })
     .sort((a, b) => b.lastUsed.localeCompare(a.lastUsed) || a.name.localeCompare(b.name, "it"));
 }
 
-/** Ricerca per nome del cliente o indirizzo di uno dei suoi cantieri. */
+/** L'indirizzo proposto per un nuovo sopralluogo: l'ultimo usato con lui, altrimenti il suo. */
+export function defaultAddress(c: Pick<PickClient, "address" | "used">): string {
+  return c.used[0] ?? c.address ?? "";
+}
+
+/** Gli indirizzi da toccare per sceglierne uno: quelli gia' usati e il suo. */
+export function addressChoices(c: Pick<PickClient, "address" | "used">): string[] {
+  return uniqueAddresses([...c.used, c.address]).slice(0, 6);
+}
+
+/** Ricerca per nome o per uno dei suoi indirizzi. */
 export function filterPickClients(clients: PickClient[], query: string): PickClient[] {
   const q = norm(query);
-  return q ? clients.filter((c) => norm([c.name, ...c.sites.map((s) => s.address)].join(" ")).includes(q)) : clients;
+  return q ? clients.filter((c) => norm([c.name, c.address ?? "", ...c.used].join(" ")).includes(q)) : clients;
 }

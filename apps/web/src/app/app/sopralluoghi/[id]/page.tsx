@@ -17,15 +17,18 @@ import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
 import { RepriceNotice } from "@/modules/preventivo/reprice";
 import { currentPricingPatch, PROFILE_PRICING, pricingChanged, rowToSettings } from "@/modules/preventivo/settings";
 import { countWarnings, sendBlockers } from "@/modules/preventivo/summary";
-import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot } from "@/modules/invio/data";
+import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot, toPdfClient } from "@/modules/invio/data";
 import { SentInfo } from "@/modules/invio/sent-info";
 import { StatusPop } from "@/modules/stato/status-pop";
 import { toLostReason, toStatus } from "@/modules/stato/status";
 import { Icon } from "@/modules/aspetto/icons";
 import { AssignBox } from "@/modules/stato/assign-box";
+import { LockedNotice } from "@/modules/stato/locked-notice";
 import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
 import { matchHint, parseHint } from "@/modules/stato/hint";
+import { toPickClients } from "@/modules/stato/pick";
+import { coordsOf, mapsUrl } from "@/modules/stato/location";
 import { jobTitle, provisionalTitle } from "@/modules/stato/title";
 import { TitleEdit } from "@/modules/stato/title-edit";
 
@@ -65,7 +68,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     { data: photoRows },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("inspections").select("id, site_id, status, started_at, closed_at, client_hint, title, sites(address, clients(id, name))").eq("id", id).maybeSingle(),
+    supabase.from("inspections").select("id, client_id, address, lat, lng, location_accuracy, status, started_at, closed_at, client_hint, title, clients(id, name, address, tax_code, vat_number)").eq("id", id).maybeSingle(),
     supabase
       .from("voice_notes")
       .select("id, storage_path, duration_ms, created_at, status, error, transcript")
@@ -104,16 +107,14 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     return url ? [{ id: p.id, itemId: p.item_id, url, path: p.storage_path, pending: false, createdAt: Date.parse(p.created_at) }] : [];
   });
 
-  const site = inspection.sites;
-  const client = site?.clients;
+  const client = inspection.clients;
   // Nato dal microfono e non ancora assegnato: il cliente detto nel vocale, confrontato dal codice, resta una proposta.
-  // (Con un cantiere unico l'elaborazione lo assegna da sola, senza avvisi: si corregge da «⋯» › Cambia cliente.)
+  // (Con un cliente unico l'elaborazione lo assegna da sola, senza avvisi: si corregge da «⋯» › Cambia cliente.)
   let suggestion = null;
   const hint = parseHint(inspection.client_hint);
-  if (hint && !site) {
-    const { data: siteRows } = await supabase.from("sites").select("id, address, clients(id, name)");
-    const refs = (siteRows ?? []).flatMap((r) => (r.clients ? [{ id: r.id, address: r.address, clientId: r.clients.id, clientName: r.clients.name }] : []));
-    suggestion = matchHint(hint, refs);
+  if (hint && !client) {
+    const { data: clientRows } = await supabase.from("clients").select("id, name, address, created_at, inspections(address, started_at)");
+    suggestion = matchHint(hint, toPickClients(clientRows ?? []));
   }
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
@@ -122,12 +123,13 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
   const sent = parseSnapshot(quoteRow.sent_snapshot);
   // Confronto con quello inviato: contano solo i contenuti per il cliente (data e numero no).
   const changed = changedSince(
-    buildPdfData({ quote, settings, business: null, client: { name: client?.name ?? null, address: site?.address ?? null }, number: null, now: new Date() }),
+    buildPdfData({ quote, settings, business: null, client: toPdfClient(client), workAddress: inspection.address, number: null, now: new Date() }),
     sent,
   );
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
   const rooms = buildClientQuote(items, { ...settings, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const kinds = buildClientQuote(items, { ...settings, groupMode: "kind" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  const mapHref = mapsUrl(inspection);
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
   const job = jobTitle(inspection.title, provisionalTitle(items, quote));
 
@@ -136,37 +138,47 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       <header className="topbar job-bar">
         <BackButton fallback={backHref} />
         <div className="ttl">
-          <span>{site ? (client?.name ?? "Sopralluogo") : "Da assegnare"}</span>
+          <span>{client ? client.name : "Da assegnare"}</span>
           <TitleEdit key={job.text ?? ""} inspectionId={inspection.id} title={job.text} provisional={job.provisional} />
           <small>
-            {site ? `${site.address} · ` : ""}
-            {new Date(inspection.started_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })} ·{" "}
-            {inspection.status === "open" ? "aperto" : "chiuso"}
+            {client && mapHref && (
+              <>
+                <a className="map-link" href={mapHref} target="_blank" rel="noopener noreferrer">
+                  {inspection.address ?? "Posizione"}
+                </a>
+                {" · "}
+              </>
+            )}
+            {new Date(inspection.started_at).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}
+            {closed ? " · bloccato" : ""}
           </small>
         </div>
         <InspectionMenu
           inspectionId={inspection.id}
           closed={closed}
-          assigned={!!site}
+          clientId={client?.id ?? null}
+          address={inspection.address}
+          coords={coordsOf(inspection)}
           quoteSent={quoteSent}
           clientName={client?.name ?? null}
           backHref={backHref}
         />
       </header>
 
-      {!site && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
+      {!client && <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} />}
 
       <InternalTotalsCard
         totals={totals}
         quote={quote}
         clientName={client?.name ?? null}
         quoteId={quoteRow.id}
+        locked={closed}
         aside={<StatusPop quoteId={quoteRow.id} status={toStatus(quoteRow.status)} lostReason={toLostReason(quoteRow.lost_reason)} />}
       >
         {sent && quoteRow.sent_at && (
           <SentInfo quoteId={quoteRow.id} number={formatQuoteNumber(quoteRow.number_year, quoteRow.number)} sentAt={quoteRow.sent_at} changed={changed} />
         )}
-        {quoteRow.status === "sent" && pricingChanged(quoteRow, profile) && <RepriceNotice quoteId={quoteRow.id} patch={currentPricingPatch(profile)} />}
+        {!closed && quoteRow.status === "sent" && pricingChanged(quoteRow, profile) && <RepriceNotice quoteId={quoteRow.id} patch={currentPricingPatch(profile)} />}
         <HeroWarnings inspectionId={inspection.id} warnings={quote.warnings} startOpen={closed} />
       </InternalTotalsCard>
 
@@ -200,6 +212,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         catalog={catalog}
         pricing={pricingOf(settings)}
         numbers={lineNumbers(quote)}
+        locked={closed}
+        lockedNotice={<LockedNotice inspectionId={inspection.id} quoteSent={quoteSent} clientName={client?.name ?? null} />}
         notesCount={notes?.length ?? 0}
         notes={
           !notes || notes.length === 0 ? (
@@ -219,7 +233,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
                         </span>
                       </span>
                       {/* Mentre l'AI lo sta elaborando non si elimina: lo farebbe a meta'. */}
-                      {(n.status === "done" || n.status === "error") && <VoiceNoteDelete noteId={n.id} label={`Vocale ${i + 1}`} />}
+                      {!closed && (n.status === "done" || n.status === "error") && <VoiceNoteDelete noteId={n.id} label={`Vocale ${i + 1}`} />}
                     </span>
                     {url ? <audio controls preload="none" src={url} /> : <span className="error">File non disponibile</span>}
                     {n.transcript && (
@@ -241,7 +255,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         ownerId={user.id}
         inspectionId={inspection.id}
         status={inspection.status as "open" | "closed"}
-        assigned={!!site}
+        assigned={!!client}
+        processing={processing}
         clientName={client?.name ?? null}
         quote={{
           id: quoteRow.id,

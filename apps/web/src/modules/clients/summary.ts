@@ -1,12 +1,14 @@
 import type { Job } from "@/modules/stato/overview";
 
-export type ClientRow = { id: string; name: string; created_at: string; sites: { address: string }[] | null };
+export type ClientRow = { id: string; name: string; created_at: string; address: string | null };
 
 export type ClientSummary = {
   id: string;
   name: string;
+  /** L'indirizzo del cliente. */
   address: string | null;
-  siteCount: number;
+  /** Il suo indirizzo e quelli dei suoi lavori: per la ricerca. */
+  addresses: string[];
   jobCount: number;
   /** L'ultimo lavoro (sopralluogo piu' recente), se c'e'. */
   last: Job | null;
@@ -39,8 +41,8 @@ export function summarizeClients(clients: ClientRow[], jobs: Job[]): ClientSumma
       return {
         id: c.id,
         name: c.name,
-        address: c.sites?.[0]?.address ?? null,
-        siteCount: c.sites?.length ?? 0,
+        address: c.address,
+        addresses: [c.address, ...own.map((j) => j.address)].filter((a): a is string => !!a),
         jobCount: own.length,
         last,
         waiting: own.some((j) => j.status === "sent"),
@@ -51,10 +53,10 @@ export function summarizeClients(clients: ClientRow[], jobs: Job[]): ClientSumma
 }
 
 /** Cerca nel nome e negli indirizzi, senza badare a maiuscole e accenti. */
-export function matchesQuery(client: { name: string; sites: { address: string }[] | null }, query: string): boolean {
+export function matchesQuery(client: Pick<ClientSummary, "name" | "addresses">, query: string): boolean {
   const q = norm(query);
   if (!q) return true;
-  return [client.name, ...(client.sites ?? []).map((s) => s.address)].some((t) => norm(t).includes(q));
+  return [client.name, ...client.addresses].some((t) => norm(t).includes(q));
 }
 
 export type ClientTotals = { waiting: number; won: number; quotes: number };
