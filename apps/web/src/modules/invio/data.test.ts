@@ -78,7 +78,7 @@ describe("buildPdfData: nel PDF solo quello che vede il cliente", () => {
   it("dati dell'impresa e del cliente, data di Roma", () => {
     const d = data([]);
     expect(d.business.name).toBe("Rossi Imbiancature");
-    expect(d.client).toEqual({ name: "Bianchi", address: "Via Verdi 3, Bergamo", taxCode: "BNCMRA70A01A794X", vatNumber: null });
+    expect(d.client).toEqual({ name: "Bianchi", address: "Via Verdi 3, Bergamo", taxCode: "BNCMRA70A01A794X", vatNumber: null, phone: null, email: null });
     expect(d.workAddress).toBe("Via Roma 1");
     expect(d.date).toBe("2026-12-07");
   });

@@ -34,11 +34,28 @@ export type QuotePdfData = {
   signature?: boolean;
 };
 
-export type PdfClient = { name: string | null; address: string | null; taxCode?: string | null; vatNumber?: string | null };
+export type PdfClient = {
+  name: string | null;
+  address: string | null;
+  taxCode?: string | null;
+  vatNumber?: string | null;
+  /** Contatti del cliente (mancano nelle fotografie salvate prima del 2026-12-08). */
+  phone?: string | null;
+  email?: string | null;
+};
 
 /** Il cliente come esce dal database (`clients`), per il PDF. */
-export function toPdfClient(c: { name: string; address: string | null; tax_code: string | null; vat_number: string | null } | null): PdfClient {
-  return { name: c?.name ?? null, address: c?.address ?? null, taxCode: c?.tax_code ?? null, vatNumber: c?.vat_number ?? null };
+export function toPdfClient(
+  c: { name: string; address: string | null; tax_code: string | null; vat_number: string | null; phone?: string | null; email?: string | null } | null,
+): PdfClient {
+  return {
+    name: c?.name ?? null,
+    address: c?.address ?? null,
+    taxCode: c?.tax_code ?? null,
+    vatNumber: c?.vat_number ?? null,
+    phone: c?.phone ?? null,
+    email: c?.email ?? null,
+  };
 }
 
 export type BusinessRow = {
@@ -90,6 +107,8 @@ export function buildPdfData(input: {
       address: input.client.address,
       taxCode: input.client.taxCode ?? null,
       vatNumber: input.client.vatNumber ?? null,
+      phone: input.client.phone ?? null,
+      email: input.client.email ?? null,
     },
     workAddress: input.workAddress,
     quote,

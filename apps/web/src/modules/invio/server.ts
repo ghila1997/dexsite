@@ -31,7 +31,7 @@ export async function loadQuoteForPdf(supabase: Db, quoteId: string, now: Date):
   if (!q) return null;
 
   const [{ data: inspection }, { data: profile }, { data: itemRows }] = await Promise.all([
-    supabase.from("inspections").select("address, clients(name, address, tax_code, vat_number)").eq("id", q.inspection_id).maybeSingle(),
+    supabase.from("inspections").select("address, clients(name, address, tax_code, vat_number, phone, email)").eq("id", q.inspection_id).maybeSingle(),
     supabase.from("profiles").select(`business_name, vat_number, phone, contact_email, address, logo_path, pdf_signature, ${PROFILE_PRICING}`).maybeSingle(),
     supabase.from("inspection_items").select("*").eq("inspection_id", q.inspection_id).order("sort_order", { ascending: true }),
   ]);

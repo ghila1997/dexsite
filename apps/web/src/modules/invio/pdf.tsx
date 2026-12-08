@@ -1,6 +1,5 @@
 import path from "node:path";
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import type { ReactNode } from "react";
 import { PDF_COLORS } from "@/modules/aspetto/theme";
 import { formatEuro } from "@/modules/prezzi/format";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
@@ -38,47 +37,58 @@ const PAD_X = 48;
 // Colonne della tabella: numero, descrizione (il resto), quantita', prezzo, importo.
 const W = { num: 18, qty: 62, price: 62, amount: 74 };
 
+// A4: 595,28 x 841,89 pt. La pagina ha tre zone fisse (2026-12-08): intestazione e dati in alto, la tabella che riempie
+// il foglio, e in fondo note, totali e firma. Con 3 righe o con 30 il foglio ha la stessa forma.
+const PAGE_H = 841.89;
 const s = StyleSheet.create({
-  page: { paddingTop: 40, paddingBottom: 58, paddingHorizontal: PAD_X, fontFamily: "Inter", fontSize: 9, color: C.ink, lineHeight: 1.42 },
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 16, borderBottomWidth: 0.9, borderBottomColor: C.ink },
-  logo: { width: 150, height: 52, objectFit: "contain", objectPositionX: 0, marginBottom: 8 },
-  biz: { fontFamily: "Serif", fontWeight: 600, fontSize: 19, lineHeight: 1.15, marginBottom: 4 },
-  bizSmall: { fontFamily: "Serif", fontWeight: 600, fontSize: 13, lineHeight: 1.2, marginBottom: 3 },
+  page: { paddingTop: 42, paddingBottom: 60, paddingHorizontal: PAD_X, fontFamily: "Inter", fontSize: 9, color: C.ink, lineHeight: 1.42 },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", minHeight: 96, paddingBottom: 12, borderBottomWidth: 1.2, borderBottomColor: C.ink },
+  logo: { width: 170, height: 52, objectFit: "contain", objectPositionX: 0, marginBottom: 8 },
+  biz: { fontFamily: "Serif", fontWeight: 600, fontSize: 22, lineHeight: 1.12, marginBottom: 5 },
+  bizWithLogo: { fontFamily: "Serif", fontWeight: 600, fontSize: 16, lineHeight: 1.15, marginBottom: 4 },
   soft: { color: C.soft },
-  kick: { fontSize: 7, letterSpacing: 1.1, textTransform: "uppercase", color: C.soft, fontWeight: 500 },
-  docNum: { fontFamily: "Serif", fontSize: 22, lineHeight: 1.1, marginTop: 3 },
-  meta: { flexDirection: "row", paddingVertical: 12, borderBottomWidth: 0.75, borderBottomColor: C.line },
-  metaCol: { flex: 1, paddingRight: 16 },
+  kick: { fontSize: 7, letterSpacing: 1.1, textTransform: "uppercase", color: C.soft, fontWeight: 500, marginBottom: 3 },
+  docBox: { alignItems: "flex-end", minWidth: 150 },
+  // Dati con l'etichetta sempre presente: se manca il valore resta lo spazio, come in un modulo.
+  field: { flexDirection: "row", alignItems: "baseline", marginTop: 1.5 },
+  fieldLabel: { width: 52, fontSize: 7.5, lineHeight: 1.3, color: C.soft },
+  fieldValue: { fontSize: 8.5, lineHeight: 1.3, color: C.body },
+  docNum: { fontFamily: "Serif", fontSize: 24, lineHeight: 1.05, marginBottom: 8 },
+  meta: { flexDirection: "row", minHeight: 74, paddingVertical: 11, borderBottomWidth: 0.75, borderBottomColor: C.rule },
+  metaCol: { flex: 1, paddingRight: 20 },
   strong: { fontWeight: 600 },
-  intro: { fontFamily: "Serif", fontStyle: "italic", fontSize: 10, lineHeight: 1.45, color: C.body, paddingTop: 11 },
-  th: { flexDirection: "row", marginTop: 12, paddingBottom: 5, borderBottomWidth: 0.9, borderBottomColor: C.ink },
+  intro: { fontFamily: "Serif", fontStyle: "italic", fontSize: 10, lineHeight: 1.45, color: C.body, paddingTop: 12 },
+  th: { flexDirection: "row", marginTop: 14, paddingBottom: 5, borderBottomWidth: 1.2, borderBottomColor: C.ink },
   thText: { fontSize: 7, letterSpacing: 1, textTransform: "uppercase", color: C.soft, fontWeight: 500 },
-  room: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingTop: 11, paddingBottom: 3, borderBottomWidth: 0.75, borderBottomColor: C.rule },
+  room: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", paddingTop: 12, paddingBottom: 3, borderBottomWidth: 0.75, borderBottomColor: C.rule },
   roomName: { fontFamily: "Serif", fontSize: 11.5, lineHeight: 1.2 },
   roomTotal: { fontFamily: "Serif", fontSize: 10.5, lineHeight: 1.2 },
   roomNote: { fontFamily: "Serif", fontStyle: "italic", fontSize: 9, color: C.body, paddingTop: 4 },
-  row: { flexDirection: "row", paddingVertical: 4.5, borderBottomWidth: 0.75, borderBottomColor: C.line },
+  row: { flexDirection: "row", paddingVertical: 6, borderBottomWidth: 0.75, borderBottomColor: C.line },
   num: { width: W.num, color: C.faint },
   desc: { flex: 1, paddingRight: 10 },
   sub: { fontSize: 8, color: C.soft, marginTop: 1 },
   cell: { textAlign: "right" },
-  totals: { marginTop: 14, marginLeft: "auto", width: 218 },
+  // Lo spazio vuoto sotto la tabella: spinge in fondo al foglio la zona dei totali.
+  grow: { flexGrow: 1, minHeight: 18 },
+  bottom: { borderTopWidth: 0.75, borderTopColor: C.rule, paddingTop: 14 },
+  bottomRow: { flexDirection: "row", minHeight: 84 },
+  notes: { flex: 1, paddingRight: 28, fontSize: 8, lineHeight: 1.45, color: C.body },
+  noteBlock: { marginBottom: 9 },
+  totals: { width: 218 },
   totRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
-  grand: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 6, paddingVertical: 7, borderTopWidth: 0.9, borderTopColor: C.ink },
+  grand: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 6, paddingVertical: 7, borderTopWidth: 1.2, borderTopColor: C.ink },
   grandText: { fontFamily: "Serif", fontSize: 15, lineHeight: 1.1 },
   // Doppia riga sotto il totale, come nei conti scritti a mano.
   double: { borderTopWidth: 0.9, borderTopColor: C.ink, borderBottomWidth: 0.9, borderBottomColor: C.ink, height: 2.6 },
-  cols: { flexDirection: "row", marginTop: 18, fontSize: 8, lineHeight: 1.45, color: C.body },
-  col: { flex: 1, paddingRight: 16 },
-  colHead: { marginBottom: 4 },
   bullet: { flexDirection: "row", marginBottom: 1.5 },
-  sign: { flexDirection: "row", justifyContent: "space-between", marginTop: 28 },
-  signBox: { width: 172, borderTopWidth: 0.75, borderTopColor: C.ink, paddingTop: 4, fontSize: 7.5, color: C.soft },
+  sign: { flexDirection: "row", justifyContent: "space-between", marginTop: 26 },
+  signBox: { width: 190, borderTopWidth: 0.75, borderTopColor: C.ink, paddingTop: 4, fontSize: 7.5, color: C.soft },
   // lineHeight 1: con quella della pagina il testo calcolato (render) finisce fuori dal foglio.
   footLeft: { position: "absolute", bottom: 26, left: PAD_X, fontSize: 7, lineHeight: 1, letterSpacing: 0.3, color: C.faint },
   // Il numero di pagina (render) si misura vuoto: larghezza fissa per allinearlo a destra, e misurato dall'alto
-  // (A4 alto 841,89 pt) perche' con "bottom" finirebbe fuori dal foglio.
-  footRight: { position: "absolute", top: 841.89 - 26 - 7, right: PAD_X, width: 140, textAlign: "right", fontSize: 7, lineHeight: 1, letterSpacing: 0.3, color: C.faint },
+  // perche' con "bottom" finirebbe fuori dal foglio.
+  footRight: { position: "absolute", top: PAGE_H - 26 - 7, right: PAD_X, width: 140, textAlign: "right", fontSize: 7, lineHeight: 1, letterSpacing: 0.3, color: C.faint },
 });
 
 const t = pdfText;
@@ -158,90 +168,151 @@ function Totals({ data }: { data: QuotePdfData }) {
   );
 }
 
-function Group({ g, numbers, prices, tail }: { g: ClientGroup; numbers: Record<string, number>; prices: boolean; tail?: ReactNode }) {
-  const lines = tail ? g.lines.slice(0, -1) : g.lines;
-  const last = tail ? g.lines[g.lines.length - 1] : undefined;
+/** La zona in fondo al foglio: note e condizioni a sinistra, totali a destra, poi la firma. C'e' sempre, anche vuota a sinistra. */
+function Bottom({ data }: { data: QuotePdfData }) {
+  const q = data.quote;
+  const notIncluded = q.notIncluded.length > 0 || data.excludedNotes;
   return (
-    <View>
-      {g.label && (
-        <View wrap={false}>
-          <View style={s.room}>
-            <Text style={s.roomName}>{t(g.label)}</Text>
-            <Text style={s.roomTotal}>{formatEuro(g.total)}</Text>
-          </View>
-          {g.notes.length > 0 && <Text style={s.roomNote}>{sentence(g.notes)}.</Text>}
+    <View style={s.bottom}>
+      <View style={s.bottomRow}>
+        <View style={s.notes}>
+          {data.includedNotes && (
+            <View style={s.noteBlock}>
+              <Text style={s.kick}>Compreso nel prezzo</Text>
+              <Text>{t(data.includedNotes)}</Text>
+            </View>
+          )}
+          {notIncluded && (
+            <View style={s.noteBlock}>
+              <Text style={s.kick}>Non compreso</Text>
+              {q.notIncluded.map((x, i) => (
+                <View key={i} style={s.bullet}>
+                  <Text>• </Text>
+                  <Text style={{ flex: 1 }}>{t(x)}</Text>
+                </View>
+              ))}
+              {data.excludedNotes && <Text>{t(data.excludedNotes)}</Text>}
+            </View>
+          )}
+          {data.conditions && (
+            <View style={s.noteBlock}>
+              <Text style={s.kick}>Condizioni</Text>
+              <Text>{t(data.conditions)}</Text>
+            </View>
+          )}
         </View>
-      )}
-      {lines.map((l) => (
-        <Line key={l.id} l={l} n={numbers[l.id]} prices={prices} />
-      ))}
-      {/* L'ultima riga e i totali vanno a capo insieme: il totale non resta mai da solo in cima a una pagina. */}
-      {tail && (
-        <View wrap={false}>
-          {last && <Line l={last} n={numbers[last.id]} prices={prices} />}
-          {tail}
+        <Totals data={data} />
+      </View>
+      {data.signature !== false && (
+        <View style={s.sign}>
+          <Text style={s.signBox}>Data</Text>
+          <Text style={s.signBox}>Firma per accettazione</Text>
         </View>
       )}
     </View>
   );
 }
 
-function Column({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * L'ultima riga, lo spazio che resta e la zona in fondo vanno insieme: riempiono il foglio fino in fondo, e se non
+ * ci stanno passano insieme alla pagina dopo (i totali non restano mai da soli).
+ */
+function Tail({
+  last,
+  head,
+  numbers,
+  prices,
+  data,
+}: {
+  last?: ClientLine;
+  /** Il gruppo dell'ultima riga, se e' anche la sua prima: il titolo non resta staccato dalla riga. */
+  head?: ClientGroup;
+  numbers: Record<string, number>;
+  prices: boolean;
+  data: QuotePdfData;
+}) {
   return (
-    <View style={s.col} wrap={false}>
-      <Text style={[s.kick, s.colHead]}>{title}</Text>
-      {children}
+    <View wrap={false} style={{ flexGrow: 1 }}>
+      {head && <GroupHead g={head} />}
+      {last && <Line l={last} n={numbers[last.id]} prices={prices} />}
+      <View style={s.grow} />
+      <Bottom data={data} />
+    </View>
+  );
+}
+
+/** Un dato con la sua etichetta: "P.IVA  01234567890", o solo "P.IVA" se non c'e'. */
+// Larghezze esplicite: con flex il testo viene misurato stretto e ogni riga prende il doppio dell'altezza.
+const META_W = (595.28 - 2 * PAD_X) / 2 - 20;
+function Field({ label, value, span }: { label: string; value: string | null | undefined; span: number }) {
+  return (
+    <View style={s.field}>
+      <Text style={s.fieldLabel}>{label}</Text>
+      <Text style={[s.fieldValue, { width: span - 52 }]}>{value ? t(value) : " "}</Text>
+    </View>
+  );
+}
+
+function GroupHead({ g }: { g: ClientGroup }) {
+  if (!g.label) return null;
+  return (
+    <View wrap={false}>
+      <View style={s.room}>
+        <Text style={s.roomName}>{t(g.label)}</Text>
+        <Text style={s.roomTotal}>{formatEuro(g.total)}</Text>
+      </View>
+      {g.notes.length > 0 && <Text style={s.roomNote}>{sentence(g.notes)}.</Text>}
     </View>
   );
 }
 
 export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | null }) {
   const { business: b, client: c, quote: q } = data;
-  const contacts = [b.phone, b.email].filter(Boolean).join(" · ");
-  const place = [b.address, b.vatNumber ? `P.IVA ${b.vatNumber}` : null].filter(Boolean).join(" · ");
   // Lo stesso numero che l'artigiano vede sulla riga nella scheda del sopralluogo.
   const numbers = lineNumbers(q);
   // "Solo il totale" ovunque: le colonne dei prezzi non servono.
   const prices = q.groups.some((g) => !g.totalOnly);
   const title = data.number ? `Preventivo n. ${data.number}` : "Preventivo (bozza)";
-  const lastGroup = q.groups.length - 1;
-  const notIncluded = q.notIncluded.length > 0 || data.excludedNotes;
+  const groups = q.groups;
+  const lastGroup = groups[groups.length - 1];
+  const lastLine = lastGroup?.lines[lastGroup.lines.length - 1];
   return (
     <Document title={title} author={b.name ?? undefined} creator="Cantiere" producer="Cantiere" language="it">
       <Page size="A4" style={s.page}>
         <View style={s.top}>
-          <View style={{ maxWidth: 300 }}>
+          <View style={{ width: 320 }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- Image del PDF, non un'immagine HTML */}
             {logo && <Image style={s.logo} src={{ data: logo.data, format: logo.format }} />}
-            {b.name && <Text style={logo ? s.bizSmall : s.biz}>{t(b.name)}</Text>}
-            {place && <Text style={s.soft}>{t(place)}</Text>}
-            {contacts && <Text style={s.soft}>{t(contacts)}</Text>}
+            <Text style={logo ? s.bizWithLogo : s.biz}>{b.name ? t(b.name) : " "}</Text>
+            <Field label="Indirizzo" value={b.address} span={320} />
+            <Field label="P.IVA" value={b.vatNumber} span={320} />
+            <Field label="Telefono" value={b.phone} span={320} />
+            <Field label="Email" value={b.email} span={320} />
           </View>
-          <View style={{ alignItems: "flex-end" }}>
+          <View style={s.docBox}>
             <Text style={s.kick}>Preventivo</Text>
             <Text style={s.docNum}>{data.number ? `N. ${data.number}` : "Bozza"}</Text>
+            <Text style={s.fieldValue}>
+              <Text style={s.fieldLabel}>Data </Text>
+              {longDate(data.date)}
+            </Text>
           </View>
         </View>
 
         <View style={s.meta}>
           <View style={s.metaCol}>
             <Text style={s.kick}>Cliente</Text>
-            {c.name && <Text style={s.strong}>{t(c.name)}</Text>}
-            {c.address && <Text>{t(c.address)}</Text>}
-            {c.taxCode && <Text style={s.soft}>C.F. {t(c.taxCode)}</Text>}
-            {c.vatNumber && <Text style={s.soft}>P.IVA {t(c.vatNumber)}</Text>}
-          </View>
-          <View style={s.metaCol}>
-            {data.workAddress && (
-              <>
-                <Text style={s.kick}>Luogo dei lavori</Text>
-                <Text>{t(data.workAddress)}</Text>
-              </>
-            )}
+            <Text style={[s.strong, { marginBottom: 2 }]}>{c.name ? t(c.name) : " "}</Text>
+            <Field label="Indirizzo" value={c.address} span={META_W} />
+            <Field label="C.F." value={c.taxCode} span={META_W} />
+            <Field label="P.IVA" value={c.vatNumber} span={META_W} />
+            <Field label="Telefono" value={c.phone} span={META_W} />
+            <Field label="Email" value={c.email} span={META_W} />
           </View>
           <View style={[s.metaCol, { paddingRight: 0 }]}>
-            <Text style={s.kick}>Data</Text>
-            <Text>{longDate(data.date)}</Text>
+            <Text style={s.kick}>Luogo dei lavori</Text>
+            <Text style={[s.strong, { marginBottom: 2 }]}> </Text>
+            <Field label="Indirizzo" value={data.workAddress || c.address} span={META_W} />
           </View>
         </View>
 
@@ -255,43 +326,25 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
           {prices && <Text style={[s.thText, s.cell, { width: W.amount }]}>Importo</Text>}
         </View>
 
-        {q.groups.map((g, i) => (
-          <Group key={g.key} g={g} numbers={numbers} prices={prices} tail={i === lastGroup ? <Totals data={data} /> : undefined} />
-        ))}
-        {q.groups.length === 0 && <Totals data={data} />}
-
-        {(data.includedNotes || notIncluded || data.conditions) && (
-          <View style={s.cols}>
-            {data.includedNotes && (
-              <Column title="Compreso nel prezzo">
-                <Text>{t(data.includedNotes)}</Text>
-              </Column>
-            )}
-            {notIncluded && (
-              <Column title="Non compreso">
-                {q.notIncluded.map((x, i) => (
-                  <View key={i} style={s.bullet}>
-                    <Text>• </Text>
-                    <Text style={{ flex: 1 }}>{t(x)}</Text>
-                  </View>
-                ))}
-                {data.excludedNotes && <Text>{t(data.excludedNotes)}</Text>}
-              </Column>
-            )}
-            {data.conditions && (
-              <Column title="Condizioni">
-                <Text>{t(data.conditions)}</Text>
-              </Column>
-            )}
-          </View>
-        )}
-
-        {data.signature !== false && (
-          <View style={s.sign} wrap={false}>
-            <Text style={s.signBox}>Data</Text>
-            <Text style={s.signBox}>Firma per accettazione</Text>
-          </View>
-        )}
+        {groups.map((g) => {
+          const lines = g.lines.filter((l) => l !== lastLine);
+          // Gruppo con la sola ultima riga: titolo e riga vanno nella coda, insieme ai totali.
+          if (lines.length === 0 && g === lastGroup) return null;
+          const [first, ...rest] = lines;
+          return (
+            <View key={g.key}>
+              {/* Il titolo del gruppo va a capo con la sua prima riga: mai da solo in fondo alla pagina. */}
+              <View wrap={false}>
+                <GroupHead g={g} />
+                {first && <Line l={first} n={numbers[first.id]} prices={prices} />}
+              </View>
+              {rest.map((l) => (
+                <Line key={l.id} l={l} n={numbers[l.id]} prices={prices} />
+              ))}
+            </View>
+          );
+        })}
+        <Tail last={lastLine} head={lastGroup && lastGroup.lines.length === 1 ? lastGroup : undefined} numbers={numbers} prices={prices} data={data} />
 
         <Text style={s.footLeft} fixed>
           {t([b.name, data.number ? `Preventivo n. ${data.number}` : "Bozza"].filter(Boolean).join(" · "))}

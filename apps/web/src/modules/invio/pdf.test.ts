@@ -45,19 +45,33 @@ function item(p: Partial<DocItem>): DocItem {
 function objects(pdf: Buffer): Map<string, { dict: string; stream: string | null }> {
   const raw = pdf.toString("latin1");
   const out = new Map<string, { dict: string; stream: string | null }>();
-  for (const m of raw.matchAll(/(\d+) 0 obj([\s\S]*?)endobj/g)) {
-    const body = m[2];
-    const at = body.indexOf("stream");
+  // Si legge la lunghezza dichiarata del flusso: nei dati compressi possono comparire "stream" o "endobj".
+  const head = /(\d+) 0 obj/g;
+  let m: RegExpExecArray | null;
+  while ((m = head.exec(raw))) {
+    const start = head.lastIndex;
+    const end = raw.indexOf("endobj", start);
+    const at = raw.indexOf("stream", start);
+    if (at < 0 || at > end) {
+      out.set(m[1], { dict: raw.slice(start, end), stream: null });
+      continue;
+    }
+    const dict = raw.slice(start, at);
+    const len = dict.match(/\/Length (\d+)(?! \d+ R)/);
+    let from = at + 6;
+    if (raw[from] === "\r") from++;
+    if (raw[from] === "\n") from++;
     let stream: string | null = null;
-    if (at >= 0) {
-      const data = body.slice(at + 6).replace(/^\r?\n/, "").replace(/\r?\nendstream\s*$/, "").replace(/endstream\s*$/, "");
+    if (len) {
+      const data = raw.slice(from, from + Number(len[1]));
       try {
         stream = inflateSync(Buffer.from(data, "latin1")).toString("latin1");
       } catch {
         stream = null;
       }
+      head.lastIndex = from + Number(len[1]);
     }
-    out.set(m[1], { dict: at >= 0 ? body.slice(0, at) : body, stream });
+    out.set(m[1], { dict, stream });
   }
   return out;
 }
@@ -157,8 +171,8 @@ describe("renderQuotePdf", () => {
     const pdf = await renderQuotePdf(sample(60), null);
     expect(pages(pdf)).toBeGreaterThan(1);
     expect(text(pdf)).toContain("Pagina 2 di");
-    expect(text(pdf)).toContain("LUOGO DEI LAVORIVia Roma 1, Seriate");
-    expect(text(pdf)).toContain("C.F. DNGMRA70A01A794X");
+    expect(text(pdf)).toContain("LUOGO DEI LAVORI IndirizzoVia Roma 1, Seriate");
+    expect(text(pdf)).toContain("C.F.DNGMRA70A01A794X");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
   }, 20_000);
 
