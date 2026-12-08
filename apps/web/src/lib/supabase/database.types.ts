@@ -350,6 +350,7 @@ export type Database = {
           contact_email: string | null;
           address: string | null;
           logo_path: string | null;
+          terms_accepted_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -374,6 +375,7 @@ export type Database = {
           contact_email?: string | null;
           address?: string | null;
           logo_path?: string | null;
+          terms_accepted_at?: string | null;
         };
         Update: {
           business_name?: string | null;
@@ -397,6 +399,7 @@ export type Database = {
           contact_email?: string | null;
           address?: string | null;
           logo_path?: string | null;
+          terms_accepted_at?: string | null;
         };
         Relationships: [];
       };

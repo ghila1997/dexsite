@@ -93,40 +93,221 @@ h3 {
   align-items: center;
 }
 
-.center-page {
+/* ===== Pagine d'ingresso (Accedi, Registrati, password) ===== */
+
+.auth-page {
   min-height: 100dvh;
+  max-width: 28rem;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 16px;
-  text-align: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px calc(28px + var(--safe-b));
 }
 
-.brand {
+.auth-brand {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 0 4px;
 }
 
-.brand-mark {
+.auth-brand h1 {
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.auth-brand p {
+  margin-top: -10px;
+  font-size: 1rem;
+}
+
+/* Il tasto del microfono, in rilievo come nella barra in basso. */
+.auth-key {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
+  border-radius: 20px;
   display: grid;
   place-items: center;
   background: var(--acc-fill);
   color: var(--on-acc);
-  font-size: 30px;
-  font-weight: 800;
+  box-shadow: 0 5px 0 var(--acc-edge);
 }
 
-.auth-tile {
-  width: 100%;
-  max-width: 24rem;
-  text-align: left;
+.auth-key svg {
+  width: 28px;
+  height: 28px;
+}
+
+.auth-grow {
+  flex: 1 1 32px;
+}
+
+.auth-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-bottom: 18px;
+}
+
+.auth-head h1 {
+  margin-top: 12px;
+}
+
+.auth-head .muted {
+  padding: 0 2px;
+}
+
+.auth-page:has(.auth-brand) {
+  padding-top: max(56px, env(safe-area-inset-top));
+}
+
+.auth-card {
+  background: var(--tile);
+  border-radius: var(--r);
+  padding: 20px 18px;
+  gap: 14px;
+}
+
+.auth-card input:focus {
+  border-color: var(--acc);
+}
+
+.pw-field {
+  position: relative;
+  display: block;
+}
+
+.pw-field input {
+  padding-right: 52px;
+}
+
+.form .pw-eye {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink2);
+}
+
+.pw-eye[aria-pressed="true"] {
+  color: var(--acc);
+}
+
+.auth-forgot {
+  align-self: flex-end;
+  margin-top: -8px;
+  padding: 8px 2px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.auth-notice {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.auth-notice.ok {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ink);
+}
+
+.auth-notice.warn {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--ink);
+}
+
+.resend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 4px 14px;
+  color: var(--ink2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.auth-sep::before,
+.auth-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.btn.auth-outline {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.auth-opt {
+  font-weight: 500;
+}
+
+.form label.auth-terms {
+  font-size: 0.92rem;
+  line-height: 1.4;
+  padding: 2px 0;
+}
+
+.auth-small {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.auth-switch {
+  margin-top: auto;
+  padding-top: 16px;
+  text-align: center;
+  color: var(--ink2);
+}
+
+.auth-switch a {
+  display: inline-block;
+  padding: 12px 4px;
+  text-decoration: none;
+}
+
+.legal-page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 20px calc(40px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.55;
+}
+
+.legal-page h1 {
+  margin-top: 12px;
+}
+
+.legal-page h2 {
+  margin-top: 14px;
+}
+
+.legal-page ul {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 /* Barra in alto: pulsanti tondi ai lati, titolo al centro. */

@@ -16,8 +16,11 @@ export function authErrorMessage(error: AuthErrorLike): string {
   if (code === "weak_password") {
     return "La password è troppo debole. Usa almeno 8 caratteri.";
   }
+  if (code === "same_password") {
+    return "La nuova password deve essere diversa da quella vecchia.";
+  }
   if (code === "email_not_confirmed") {
-    return "Devi prima confermare l'email: controlla la tua posta.";
+    return "Prima conferma l'email con il link che ti abbiamo mandato.";
   }
   return "Si è verificato un errore. Riprova tra poco.";
 }

@@ -15,6 +15,7 @@ describe("authErrorMessage", () => {
   });
   it("email non confermata", () => {
     expect(authErrorMessage({ code: "email_not_confirmed" })).toMatch(/conferma/i);
+    expect(authErrorMessage({ code: "same_password" })).toMatch(/diversa/);
   });
   it("troppe richieste", () => {
     expect(authErrorMessage({ code: "over_email_send_rate_limit", status: 429 })).toMatch(/troppi tentativi|attendi/i);

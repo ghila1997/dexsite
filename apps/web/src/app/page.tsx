@@ -1,18 +1,6 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 
+/** La pagina iniziale porta ad Accedi (o nell'app, se sei gia' dentro: ci pensa il proxy). */
 export default function Home() {
-  return (
-    <main className="center-page">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          C
-        </span>
-        <h1>Cantiere</h1>
-        <p className="muted">Dal sopralluogo al preventivo, parlando.</p>
-      </div>
-      <Link className="button" href="/login">
-        Accedi
-      </Link>
-    </main>
-  );
+  redirect("/login");
 }

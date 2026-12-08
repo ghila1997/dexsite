@@ -4,37 +4,56 @@
 
 ## Responsabilità
 
-Registrazione, accesso e uscita con **email e password** (Supabase Auth), sessione nei cookie e protezione delle pagine. NON fa: password dimenticata, conferma email gestita da noi, login social, ruoli, inviti, team. Un account è un'attività.
+Registrazione, conferma dell'email, accesso, password dimenticata e uscita con **email e password** (Supabase Auth), sessione nei cookie e protezione delle pagine. Pagine di privacy e condizioni d'uso. NON fa: login social, ruoli, inviti, team, chiusura dell'account dall'app. Un account è un'attività.
 
 ## Interfacce
 
-- **Espone**: pagine `/login` (accesso e registrazione nello stesso form) e `/app` (protetta); `decideRedirect(pathname, isAuthenticated)` in `src/modules/auth/access.ts`; client Supabase in `src/lib/supabase/` (`browser.ts`, `server.ts`, `session.ts`).
-- **Consuma**: Supabase Auth; il modulo Tenancy per il profilo.
+- **Espone**:
+  - pagine `/login` (Accedi), `/registrati`, `/password-dimenticata`, `/nuova-password` (serve la sessione arrivata dal link), `/privacy`, `/condizioni`; `/` porta ad Accedi o nell'app;
+  - `/auth/callback`: arrivo dai link delle email;
+  - `decideRedirect(pathname, isAuthenticated)` in `src/modules/auth/access.ts`; `decideCallback`, `afterExchange`, `noticeFor` in `callback.ts`;
+  - client Supabase in `src/lib/supabase/` (`browser.ts`, `server.ts`, `session.ts`).
+- **Consuma**: Supabase Auth; il modulo Tenancy per il profilo (il trigger `handle_new_user` riceve i dati della registrazione).
 
 ## Come funziona
 
-- `src/proxy.ts` (Next 16, ex middleware) gira su ogni richiesta tranne api, file statici, icone e manifest: rinnova i cookie di sessione e applica il redirect con `getClaims()` (controllo ottimistico, senza chiamate di rete): `/app` senza sessione va a `/login`, `/login` con sessione va a `/app`.
-- Le pagine protette non si fidano del proxy: verificano l'utente lato server con `sessionUser()` (`src/lib/supabase/server.ts`), che usa `getClaims()`: la firma del token (ES256) si controlla con la chiave pubblica di Supabase, senza una chiamata in più. Se manca, rimandano a `/login`. Gli endpoint API (`/api/voice-notes/…`) usano ancora `getUser()`.
-- `login-form.tsx`: stesso form per accesso (`signInWithPassword`) e registrazione (`signUp`). Se Supabase ha "Confirm email" attivo, `signUp` non restituisce sessione e l'app mostra "controlla la tua email".
-- Validazione con zod (`schema.ts`: email normalizzata in minuscolo, password di almeno 8 caratteri). Gli errori di Supabase diventano messaggi in italiano in `messages.ts`, mai testo tecnico.
-- Pagine dinamiche dentro `Suspense` perché il progetto usa Cache Components.
+- `src/proxy.ts` (Next 16, ex middleware) gira su ogni richiesta tranne api, file statici, icone e manifest: rinnova i cookie di sessione e applica `decideRedirect` con `getClaims()` (controllo ottimistico): `/app/…` e `/nuova-password` senza sessione vanno a `/login`; `/`, `/login`, `/registrati`, `/password-dimenticata` con sessione vanno a `/app`; `/` senza sessione va a `/login`.
+- Le pagine protette non si fidano del proxy: verificano l'utente lato server con `sessionUser()` (`getClaims()`, firma ES256 controllata con la chiave pubblica). Gli endpoint API usano `getUser()`.
+- **Accedi** (`login-form.tsx`): marchio (il tasto del microfono in rilievo) in alto, riquadro Accedi in basso con "Password dimenticata?", sotto "Nuovo su Cantiere?" e **Crea un account**. Se l'email non è confermata compare **Rimanda l'email di conferma**.
+- **Registrati** (`signup-form.tsx`): nome dell'impresa (obbligatorio), telefono (facoltativo), email, password con l'occhio (niente "ripeti password") e spunta obbligatoria per privacy e condizioni. Validazione in `schema.ts` (`signupSchema`, `signupError`, messaggi in italiano). I dati vanno nei metadati dell'utente (`business_name`, `phone`, `terms_accepted`): il trigger `handle_new_user` li copia in `profiles` (`business_name`, `phone`, `terms_accepted_at`). Con "Confirm email" attivo compare "Controlla la posta" con **Rimanda l'email**; un'email già registrata dà "Esiste già un account".
+- **Link delle email** (`/auth/callback`, `callback.ts`): `signUp`, `resend` e `resetPasswordForEmail` passano `emailRedirectTo`/`redirectTo` = `<sito>/auth/callback` (con `?next=/nuova-password` per la password). Il callback:
+  - con `?code=` lo scambia con la sessione (`exchangeCodeForSession`) e va a `next` (solo percorsi interni, altrimenti `/app`);
+  - se lo scambio fallisce (link aperto su un altro telefono o browser, che non ha il verificatore PKCE) l'email è comunque confermata: va a `/login?avviso=confermata`; per la password a `/password-dimenticata?avviso=altro-dispositivo`;
+  - se il link è già usato o scaduto (`error_code=otp_expired`) va a `/login?avviso=link-scaduto` con il pulsante per rimandare l'email. Lo stesso avviso compare se l'errore arriva dopo il `#`.
+  - L'indirizzo del sito per i rimandi viene da `x-forwarded-host`/`host` della richiesta.
+- **Password dimenticata** → email con link → `/nuova-password` (con la sessione del link) → `updateUser({ password })` → `/app`.
+- Errori di Supabase in italiano in `messages.ts`, mai testo tecnico.
+- Stile delle pagine d'ingresso in `globals.css` (sezione "Pagine d'ingresso"): colori del tema predefinito (Grafite + menta).
+
+## Configurazione di Supabase (Authentication › URL Configuration)
+
+- **Site URL**: `https://cantiere-fawn.vercel.app`.
+- **Redirect URLs**: `https://cantiere-fawn.vercel.app/**` e, per le prove in locale, `http://localhost:3200/**`. Un indirizzo non in lista fa tornare il link al Site URL.
+- "Confirm email" attivo (Sign In / Providers › Email).
 
 ## Come si prova
 
-1. Apri https://cantiere-fawn.vercel.app/login, "Registrati", email e password di 8+ caratteri: arrivi su `/app`.
-2. "Esci", poi apri `/app` direttamente: torni a `/login`.
-3. Accedi di nuovo; con password sbagliata compare "Email o password non corrette."
-4. Da telefono nella PWA installata: accedi, chiudi, riapri: resti dentro.
-5. Per entrare subito dopo la registrazione, su Supabase (Authentication, Sign In / Providers, Email) deve essere spento "Confirm email".
+1. Apri `/registrati` dal telefono, compila (impresa, email vera, password), spunta privacy: compare "Controlla la posta".
+2. Apri il link dell'email **sullo stesso telefono**: entri nell'app; in Profilo › Dati dell'impresa trovi nome e telefono.
+3. Apri di nuovo lo stesso link: "Il link è già stato usato o è scaduto…" con "Rimanda l'email di conferma".
+4. "Esci", poi "Password dimenticata?": arriva il link, si apre "Nuova password", salvi ed entri.
+5. Accesso con password sbagliata: "Email o password non corrette."
 
 ## Decisioni rilevanti
 
-Vedi [DECISIONS.md](../../DECISIONS.md): "Auth: email e password al posto del codice OTP" (sostituisce la scelta del magic link).
+Vedi [DECISIONS.md](../../DECISIONS.md): "Auth: email e password al posto del codice OTP" e "Registrazione completa, conferma email con callback e password dimenticata".
 
 ## Trappole note / attenzioni
 
-- Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server (`sessionUser()` nelle pagine, `getUser()` negli endpoint). Da rispettare nei moduli futuri. Con `getClaims()` una sessione chiusa da un altro dispositivo vale fino alla scadenza del token (1 ora): è lo stesso controllo che fa già il database con RLS.
-- `NEXT_PUBLIC_*` viene incorporato nel codice **al momento della build**: una build con valori finti produce un'app che parla con un Supabase finto.
-- Il servizio email predefinito di Supabase manda poche email all'ora e non permette di cambiare i template senza un SMTP personalizzato.
-- **Mancano** (da fare prima del lancio): "password dimenticata" e conferma email, entrambe dipendono da un SMTP tuo.
-- Test: `access.test.ts` (redirect), `schema.test.ts` (validazione), `messages.test.ts` (errori). Il flusso reale con Supabase è coperto solo dalla prova manuale.
+- Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server.
+- Il link si usa una volta sola: i controlli antivirus della posta a volte lo aprono prima dell'utente. In quel caso l'email è confermata e l'utente vede l'avviso "già usato": accede con la sua password.
+- Lo scambio del codice funziona solo nel browser dove è partita la richiesta: sull'iPhone la PWA installata e Safari sono due browser diversi. Per la conferma non è un problema (l'email resta confermata), per la nuova password sì (va richiesta di nuovo dal browser giusto).
+- Le email partono dal servizio di prova di Supabase: mittente Supabase, testo in inglese, poche all'ora ("Troppi tentativi"). Prima del lancio serve un SMTP proprio con i testi in italiano.
+- Privacy e condizioni sono una **bozza**: le parti tra `[ ]` vanno completate e il testo fatto verificare.
+- `NEXT_PUBLIC_*` viene incorporato al momento della build.
+- Test: `access.test.ts`, `callback.test.ts`, `schema.test.ts`, `messages.test.ts`. Il trigger si prova in SQL dentro una transazione annullata. Il flusso con le email vere è coperto solo dalla prova manuale.

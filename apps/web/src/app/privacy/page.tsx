@@ -1,0 +1,54 @@
+import { LegalPage } from "@/modules/auth/legal-page";
+
+export const metadata = { title: "Privacy · Cantiere" };
+
+/* Testo da far verificare a un professionista prima del lancio: le parti tra [ ] vanno completate. */
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Informativa privacy" updated="8 dicembre 2026">
+      <h2>Chi tratta i dati</h2>
+      <p>
+        Titolare del trattamento dei dati del tuo account è [NOME E DATI DEL TITOLARE]. Per qualsiasi richiesta scrivi a
+        [EMAIL DI CONTATTO].
+      </p>
+      <h2>Quali dati</h2>
+      <ul>
+        <li>I dati del tuo account: email, password (conservata cifrata), nome dell&apos;impresa, telefono.</li>
+        <li>
+          Quello che inserisci nell&apos;app per il tuo lavoro: clienti, indirizzi, vocali dei sopralluoghi, trascrizioni,
+          foto, preventivi.
+        </li>
+        <li>La posizione del telefono, solo quando premi &quot;Usa la mia posizione&quot;.</li>
+      </ul>
+      <h2>Perché</h2>
+      <p>
+        Solo per farti usare l&apos;app: accedere, trascrivere i vocali, preparare preventivi e documenti. Nessuna
+        pubblicità e nessuna vendita dei dati.
+      </p>
+      <h2>I dati dei tuoi clienti</h2>
+      <p>
+        Dei dati dei tuoi clienti sei tu il titolare: Cantiere li conserva e li elabora per conto tuo, solo per le
+        funzioni che usi.
+      </p>
+      <h2>Chi ci aiuta</h2>
+      <ul>
+        <li>Supabase: database, file e accesso (server nell&apos;Unione Europea).</li>
+        <li>Vercel: il sito dell&apos;app.</li>
+        <li>Deepgram: trascrizione dei vocali.</li>
+        <li>OpenAI: divisione del parlato in righe e attività.</li>
+        <li>Google Maps: suggerimenti degli indirizzi e posizione.</li>
+      </ul>
+      <p>
+        Alcuni di questi servizi hanno sede negli Stati Uniti: il trasferimento avviene con le garanzie previste dal
+        GDPR (clausole contrattuali standard).
+      </p>
+      <h2>Per quanto tempo</h2>
+      <p>Finché hai l&apos;account. Se chiedi di chiuderlo, i dati vengono cancellati.</p>
+      <h2>I tuoi diritti</h2>
+      <p>
+        Puoi chiedere di vedere, correggere, esportare o cancellare i tuoi dati, e puoi rivolgerti al Garante per la
+        protezione dei dati personali.
+      </p>
+    </LegalPage>
+  );
+}

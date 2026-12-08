@@ -18,7 +18,7 @@ Isolamento dei dati tra gli utenti: ogni dato appartiene a un `owner_id` e solo 
 ## Come funziona
 
 - `public.profiles`: una riga per utente (`owner_id` chiave primaria, `business_name`, `created_at`).
-- Il trigger `on_auth_user_created` (funzione `handle_new_user`, security definer, con `search_path` vuoto e non eseguibile dagli utenti) crea il profilo alla registrazione.
+- Il trigger `on_auth_user_created` (funzione `handle_new_user`, security definer, con `search_path` vuoto e non eseguibile dagli utenti) crea il profilo alla registrazione, copiando dai metadati dell'utente nome dell'impresa, telefono e il consenso (`terms_accepted_at`, che l'utente non può modificare). Vedi [Auth](../auth/README.md).
 - Policy su `profiles`: solo `select` e `update` delle proprie righe. Nessuna di insert e delete: il profilo nasce dal trigger e muore con l'account (`on delete cascade`).
 - Permessi: `anon` nessuno; `authenticated` solo `select` e `update`.
 - Migrazioni in `supabase/migrations/` (applicate anche al progetto `cantiere`).
