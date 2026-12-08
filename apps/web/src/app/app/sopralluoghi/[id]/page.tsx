@@ -22,8 +22,8 @@ import { SentInfo } from "@/modules/invio/sent-info";
 import { StatusPop } from "@/modules/stato/status-pop";
 import { toLostReason, toStatus } from "@/modules/stato/status";
 import { Icon } from "@/modules/aspetto/icons";
-import { AssignBox } from "@/modules/stato/assign-box";
-import { HereBox } from "@/modules/stato/here-box";
+import { TodoBox } from "@/modules/stato/todo-box";
+import { todoState } from "@/modules/stato/todo";
 import { LockedNotice } from "@/modules/stato/locked-notice";
 import { InspectionMenu } from "@/modules/stato/inspection-menu";
 import { VoiceNoteDelete } from "@/modules/stato/voice-note-delete";
@@ -117,6 +117,15 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     const { data: clientRows } = await supabase.from("clients").select("id, name, address, created_at, inspections(address, started_at)");
     suggestion = matchHint(hint, toPickClients(clientRows ?? []));
   }
+  const todo = todoState({
+    hasClient: !!client,
+    address: inspection.address,
+    closed: inspection.status === "closed",
+    processing,
+    noteError: (notes ?? []).some((n) => n.status === "error"),
+    hint,
+    suggestion,
+  });
   const working = (notes ?? []).filter((n) => n.status !== "done");
   const indexOf = new Map((notes ?? []).map((n, i) => [n.id, i + 1]));
   const closed = inspection.status === "closed";
@@ -166,10 +175,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
         />
       </header>
 
-      {!closed && !inspection.address?.trim() && <HereBox inspectionId={inspection.id} />}
-      {!client && (
-        <AssignBox inspectionId={inspection.id} suggestion={suggestion} waiting={processing} address={inspection.address} coords={coordsOf(inspection)} />
-      )}
+      {todo && <TodoBox inspectionId={inspection.id} state={todo} address={inspection.address} coords={coordsOf(inspection)} />}
 
       <InternalTotalsCard
         totals={totals}

@@ -6,7 +6,7 @@ import { Sheet } from "@/modules/aspetto/sheet";
 import { createClient } from "@/lib/supabase/browser";
 import { ActionMenu, type Action, type Confirm } from "@/modules/aspetto/action-pop";
 import { forgetPending } from "@/modules/audio/forget";
-import { assignInspection } from "./assign-box";
+import { assignInspection } from "./assign";
 import { deleteInspection, inspectionLines, reopenInspection, summarizeInspection } from "./remove";
 import { AddressForm } from "./address-form";
 import { ClientPickerSheet, loadPickData } from "./client-picker";

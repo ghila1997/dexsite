@@ -681,3 +681,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: il PDF di prima era piatto (un solo carattere, niente colonne), il totale poteva restare da solo sulla seconda pagina, i subtotali si ripetevano e c'era "1 giornate". L'utente ha scelto A.
 - **Scartato**: B · Colore (fascia del colore dell'app: meno formale; si potrà offrire come opzione), C · Lettera, D · Totale in alto; restare su Helvetica e Times (zero file, ma l'aspetto è da documento di Word); "Valido fino al" (oggi non c'è una scadenza: se serve, un'impostazione nel profilo).
 - **Limite**: lettere fuori dalla parte latina (Š, Ž…) perdono il segno; il PDF pesa circa 100 KB in più per i caratteri.
+
+## 2026-12-08 — Un solo riquadro «Da completare» al posto di «Sei sul posto?» e «Cliente»
+
+- **Cosa**: cliente e luogo dei lavori stanno in un riquadro solo in cima al sopralluogo, una riga ciascuno, prima il cliente. Finché il vocale non è letto il riquadro mostra solo "Sto leggendo il vocale…" senza pulsanti, poi compare tutto insieme.
+- **Perché**: i due riquadri erano grandi e comparivano in due tempi (prima i pulsanti, qualche secondo dopo la proposta dal vocale), e sembrava un lavoro fatto a metà.
+- **Scartato**: una pagina di caricamento a tutto schermo prima del sopralluogo, perché bloccava anche righe, foto e vocali, che si possono già usare.
