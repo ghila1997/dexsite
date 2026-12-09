@@ -1,4 +1,4 @@
-import { getBillingEnv, stripeClient } from "@/lib/stripe";
+import { getBillingEnv, priceIdFor, stripeClient, toInterval } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { accessOf } from "@/modules/abbonamento/access";
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.redirect(`${origin}/login`, 303);
 
+  const interval = toInterval((await request.formData().catch(() => null))?.get("interval"));
   let env;
   try {
     env = getBillingEnv();
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       mode: "subscription",
       customer,
       client_reference_id: user.id,
-      line_items: [{ price: env.priceId, quantity: 1 }],
+      line_items: [{ price: priceIdFor(env, interval), quantity: 1 }],
       subscription_data: { metadata: { owner_id: user.id } },
       // Dati per la fattura: partita IVA e indirizzo dell'impresa.
       tax_id_collection: { enabled: true },

@@ -44,6 +44,7 @@ describe("POST /api/voice-notes/[id]/process", () => {
     getUser.mockResolvedValue({ data: { user: { id: "u" } } });
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
     vi.stubEnv("STRIPE_PRICE_ID", "price_x");
+    vi.stubEnv("STRIPE_PRICE_ID_ANNUAL", "price_y");
     billing.mockReturnValue(EXPIRED);
     const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
     expect(res.status).toBe(402);
@@ -53,6 +54,7 @@ describe("POST /api/voice-notes/[id]/process", () => {
   it("senza Stripe configurato la prova scaduta non blocca", async () => {
     vi.stubEnv("STRIPE_SECRET_KEY", "");
     vi.stubEnv("STRIPE_PRICE_ID", "");
+    vi.stubEnv("STRIPE_PRICE_ID_ANNUAL", "");
     vi.stubEnv("DEEPGRAM_API_KEY", "");
     vi.stubEnv("OPENAI_API_KEY", "");
     getUser.mockResolvedValue({ data: { user: { id: "u" } } });

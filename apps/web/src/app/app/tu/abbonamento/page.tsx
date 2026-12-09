@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { annualSaving, getBillingEnv, loadPlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
@@ -37,13 +38,14 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
   const canSubscribe = access.kind === "trial" || access.kind === "expired";
   // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
   const waiting = esito === "ok" && canSubscribe;
+  const prices = canSubscribe && !waiting ? await planPrices() : null;
 
   return (
     <>
       <section className="tile hero stack sub-hero">
         <span className="sub-kick">Il tuo abbonamento</span>
         <strong className={access.active ? "sub-status" : "sub-status off"}>{waiting ? "Attivazione in corso…" : statusText(access)}</strong>
-        {access.kind !== "free" && <span className="muted">29 € al mese + IVA · disdici quando vuoi</span>}
+        {access.kind !== "free" && <span className="muted">{prices ? `${euro(prices.month)} al mese + IVA` : "Abbonamento mensile o annuale"} · disdici quando vuoi</span>}
         {waiting && <p className="muted">Pagamento ricevuto. Tra qualche secondo l&apos;abbonamento risulta attivo.</p>}
         {access.kind === "expired" && !waiting && (
           <p className="muted">Vedi e scarichi tutto come sempre. Per far leggere i vocali all&apos;AI e inviare i preventivi serve l&apos;abbonamento.</p>
@@ -60,9 +62,13 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
           </p>
         )}
         {canSubscribe && !waiting && (
-          <form action="/api/billing/checkout" method="post">
-            <button type="submit" className="btn wide">
-              Abbonati
+          <form action="/api/billing/checkout" method="post" className="sub-plans">
+            <button type="submit" name="interval" value="month" className="btn wide">
+              {prices ? `Mensile · ${euro(prices.month)} al mese` : "Abbonati ogni mese"}
+            </button>
+            <button type="submit" name="interval" value="year" className="btn ghost wide">
+              {prices ? `Annuale · ${euro(prices.year)} all'anno` : "Abbonati per un anno"}
+              {prices && annualSaving(prices) > 0 && <small> · risparmi il {annualSaving(prices)}%</small>}
             </button>
           </form>
         )}
@@ -88,4 +94,14 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
       <AutoRefresh active={waiting} everyMs={2500} />
     </>
   );
+}
+
+const euro = (n: number) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+
+async function planPrices() {
+  try {
+    return await loadPlanPrices(getBillingEnv());
+  } catch {
+    return null;
+  }
 }

@@ -6,9 +6,9 @@
 
 ## Responsabilità
 
-Abbonamento flat a 29 € al mese + IVA con Stripe. Prova di 14 giorni senza carta a ogni nuovo account; gli account creati prima dell'abbonamento sono gratuiti. Quando l'abbonamento non è attivo blocca le parti che costano o che portano valore al cliente: elaborazione AI dei vocali, titolo proposto dall'AI e preparazione del PDF da inviare. Leggere, modificare a mano e guardare l'anteprima del preventivo restano sempre possibili.
+Abbonamento a piano unico con Stripe: 29 € al mese + IVA oppure annuale a un prezzo leggermente più basso (stesso prodotto, due prezzi). Prova di 14 giorni senza carta a ogni nuovo account; gli account creati prima dell'abbonamento sono gratuiti. Quando l'abbonamento non è attivo blocca le parti che costano o che portano valore al cliente: elaborazione AI dei vocali, titolo proposto dall'AI e preparazione del PDF da inviare. Leggere, modificare a mano e guardare l'anteprima del preventivo restano sempre possibili.
 
-NON fa: fattura elettronica allo SDI (vedi [notes/prima-dei-pagamenti-veri.md](../../notes/prima-dei-pagamenti-veri.md)), piani diversi, sconti, prezzi a consumo, pagamento con bonifico.
+NON fa: fattura elettronica allo SDI (vedi [notes/prima-dei-pagamenti-veri.md](../../notes/prima-dei-pagamenti-veri.md)), piani con funzioni diverse, sconti, prezzi a consumo, pagamento con bonifico.
 
 ## Interfacce
 
@@ -23,26 +23,26 @@ NON fa: fattura elettronica allo SDI (vedi [notes/prima-dei-pagamenti-veri.md](.
 
 - **Dati**: tabella `billing`, una riga per utente (`owner_id` chiave primaria): `trial_ends_at`, `free`, id cliente e abbonamento Stripe, `status`, disdetta (`cancel_at_period_end`, `cancel_at`), `current_period_end`. L'utente la può solo leggere; la scrive solo il webhook con la chiave di servizio. La tabella `stripe_events` tiene gli eventi già gestiti (nessuno la può leggere). Migrazione `supabase/migrations/20261208170000_billing.sql`.
 - **Nuovo account**: `handle_new_user` crea anche la riga `billing` con la prova di 14 giorni.
-- **Abbonarsi**: Profilo › Abbonamento › **Abbonati** → `POST /api/billing/checkout` crea il cliente Stripe se manca e apre Stripe Checkout (in italiano, chiede indirizzo e partita IVA). Al ritorno la pagina mostra "Attivazione in corso…" e si ricarica da sola finché il webhook non ha aggiornato la riga.
+- **Abbonarsi**: Profilo › Abbonamento › **Mensile** o **Annuale** (due bottoni con importi letti da Stripe e, per l'annuale, la percentuale di risparmio; se Stripe non risponde i bottoni restano senza importi) → `POST /api/billing/checkout` con `interval=month|year` (qualunque altro valore vale il mensile; `toInterval`/`priceIdFor` in `lib/stripe.ts`) crea il cliente Stripe se manca e apre Stripe Checkout (in italiano, chiede indirizzo e partita IVA). Al ritorno la pagina mostra "Attivazione in corso…" e si ricarica da sola finché il webhook non ha aggiornato la riga.
 - **Gestire o disdire**: **Gestisci abbonamento** → `POST /api/billing/portal` apre il portale clienti di Stripe (carta, fatture di Stripe, disdetta).
 - **Webhook** `POST /api/stripe/webhook`: verifica la firma, ignora gli eventi già visti, per ogni evento rilegge l'abbonamento da Stripe (così l'ordine di arrivo non conta) e salva lo stato. L'evento si segna come gestito solo dopo il salvataggio, così un errore fa ritentare Stripe. Logica in `modules/abbonamento/webhook.ts`, salvataggio in `server.ts`.
 - **Dove si vede**: riga "Abbonamento" in Profilo con lo stato; pagina `/app/tu/abbonamento`; nella Home un avviso se è scaduto, se il pagamento non è riuscito o se mancano 3 giorni o meno alla fine della prova; nell'invio del preventivo un avviso con il link "Abbonati".
-- **Configurazione** (variabili d'ambiente, mai nel repo): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `SUPABASE_SERVICE_ROLE_KEY`. **Interruttore**: finché mancano `STRIPE_SECRET_KEY` o `STRIPE_PRICE_ID` l'abbonamento è spento: tutti risultano «Gratuito» e nessuno viene bloccato (`billingOn` e `withSwitch` in `access.ts`), perché non si può chiedere di pagare a chi non ha modo di farlo. Con le chiavi messe si accende da solo e vale lo stato vero (prova, scaduto…). Il webhook senza chiavi risponde 503.
+- **Configurazione** (variabili d'ambiente, mai nel repo): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` (mensile), `STRIPE_PRICE_ID_ANNUAL` (annuale), `SUPABASE_SERVICE_ROLE_KEY`. **Interruttore**: finché manca `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` o `STRIPE_PRICE_ID_ANNUAL` l'abbonamento è spento: tutti risultano «Gratuito» e nessuno viene bloccato (`billingOn` e `withSwitch` in `access.ts`), perché non si può chiedere di pagare a chi non ha modo di farlo. Con le chiavi messe si accende da solo e vale lo stato vero (prova, scaduto…). Il webhook senza chiavi risponde 503.
 
 ## Come si prova
 
-Test automatici: `access.test.ts`, `webhook.test.ts`, `app/api/stripe/webhook/route.test.ts`, più il caso 402 in `voice-notes/[id]/process/route.test.ts`. Test di sicurezza della tabella: [supabase/tests/rls_billing.sql](../../supabase/tests/rls_billing.sql) (eseguito il 2026-12-08: `OK`).
+Test automatici: `lib/stripe.test.ts` (cadenza, scelta del prezzo, risparmio), `access.test.ts`, `webhook.test.ts`, `app/api/stripe/webhook/route.test.ts`, più il caso 402 in `voice-notes/[id]/process/route.test.ts`. Test di sicurezza della tabella: [supabase/tests/rls_billing.sql](../../supabase/tests/rls_billing.sql) (eseguito il 2026-12-08: `OK`).
 
 Prova a mano (da fare, con la sandbox di Stripe):
 
-1. In Stripe crea una sandbox, il prodotto a 29 € al mese, il webhook verso `https://<dominio>/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`, e attiva il portale clienti. Metti le quattro variabili su Vercel.
+1. In Stripe crea una sandbox, il prodotto con due prezzi (29 € al mese e l'annuale), il webhook verso `https://<dominio>/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`, e attiva il portale clienti. Metti le cinque variabili su Vercel.
 2. Registra un account nuovo: in Profilo "In prova fino al …".
-3. Profilo › Abbonamento › Abbonati, carta `4242 4242 4242 4242`, data futura, CVC `123`: dopo pochi secondi "Attivo, si rinnova il …".
+3. Profilo › Abbonamento › Mensile (poi prova anche Annuale con un altro account), carta `4242 4242 4242 4242`, data futura, CVC `123`: dopo pochi secondi "Attivo, si rinnova il …".
 4. Gestisci abbonamento › disdici: "Disdetto, attivo fino al …".
 
 ## Decisioni rilevanti
 
-Vedi [DECISIONS.md](../../DECISIONS.md): "Abbonamento: 29 € al mese, prova di 14 giorni senza carta, blocco di AI e invio".
+Vedi [DECISIONS.md](../../DECISIONS.md): "Abbonamento: 29 € al mese, prova di 14 giorni senza carta, blocco di AI e invio" e "Abbonamento: piano unico, due cadenze".
 
 ## Trappole note / attenzioni
 

@@ -25,11 +25,11 @@ const EXPIRED: Access = { kind: "expired", active: false, until: null };
 const FREE: Access = { kind: "free", active: true, until: null };
 
 /**
- * L'abbonamento e' acceso solo quando il server sa far pagare (chiave di Stripe e prezzo presenti).
+ * L'abbonamento e' acceso solo quando il server sa far pagare (chiave di Stripe e i due prezzi, mensile e annuale, presenti).
  * Senza, nessuno viene bloccato: non si puo' chiedere di pagare a chi non ha modo di farlo.
  */
 export function billingOn(env: Record<string, string | undefined>): boolean {
-  return !!env.STRIPE_SECRET_KEY && !!env.STRIPE_PRICE_ID;
+  return !!env.STRIPE_SECRET_KEY && !!env.STRIPE_PRICE_ID && !!env.STRIPE_PRICE_ID_ANNUAL;
 }
 
 /** Con l'abbonamento spento tutti risultano gratuiti. */

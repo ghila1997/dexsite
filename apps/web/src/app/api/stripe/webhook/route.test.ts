@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", SECRET);
   vi.stubEnv("STRIPE_PRICE_ID", "price_x");
+  vi.stubEnv("STRIPE_PRICE_ID_ANNUAL", "price_y");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service");
 });
 afterEach(() => {
