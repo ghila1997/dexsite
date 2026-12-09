@@ -4236,6 +4236,10 @@ input[type="checkbox"].tick:checked::after {
   display: flex;
   justify-content: flex-end;
 }
+.guide-next {
+  align-self: flex-end;
+}
+
 .guide-welcome-top button.link {
   color: var(--ink2);
 }

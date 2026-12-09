@@ -311,7 +311,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       pricing={pricing}
       onUpdate={update}
       onLinkCatalog={(entryId) => linkCatalog(item, entryId)}
-      onSaveToCatalog={() => saveToCatalog(item)}
+      onSaveToCatalog={(values) => saveToCatalog(values ? { ...item, ...values } : item)}
       onUpdateCatalog={updateCatalog}
       onUnlinkCatalog={() => unlinkCatalog(item)}
       onDelete={async () => {
@@ -425,6 +425,8 @@ function GestureList({
   return <ul className={gestures.dragging ? "rows dragging" : "rows"}>{list.map((i) => render(i, gestures.row(i.id)))}</ul>;
 }
 
+type CatalogValues = Pick<DocItem, "title" | "unit" | "unitPrice" | "materialCost" | "materialIncluded" | "includedMaterial">;
+
 type RowProps = {
   /** Gesti sulla riga (trascina, scorri). */
   g: RowGesture;
@@ -438,7 +440,8 @@ type RowProps = {
   pricing: PricingContext;
   onUpdate: (id: string, patch: ItemUpdate, touched?: boolean) => Promise<void>;
   onLinkCatalog: (entryId: string) => Promise<void>;
-  onSaveToCatalog: () => Promise<void>;
+  /** Salva la voce nel listino; con `values` usa quelli appena scritti nel pannello. */
+  onSaveToCatalog: (values?: CatalogValues) => Promise<void>;
   onUpdateCatalog: (entryId: string, patch: Database["public"]["Tables"]["catalog_items"]["Update"]) => Promise<string | null>;
   onUnlinkCatalog: () => Promise<void>;
   /** Elimina la riga (lancia un errore leggibile se non riesce). */
@@ -464,6 +467,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toCatalog, setToCatalog] = useState(false);
+  const [remember, setRemember] = useState(false);
   // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
   const [withMaterial, setWithMaterial] = useState(item.materialIncluded || (holdsMaterial(item.kind) && item.materialCost !== null));
   // Il pannello mentre lo si scrive: il conto si aggiorna subito, e chiudere senza Salva chiede prima.
@@ -567,6 +571,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
     });
+    if (item.zone === "items" && !item.catalogItemId && remember) {
+      await onSaveToCatalog({ title, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
+    }
     setOpen(false);
   }
 
@@ -756,7 +763,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     </label>
                   </div>
                 )}
-                <div className="fields">
+                <div className="fields" data-guide="price">
                   {!holdsMaterial(item.kind) && (
                     <label>
                       {COST_LABEL[item.kind === "material" ? "material" : "expense"]}
@@ -880,6 +887,15 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 </span>
               </label>
             )}
+            {isItem && !item.catalogItemId && item.kind !== "expense" && (
+              <label className="check" data-guide="catalog">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                <span className="stack-sm">
+                  <span>Ricorda nel listino</span>
+                  <span className="muted small-note">La prossima volta che dici questo lavoro, prezzo e unità sono già pronti.</span>
+                </span>
+              </label>
+            )}
             <button ref={saveRef} type="submit" className="btn" data-guide="save">
               Salva
             </button>
@@ -930,7 +946,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
               </button>
             )}
             {isItem && !item.catalogItemId && (
-              <button type="button" className="act" onClick={() => void act(onSaveToCatalog)}>
+              <button type="button" className="act" onClick={() => void act(() => onSaveToCatalog())}>
                 <span className="cb">
                   <Icon name="save" />
                 </span>

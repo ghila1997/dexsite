@@ -47,6 +47,20 @@ describe("guida", () => {
     expect(viewOf("item", scr(on("again", "stop"), true, false, true))).toMatchObject({ kind: "tap", step: "stop" });
   });
 
+  it("mentre legge il vocale accende il riquadro di cliente e indirizzo", () => {
+    const v = viewOf("item", scr(on("context"), true));
+    expect(v).toMatchObject({ kind: "tap", step: "context" });
+    expect(advancesOn("item", v)).toBeNull();
+  });
+
+  it("Salva fuori schermo: prima il prezzo, poi Salva", () => {
+    const off = { ...scr(on("save", "price")), inView: (s: string) => !s.includes('"save"') };
+    const v = viewOf("save", off);
+    expect(v).toMatchObject({ kind: "tap", step: "price" });
+    expect(advancesOn("save", v)).toBeNull();
+    expect(viewOf("save", scr(on("save", "price")))).toMatchObject({ kind: "tap", step: "save" });
+  });
+
   it("mentre registra il fumetto sta in alto", () => {
     expect(viewOf("stop", scr(on("stop")))).toMatchObject({ top: true });
   });

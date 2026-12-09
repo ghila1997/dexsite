@@ -120,7 +120,7 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
 
   if (state.loading) {
     return (
-      <section className="tile todo-box" aria-label="Da completare" aria-busy="true">
+      <section className="tile todo-box" aria-label="Da completare" aria-busy="true" data-guide="context">
         <p className="todo-reading">
           <span className="todo-spin" aria-hidden="true" />
           Sto leggendo il vocale…

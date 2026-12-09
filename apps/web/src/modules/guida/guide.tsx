@@ -26,6 +26,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   const [shown, setShown] = useState<Shown>({ view: null, box: null, host: null });
   const stepRef = useRef(step);
   const viewRef = useRef<View>(null);
+  // Quanti vocali c'erano al "riprova": il messaggio torna solo se anche il vocale nuovo non ha voci.
+  const retryAt = useRef(-1);
   useEffect(() => {
     stepRef.current = step;
   }, [step]);
@@ -48,11 +50,17 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         return;
       }
       const has = (s: string) => document.querySelector(s) !== null;
+      const inView = (s: string) => {
+        const r = document.querySelector(s)?.getBoundingClientRect();
+        return !!r && r.top >= 0 && r.bottom <= window.innerHeight;
+      };
+      const idle = document.querySelector<HTMLElement>('[data-guide="notes-idle"]');
       const view = viewOf(step, {
         has,
+        inView,
         onInspection: inspectionId !== null,
         micError: has('[data-guide="mic-error"]'),
-        notesIdle: has('[data-guide="notes-idle"]'),
+        notesIdle: !!idle && Number(idle.dataset.count) > retryAt.current,
       });
       viewRef.current = view;
       const el = view?.kind === "tap" ? document.querySelector(view.selector) : null;
@@ -78,6 +86,9 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   useEffect(() => {
     const onTap = (e: Event) => {
       const v = viewRef.current;
+      if (v?.kind === "tap" && v.step === "again" && (e.target as Element | null)?.closest?.(v.selector)) {
+        retryAt.current = Number(document.querySelector<HTMLElement>('[data-guide="notes-idle"]')?.dataset.count ?? -1);
+      }
       const from = advancesOn(stepRef.current, v);
       if (!from || v?.kind !== "tap") return;
       if ((e.target as Element | null)?.closest?.(v.selector)) void go(nextStep(from));
@@ -85,6 +96,12 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
     document.addEventListener("click", onTap, true);
     return () => document.removeEventListener("click", onTap, true);
   }, [go]);
+
+  // "Avanti" nel fumetto del prezzo: chiude la tastiera e porta il pannello su Salva.
+  const toSave = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.querySelector('[data-guide="save"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const skip = () => {
     void go("finished").then(() => router.refresh());
@@ -100,7 +117,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   // Tasto fuori schermo (es. Salva in fondo a un pannello lungo): il fumetto resta in basso, senza freccia.
   const offscreen = box ? box.top > vh - 24 || box.top + box.height < 24 : false;
   const atTop = view.kind === "tap" && view.top === true;
-  const below = box && !offscreen && !atTop ? box.top + box.height / 2 < vh / 2 : false;
+  const below = box && !offscreen && !atTop ? (view.kind === "tap" && view.below === true) || box.top + box.height / 2 < vh / 2 : false;
   const arrowX = box ? Math.max(18, Math.min(box.left + box.width / 2 - 16 - 8, (typeof window === "undefined" ? 390 : window.innerWidth) - 32 - 34)) : 0;
   const number = view.kind === "tap" ? stepNumber(view.step) : view.number;
 
@@ -140,6 +157,11 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
             Salta la guida
           </button>
         </span>
+        {view.kind === "tap" && view.step === "price" && (
+          <button type="button" className="btn small guide-next" onClick={toSave}>
+            Avanti
+          </button>
+        )}
       </div>
     </div>,
     host,
