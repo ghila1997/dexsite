@@ -75,7 +75,7 @@ export function NewClientForm({ assignTo, defaults, keepAddress, startInspection
           {error}
         </p>
       )}
-      <button type="submit" className="btn" disabled={busy}>
+      <button type="submit" className="btn" disabled={busy} data-guide={assignTo ? "client-save" : undefined}>
         {busy ? "Salvataggio…" : startInspection ? "Salva e apri il sopralluogo" : "Salva cliente"}
       </button>
     </form>

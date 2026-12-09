@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advancesOn, nextStep, toGuideStep, viewOf, type GuideStep } from "./steps";
+import { advancesOn, nextStep, stepNumber, toGuideStep, viewOf, type GuideStep } from "./steps";
 
 const on = (...present: string[]) => (s: string) => present.some((p) => s.includes(`"${p}"`));
 const scr = (has: (s: string) => boolean, onInspection = false, micError = false, notesIdle = false) => ({ has, onInspection, micError, notesIdle });
@@ -59,6 +59,21 @@ describe("guida", () => {
     expect(v).toMatchObject({ kind: "tap", step: "price" });
     expect(advancesOn("save", v)).toBeNull();
     expect(viewOf("save", scr(on("save", "price")))).toMatchObject({ kind: "tap", step: "save" });
+  });
+
+  it("prima delle voci il cliente e poi il luogo dei lavori, senza andare avanti", () => {
+    const g = (n: string) => `[data-guide="${n}"]`;
+    const sel = (...p: string[]) => (s: string) => p.includes(s);
+    const c = viewOf("item", scr(sel(g("client"), g("place"), g("item")), true));
+    expect(c).toMatchObject({ kind: "tap", step: "client", hint: { title: "Scegli il cliente" } });
+    expect(advancesOn("item", c)).toBeNull();
+    expect(viewOf("item", scr(sel(g("client"), `${g("client")}[data-kind="new"]`), true))).toMatchObject({ hint: { title: "Crea il cliente" } });
+    expect(viewOf("item", scr(sel(g("new-client"), g("client")), true))).toMatchObject({ step: "newClient" });
+    expect(viewOf("item", scr(sel(g("client-save")), false))).toMatchObject({ step: "clientSave" });
+    expect(viewOf("item", scr(sel(g("place"), g("item")), true))).toMatchObject({ step: "place", hint: { title: "Dove sono i lavori?" } });
+    expect(viewOf("item", scr(sel(`${g("address")} [type="submit"]`, g("place")), true))).toMatchObject({ step: "addressSave" });
+    expect(viewOf("item", scr(sel(g("item")), true))).toMatchObject({ step: "item" });
+    expect(stepNumber("place")).toBe(4);
   });
 
   it("mentre registra il fumetto sta in alto", () => {

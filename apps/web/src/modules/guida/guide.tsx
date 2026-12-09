@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { forgetPending } from "@/modules/audio/forget";
 import { Icon } from "@/modules/aspetto/icons";
 import { deleteInspection } from "@/modules/stato/remove";
-import { advancesOn, nextStep, stepNumber, TAP_STEPS, viewOf, type GuideStep, type View } from "./steps";
+import { advancesOn, nextStep, STEP_COUNT, stepNumber, TAP_STEPS, viewOf, type GuideStep, type View } from "./steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 type Shown = { view: View; box: Box | null; host: Element | null };
@@ -125,7 +125,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
     <div className="guide" aria-live="polite">
       {box ? (
         <div
-          className={inDialog || atTop ? "guide-ring" : "guide-ring dim"}
+          className={inDialog || atTop || (view.kind === "tap" && view.light) ? "guide-ring" : "guide-ring dim"}
           style={{ top: box.top - 6, left: box.left - 6, width: box.width + 12, height: box.height + 12 }}
           aria-hidden="true"
         />
@@ -151,7 +151,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         <span>{view.hint.text}</span>
         <span className="guide-foot">
           <span>
-            Passo {number} di {TAP_STEPS.length}
+            Passo {number} di {STEP_COUNT}
           </span>
           <button type="button" className="link" onClick={skip}>
             Salta la guida

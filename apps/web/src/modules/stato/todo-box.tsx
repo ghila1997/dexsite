@@ -153,17 +153,17 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
             )}
           </button>
           {client.kind === "known" && (
-            <button type="button" className="btn small" onClick={() => void confirmClient(client.clientId, client.address)} disabled={busy}>
+            <button type="button" className="btn small" onClick={() => void confirmClient(client.clientId, client.address)} disabled={busy} data-guide="client" data-kind="known">
               Conferma
             </button>
           )}
           {client.kind === "new" && (
-            <a className="btn small" href={newClientHref}>
+            <a className="btn small" href={newClientHref} data-guide="client" data-kind="new">
               Crea
             </a>
           )}
           {client.kind === "none" && (
-            <button type="button" className="btn small" onClick={() => void openPicker()} disabled={busy}>
+            <button type="button" className="btn small" onClick={() => void openPicker()} disabled={busy} data-guide="client" data-kind="none">
               Scegli <Icon name="next" size={16} />
             </button>
           )}
@@ -171,7 +171,7 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
       )}
 
       {place && (
-        <div className="todo-row">
+        <div className="todo-row" data-guide="place" data-kind={place.spoken && !locating ? "spoken" : "none"}>
           <Icon name="pin" size={20} />
           {place.spoken && !locating ? (
             <>
@@ -222,7 +222,9 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
         <Sheet title="Indirizzo dei lavori" onClose={() => setFound(null)}>
           <h2>Indirizzo dei lavori</h2>
           {found.note && <p className={found.warn ? "locate-note warn-text" : "locate-note muted"}>{found.note}</p>}
-          <AddressForm initial={found.address} initialCoords={found.coords} choices={[]} busy={busy} submitLabel="Salva" onSubmit={(a, c) => void saveAddress(a, c)} />
+          <div data-guide="address">
+            <AddressForm initial={found.address} initialCoords={found.coords} choices={[]} busy={busy} submitLabel="Salva" onSubmit={(a, c) => void saveAddress(a, c)} />
+          </div>
         </Sheet>
       )}
     </section>

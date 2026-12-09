@@ -111,7 +111,7 @@ export function ClientPickerSheet({
           )}
           <div className="pick-foot">
             {/* Si chiude prima di cambiare pagina: la pagina di prima resta montata e il pannello aperto bloccherebbe i tocchi. */}
-            <Link href={newClientHref} className="btn ghost" onClick={onClose}>
+            <Link href={newClientHref} className="btn ghost" onClick={onClose} data-guide="new-client">
               Nuovo cliente
             </Link>
           </div>

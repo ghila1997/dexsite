@@ -22,11 +22,14 @@ export function nextStep(step: TapStep): GuideStep {
 
 export type Hint = { title: string; text: string };
 
-/** Accesi senza far andare avanti: riprova, cliente e indirizzo in arrivo, prezzo prima di Salva. */
-export type AsideStep = "again" | "context" | "price";
+/**
+ * Accesi senza far andare avanti (il passo salvato resta): riprova, lettura del vocale, cliente e luogo dei lavori
+ * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva.
+ */
+export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price";
 type Lit = TapStep | AsideStep;
 
-export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly", Hint> = {
+export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken", Hint> = {
   record: { title: "Tocca qui e racconta un lavoro", text: "Come lo spiegheresti a un collega: cliente, via, cosa c'è da fare e le misure." },
   stop: {
     title: "Sto registrando: parla adesso",
@@ -41,12 +44,23 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly", Hint> = {
     title: "Sto ascoltando il vocale",
     text: "Qui compaiono il cliente e l'indirizzo che hai detto, sotto i lavori divisi in voci. Ci vogliono pochi secondi: il passo dopo arriva da solo.",
   },
+  client: { title: "Scegli il cliente", text: "Tocca Scegli: se è un cliente nuovo, in fondo c'è Nuovo cliente." },
+  newClient: { title: "Tocca Nuovo cliente", text: "Oppure scegline uno che hai già salvato." },
+  clientSave: { title: "Scrivi il cliente e salva", text: "Bastano nome e indirizzo: telefono, email e P.IVA li aggiungi quando vuoi." },
+  place: {
+    title: "Dove sono i lavori?",
+    text: "Se sei sul posto tocca Sono qui e l'indirizzo lo trova il telefono; se no tocca Scrivi e inseriscilo a mano.",
+  },
+  addressSave: { title: "Controlla l'indirizzo e tocca Salva", text: "Via e numero finiscono nel preventivo; dal sopralluogo lo apri sulla mappa." },
   item: { title: "Ecco i lavori che hai detto, divisi in voci", text: "Tocca una voce: si apre il suo pannello, dove la correggi e metti il prezzo." },
   price: { title: "Scrivi il prezzo", text: "Il conto lo fa l'app. Quando hai finito tocca Avanti." },
   save: {
     title: "Ricordalo nel listino e tocca Salva",
     text: "Spunta «Ricorda nel listino» qui sopra: la prossima volta che dici questo lavoro il prezzo c'è già.",
   },
+  clientNew: { title: "Crea il cliente", text: "L'ho sentito nel vocale: tocca Crea, nome e indirizzo sono già scritti." },
+  clientKnown: { title: "Conferma il cliente", text: "L'ho riconosciuto dal vocale: tocca Conferma. Se non è lui, tocca il nome e scegline un altro." },
+  placeSpoken: { title: "Il luogo dei lavori", text: "È quello che hai detto: tocca Conferma, o toccalo per correggerlo." },
   saveOnly: { title: "Tocca Salva", text: "La voce è aggiornata e il totale si ricalcola da solo." },
   preview: { title: "Tocca Anteprima", text: "Vedi il preventivo in PDF come lo riceverà il cliente. Da Invia lo mandi su WhatsApp o per email." },
   noMic: {
@@ -56,11 +70,17 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly", Hint> = {
 };
 
 export type View =
-  | { kind: "tap"; step: Lit; hint: Hint; selector: string; top?: boolean; below?: boolean }
+  | { kind: "tap"; step: Lit; hint: Hint; selector: string; top?: boolean; below?: boolean; light?: boolean }
   | { kind: "info"; hint: Hint; number: number }
   | null;
 
-const sel = (s: Lit) => `[data-guide="${s}"]`;
+const SELECTORS: Partial<Record<Lit, string>> = {
+  newClient: '[data-guide="new-client"]',
+  clientSave: '[data-guide="client-save"]',
+  addressSave: '[data-guide="address"] [type="submit"]',
+};
+const sel = (s: Lit) => SELECTORS[s] ?? `[data-guide="${s}"]`;
+const kindIs = (s: Lit, kind: string) => `${sel(s)}[data-kind="${kind}"]`;
 
 /**
  * Cosa c'e' sullo schermo, letto dagli attributi `data-guide`. `inView`: il tasto si vede senza scorrere;
@@ -89,16 +109,29 @@ export function viewOf(step: GuideStep, { has, inView = has, onInspection, micEr
       if (has(sel("stop"))) return tap("stop");
       if (micError) return { kind: "info", hint: HINTS.noMic, number: 1 };
       return has(sel("record")) ? tap("record") : null;
-    case "item":
-      if (has(sel("item"))) return tap("item");
+    case "item": {
+      // Pagina "Nuovo cliente" aperta dalla guida (cliente da assegnare al sopralluogo).
+      // Senza scurire: i campi del cliente vanno scritti.
+      if (has(sel("clientSave"))) return { ...tap("clientSave"), light: true } as View;
       if (!onInspection) return null;
       // Si sta riregistrando dalla scheda: si accende Fine (senza andare avanti).
       if (has(sel("stop"))) return tap("stop");
+      // Prima cliente e luogo dei lavori, finche' il riquadro "Da completare" li chiede; i pannelli aperti per primi.
+      if (has(sel("newClient"))) return tap("newClient");
+      // Fumetto in alto: il pannello dell'indirizzo e' basso, sopra Salva c'e' il campo da scrivere.
+      if (has(sel("addressSave"))) return { ...tap("addressSave"), top: true } as View;
+      if (has(sel("client"))) {
+        const hint = has(kindIs("client", "new")) ? HINTS.clientNew : has(kindIs("client", "known")) ? HINTS.clientKnown : HINTS.client;
+        return { kind: "tap", step: "client", selector: sel("client"), hint };
+      }
+      if (has(sel("place"))) return { kind: "tap", step: "place", selector: sel("place"), hint: has(kindIs("place", "spoken")) ? HINTS.placeSpoken : HINTS.place };
+      if (has(sel("item"))) return tap("item");
       // Vocali elaborati ma nessuna voce (detto poco o niente di lavori): si riprova dal microfono della scheda.
       if (notesIdle && has(sel("again"))) return tap("again");
       // Mentre legge il vocale si accende il riquadro dove arrivano cliente e indirizzo.
       if (has(sel("context"))) return tap("context");
       return { kind: "info", hint: HINTS.processing, number: 3 };
+    }
     case "save":
       // Salva e' in fondo al pannello: prima il prezzo, poi la guida porta su Salva.
       if (has(sel("save")) && !inView(sel("save")) && has(sel("price"))) return tap("price");
@@ -113,8 +146,24 @@ export function viewOf(step: GuideStep, { has, inView = has, onInspection, micEr
 }
 
 /** Numero del passo nel fumetto ("Passo 3 di 5"). */
-const ASIDE_NUMBER: Record<AsideStep, number> = { again: 2, context: 3, price: 4 };
-export const stepNumber = (s: Lit) => ((TAP_STEPS as readonly string[]).includes(s) ? TAP_STEPS.indexOf(s as TapStep) + 1 : ASIDE_NUMBER[s as AsideStep]);
+/** Numero nel fumetto, su 7: registra, Fine, cliente, luogo, voce, Salva, Anteprima. */
+export const STEP_COUNT = 7;
+const NUMBER: Record<Lit, number> = {
+  record: 1,
+  stop: 2,
+  again: 2,
+  context: 3,
+  client: 3,
+  newClient: 3,
+  clientSave: 3,
+  place: 4,
+  addressSave: 4,
+  item: 5,
+  price: 6,
+  save: 6,
+  preview: 7,
+};
+export const stepNumber = (s: Lit) => NUMBER[s];
 
 /** Il passo da cui un tocco fa andare avanti: solo quando si mostra proprio il passo salvato. */
 export function advancesOn(step: GuideStep, view: View): TapStep | null {

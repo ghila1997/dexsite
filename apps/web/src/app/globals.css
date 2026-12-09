@@ -4170,10 +4170,12 @@ input[type="checkbox"].tick:checked::after {
   right: 16px;
   max-width: 30rem;
   margin: 0 auto;
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: 20px;
-  padding: 14px 16px;
+  /* Una tessera dell'app, bordata con l'accento come l'anello sul tasto. */
+  background: var(--hero);
+  color: var(--ink);
+  border: 1.5px solid var(--acc-fill);
+  border-radius: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4181,33 +4183,44 @@ input[type="checkbox"].tick:checked::after {
   font-size: 0.95rem;
 }
 .guide-bubble strong {
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 800;
+}
+.guide-bubble > span:not(.guide-foot):not(.guide-arrow) {
+  color: var(--ink2);
+  line-height: 1.45;
 }
 .guide-arrow {
   position: absolute;
   width: 16px;
   height: 16px;
-  background: var(--ink);
+  background: var(--hero);
   transform: rotate(45deg);
 }
 .guide-arrow.up {
-  top: -7px;
+  top: -9.5px;
+  border-left: 1.5px solid var(--acc-fill);
+  border-top: 1.5px solid var(--acc-fill);
+  border-top-left-radius: 3px;
 }
 .guide-arrow.down {
-  bottom: -7px;
+  bottom: -9.5px;
+  border-right: 1.5px solid var(--acc-fill);
+  border-bottom: 1.5px solid var(--acc-fill);
+  border-bottom-right-radius: 3px;
 }
 .guide-foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 0.82rem;
   font-weight: 600;
-  color: color-mix(in srgb, var(--bg) 65%, var(--ink));
+  color: var(--acc);
 }
 .guide-foot button.link {
-  color: color-mix(in srgb, var(--bg) 65%, var(--ink));
+  color: var(--ink2);
+  font-weight: 500;
   text-decoration: underline;
   min-height: 36px;
   padding: 0 4px;
