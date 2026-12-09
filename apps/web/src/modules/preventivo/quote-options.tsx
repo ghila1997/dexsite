@@ -14,7 +14,7 @@ export type QuoteOptionsProps = {
   quoteId: string;
   ownerId: string;
   settings: QuoteSettings;
-  /** I predefiniti del profilo (Profilo › Prezzi), per offrire "usa anche per i prossimi". */
+  /** I predefiniti del profilo (Impostazioni › Tariffe e ricarichi), per offrire "usa anche per i prossimi". */
   defaults: { includedNotes: string | null; excludedNotes: string | null; conditions: string | null };
   /** Le stanze delle voci (con "Generale" per quelle senza), come sarebbero raggruppate "Per stanza". */
   rooms: { key: string; label: string; totalOnly: boolean }[];
@@ -47,7 +47,7 @@ function textOrNull(v: FormDataEntryValue | null): string | null {
 
 /**
  * Le opzioni del preventivo che si toccano di rado, nel pannello d'invio: partono dai predefiniti
- * di Profilo › Prezzi e si cambiano qui solo per questo cliente. Ogni riga dice gia' cosa contiene.
+ * di Impostazioni › Tariffe e ricarichi e si cambiano qui solo per questo cliente. Ogni riga dice gia' cosa contiene.
  */
 export function QuoteOptions(p: QuoteOptionsProps) {
   const [editing, setEditing] = useState<Kind | null>(null);

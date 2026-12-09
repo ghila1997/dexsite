@@ -43,7 +43,7 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
     if (f.price === null) {
       const rate = rateFor(timed, pricing);
       return {
-        text: rate === null ? `Tariffa a ${LABOR_UNIT_PER[timed]} non impostata (Profilo › Prezzi): scrivi il prezzo unitario.` : "Scrivi il prezzo unitario.",
+        text: rate === null ? `Tariffa a ${LABOR_UNIT_PER[timed]} non impostata (Impostazioni › Tariffe e ricarichi): scrivi il prezzo unitario.` : "Scrivi il prezzo unitario.",
         missing: true,
         placeholder,
       };

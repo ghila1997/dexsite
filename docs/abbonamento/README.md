@@ -6,7 +6,7 @@
 
 ## Responsabilità
 
-Abbonamento a piano unico con Stripe: 35 € al mese oppure 350 € all'anno, IVA inclusa (stesso prodotto, due prezzi). Prova di 14 giorni senza carta a ogni nuovo account; gli account creati prima dell'abbonamento sono gratuiti. Quando l'abbonamento non è attivo blocca le parti che costano o che portano valore al cliente: elaborazione AI dei vocali, titolo proposto dall'AI e preparazione del PDF da inviare. Leggere, modificare a mano e guardare l'anteprima del preventivo restano sempre possibili.
+Abbonamento a piano unico con Stripe: 35 € al mese oppure 350 € all'anno, IVA inclusa (stesso prodotto, due prezzi). Prova di 30 giorni senza carta a ogni nuovo account; gli account creati prima dell'abbonamento sono gratuiti. Quando l'abbonamento non è attivo blocca le parti che costano o che portano valore al cliente: elaborazione AI dei vocali, titolo proposto dall'AI e preparazione del PDF da inviare. Leggere, modificare a mano e guardare l'anteprima del preventivo restano sempre possibili.
 
 NON fa: fattura elettronica allo SDI (vedi [notes/prima-dei-pagamenti-veri.md](../../notes/prima-dei-pagamenti-veri.md)), piani con funzioni diverse, sconti, prezzi a consumo, pagamento con bonifico.
 
@@ -23,7 +23,7 @@ NON fa: fattura elettronica allo SDI (vedi [notes/prima-dei-pagamenti-veri.md](.
 ## Come funziona
 
 - **Dati**: tabella `billing`, una riga per utente (`owner_id` chiave primaria): `trial_ends_at`, `free`, id cliente e abbonamento Stripe, `status`, disdetta (`cancel_at_period_end`, `cancel_at`), `current_period_end`. L'utente la può solo leggere; la scrive solo il webhook con la chiave di servizio. La tabella `stripe_events` tiene gli eventi già gestiti (nessuno la può leggere). Migrazione `supabase/migrations/20261208170000_billing.sql`.
-- **Nuovo account**: `handle_new_user` crea anche la riga `billing` con la prova di 14 giorni.
+- **Nuovo account**: `handle_new_user` crea anche la riga `billing` con la prova di 30 giorni (default della colonna, migrazione `20261209210000_trial_30_days.sql`; prima erano 14 e chi era già in prova tiene la sua scadenza).
 - **Pagina Abbonamento** (`/app/tu/abbonamento`), cambia con lo stato:
   - **In prova**: cerchio con i giorni rimasti, "Sei in prova gratuita · tutto sbloccato fino al …", poi una linea del tempo: Oggi (tutto sbloccato), il giorno da cui il banner avvisa (3 giorni prima, solo se è ancora avanti), la fine prova con cosa succede se ci si abbona e se no. In fondo un solo pulsante, **Scegli il piano**, e "Abbonandoti ora non perdi i giorni di prova".
   - **Prova finita** (o abbonamento terminato, `lapsed` in `Access`): "La prova gratuita è finita" (o "L'abbonamento è terminato"), "Non ti abbiamo addebitato nulla", cosa resta disponibile e cosa è in pausa (con il lucchetto), **Scegli il piano** e "Continua senza abbonamento".
@@ -42,13 +42,13 @@ Test automatici: `lib/stripe.test.ts` (cadenza, scelta del prezzo, risparmio), `
 Prova a mano (fatta il 2026-12-09 in locale con la sandbox "ARTIGIAN MOD"; in locale il webhook arriva con `stripe listen --events <gli 8 eventi> --forward-to localhost:3000/api/stripe/webhook`):
 
 1. In Stripe crea una sandbox, il prodotto con due prezzi (35 € al mese e 350 € all'anno, IVA inclusa), il webhook verso `https://<dominio>/api/stripe/webhook` con gli eventi `checkout.session.completed`, `customer.subscription.created/updated/deleted/paused/resumed`, `invoice.paid`, `invoice.payment_failed`, e attiva il portale clienti. Metti le cinque variabili su Vercel.
-2. Registra un account nuovo: in Home il banner "Prova gratuita · 14 giorni"; in Impostazioni "In prova fino al …".
+2. Registra un account nuovo: in Home il banner "Prova gratuita · 30 giorni"; in Impostazioni "In prova fino al …".
 3. Impostazioni › Abbonamento › Scegli il piano › Mensile (poi prova anche Annuale con un altro account), carta `4242 4242 4242 4242`, data futura, CVC `123`: il Checkout mostra i giorni gratis rimasti; dopo pochi secondi "Attivo, prossimo addebito il …" con il piano sotto.
 4. Abbonamento › Disdici abbonamento: si apre la disdetta di Stripe; tornati, "Disdetto" e "Attivo fino al …".
 
 ## Decisioni rilevanti
 
-Vedi [DECISIONS.md](../../DECISIONS.md): "Abbonamento: 29 € al mese, prova di 14 giorni senza carta, blocco di AI e invio" e "Abbonamento: piano unico, due cadenze" e "Abbonamento: 35 € al mese e 350 € all'anno, IVA inclusa".
+Vedi [DECISIONS.md](../../DECISIONS.md): "Abbonamento: 29 € al mese, prova di 14 giorni senza carta, blocco di AI e invio" e "Abbonamento: piano unico, due cadenze" e "Abbonamento: 35 € al mese e 350 € all'anno, IVA inclusa" e "Abbonamento: prova di un mese".
 
 ## Trappole note / attenzioni
 

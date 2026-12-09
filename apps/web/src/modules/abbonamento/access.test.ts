@@ -128,7 +128,7 @@ describe("bannerOf", () => {
   it("prova con tanti giorni: banner calmo con la barretta", () => {
     const b = bannerOf(trial(later), now);
     expect(b).toMatchObject({ tone: "calm", title: "Prova gratuita · 10 giorni", href: "/app/tu/abbonamento" });
-    expect(b?.progress).toBeCloseTo(10 / 14);
+    expect(b?.progress).toBeCloseTo(10 / 30);
   });
 
   it("ultimi 3 giorni: avviso che porta dritto ai piani", () => {

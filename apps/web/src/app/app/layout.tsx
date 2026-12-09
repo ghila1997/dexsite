@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { NavTracker } from "@/modules/aspetto/back-button";
 import { ThemeStyle } from "@/modules/aspetto/theme-style";
 import { QueueSync } from "@/modules/audio/queue-sync";
+import { GuideLoader } from "@/modules/guida/server";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <NavTracker />
       </Suspense>
       {children}
+      <Suspense fallback={null}>
+        <GuideLoader />
+      </Suspense>
     </>
   );
 }

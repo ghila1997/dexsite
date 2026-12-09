@@ -57,7 +57,7 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
         )}
         {warnings.missingRate.map((m) => (
           <li key={m.id}>
-            Tariffa a {LABOR_UNIT_PER[m.kind]} non impostata per <Link href={href(m.id)}>{m.title}</Link>: indicala in Profilo › Prezzi
+            Tariffa a {LABOR_UNIT_PER[m.kind]} non impostata per <Link href={href(m.id)}>{m.title}</Link>: indicala in Impostazioni › Tariffe e ricarichi
             o inserisci il prezzo nella riga.
           </li>
         ))}

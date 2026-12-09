@@ -455,8 +455,8 @@ const COST_LABEL: Record<"material" | "expense", string> = {
 
 const COST_HELP: Record<ItemKind, string> = {
   work: "",
-  material: "Prezzo d'acquisto obbligatorio per l'invio. Se il prezzo unitario è vuoto: acquisto più ricarico (Profilo › Prezzi).",
-  labor: "Se il prezzo unitario è vuoto si applica la tariffa (Profilo › Prezzi).",
+  material: "Prezzo d'acquisto obbligatorio per l'invio. Se il prezzo unitario è vuoto: acquisto più ricarico (Impostazioni › Tariffe e ricarichi).",
+  labor: "Se il prezzo unitario è vuoto si applica la tariffa (Impostazioni › Tariffe e ricarichi).",
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
@@ -631,7 +631,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             onChange={(e) => void onUpdate(item.id, { done: e.target.checked }, false)}
           />
         )}
-        <button type="button" className="row-open" disabled={locked} onClick={openSheet} aria-haspopup="dialog">
+        <button
+          type="button"
+          className="row-open"
+          disabled={locked}
+          onClick={openSheet}
+          aria-haspopup="dialog"
+          data-guide={item.zone === "items" && !locked ? "item" : undefined}
+        >
           {isItem && (
             <span className={number ? "row-num num" : "row-num none"} aria-label={number ? `Riga ${number}` : "Non nel preventivo"}>
               {number ?? "–"}
@@ -873,7 +880,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 </span>
               </label>
             )}
-            <button ref={saveRef} type="submit" className="btn">
+            <button ref={saveRef} type="submit" className="btn" data-guide="save">
               Salva
             </button>
           </form>

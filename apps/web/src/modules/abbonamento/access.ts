@@ -24,7 +24,7 @@ export type Access = {
 };
 
 /** Durata della prova gratuita di ogni nuovo account (la crea `handle_new_user`). */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30;
 
 const EXPIRED: Access = { kind: "expired", active: false, until: null };
 const FREE: Access = { kind: "free", active: true, until: null };

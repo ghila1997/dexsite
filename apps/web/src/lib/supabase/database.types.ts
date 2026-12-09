@@ -394,6 +394,8 @@ export type Database = {
           default_excluded_notes: string | null;
           default_price_view: string;
           pdf_signature: boolean;
+          guide_step: string;
+          start_hidden: boolean;
           default_vat_rate: number;
           hourly_cost: number | null;
           hourly_rate: number | null;
@@ -419,6 +421,8 @@ export type Database = {
           default_excluded_notes?: string | null;
           default_price_view?: string;
           pdf_signature?: boolean;
+          guide_step?: string;
+          start_hidden?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
@@ -443,6 +447,8 @@ export type Database = {
           default_excluded_notes?: string | null;
           default_price_view?: string;
           pdf_signature?: boolean;
+          guide_step?: string;
+          start_hidden?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;

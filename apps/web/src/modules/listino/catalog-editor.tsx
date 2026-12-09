@@ -51,7 +51,7 @@ const FIELDS: Record<ItemKind, { first: "price" | "material_cost"; firstLabel: s
   labor: {
     first: "price",
     firstLabel: "Prezzo di vendita (€, facoltativo)",
-    firstHint: "se vuoto: tariffa (Profilo › Prezzi)",
+    firstHint: "se vuoto: tariffa (Impostazioni › Tariffe e ricarichi)",
     second: null,
     secondLabel: "",
     secondHint: "",

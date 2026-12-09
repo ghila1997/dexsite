@@ -16,7 +16,7 @@ export async function loadAccess(supabase: UserClient, now = new Date()): Promis
 }
 
 /** Il messaggio sul vocale non elaborato per abbonamento scaduto (si vede nella scheda del sopralluogo). */
-export const NOT_ACTIVE_NOTE = "Abbonamento non attivo: abbonati da Profilo › Abbonamento, poi tocca Riprova.";
+export const NOT_ACTIVE_NOTE = "Abbonamento non attivo: abbonati da Impostazioni › Abbonamento, poi tocca Riprova.";
 
 const LIVE = new Set(["active", "trialing", "past_due"]);
 

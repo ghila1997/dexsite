@@ -16,6 +16,8 @@ import { DAY_GROUP_LABEL, dayGroup, relativeDay, type DayGroup } from "@/modules
 import { StatusPill } from "@/modules/stato/status-pill";
 import { SwipeJobList } from "@/modules/stato/swipe-jobs";
 import { TrialBanner } from "@/modules/abbonamento/trial-banner";
+import { showStart, startItems } from "@/modules/guida/start";
+import { StartCard } from "@/modules/guida/start-card";
 import { loadAccess } from "@/modules/abbonamento/server";
 
 export const metadata = { title: "Cantiere" };
@@ -59,13 +61,21 @@ async function Home({ searchParams }: { searchParams: Search }) {
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, q ? 200 : 60, found ?? undefined),
-    supabase.from("profiles").select("business_name").maybeSingle(),
+    supabase.from("profiles").select("business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden").maybeSingle(),
     loadAccess(supabase),
   ]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Impossibile caricare i sopralluoghi.</p>;
 
   const now = new Date();
+  const start = startItems({
+    hasInspection: overview.jobs.length > 0,
+    businessName: profile?.business_name ?? null,
+    vatNumber: profile?.vat_number ?? null,
+    hourlyRate: profile?.hourly_rate ?? null,
+    dailyRate: profile?.daily_rate ?? null,
+    hasSentQuote: overview.jobs.some((j) => j.status !== "draft"),
+  });
   // Cercando, anche quelli da assegnare stanno nell'elenco.
   const unassigned = q ? [] : overview.jobs.filter((j) => j.unassigned);
   const jobs = q ? overview.jobs : overview.jobs.filter((j) => !j.unassigned);
@@ -93,6 +103,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
       </header>
 
       <TrialBanner access={access} now={now} />
+      {!q && profile && showStart(profile.guide_step === "finished", profile.start_hidden, start) && <StartCard ownerId={user.id} items={start} />}
 
       {!q && (
         <Link href="/app/statistiche" className="tile month">

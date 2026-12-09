@@ -6,6 +6,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { LogoutButton } from "@/modules/auth/logout-button";
+import { RestartGuideRow } from "@/modules/guida/restart-row";
 import { initials } from "@/modules/tu/business";
 import { logoUrl } from "@/modules/tu/server";
 import { statusText } from "@/modules/abbonamento/access";
@@ -94,6 +95,7 @@ async function Settings() {
       <ul className="tile group rows">
         <MenuRow href="/app/tu/aspetto" icon="palette" title="Aspetto" sub="Sfondo e colore" />
         <MenuRow href="/app/statistiche" icon="chart" title="Statistiche" sub="Preventivi e incassi" />
+        <RestartGuideRow ownerId={user.id} />
       </ul>
 
       <h2 className="group-label">Account</h2>

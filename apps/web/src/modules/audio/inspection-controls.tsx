@@ -121,7 +121,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
         {notice}
         <nav className="dock-bar" aria-label="Azioni del sopralluogo">
           {/* GET: il PDF com'e' adesso, senza numero e senza invio. */}
-          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="dock-slot" aria-label="Anteprima del PDF">
+          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="dock-slot" aria-label="Anteprima del PDF" data-guide="preview">
             <Icon name="doc" />
             Anteprima
           </a>

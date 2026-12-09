@@ -13,7 +13,7 @@ declare
   n int;
   ok boolean;
 begin
-  -- il trigger crea la riga con la prova di 14 giorni, non gratis
+  -- il trigger crea la riga con la prova di 30 giorni, non gratis
   select count(*) into n from public.billing where owner_id in (a, b) and not free and trial_ends_at > now() + interval '13 days';
   if n <> 2 then raise exception 'trigger: attese 2 righe di prova, trovate %', n; end if;
 

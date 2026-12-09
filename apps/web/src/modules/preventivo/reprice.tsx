@@ -19,7 +19,7 @@ export function RepriceNotice({ quoteId, patch }: { quoteId: string; patch: Retu
         className="link-btn"
         confirm={{
           question: "Applicare i prezzi aggiornati?",
-          lines: ["Ricarico, tariffe e arrotondamento di Profilo › Prezzi", "I prezzi inseriti a mano sulle righe restano invariati", "Il cliente riceve i nuovi prezzi solo con un nuovo invio"],
+          lines: ["Ricarico, tariffe e arrotondamento di Impostazioni › Tariffe e ricarichi", "I prezzi inseriti a mano sulle righe restano invariati", "Il cliente riceve i nuovi prezzi solo con un nuovo invio"],
           button: "Applica",
           danger: false,
           run: async () => {

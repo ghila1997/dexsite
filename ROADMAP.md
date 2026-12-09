@@ -65,8 +65,13 @@
 
 ## Tappa 8 — Billing (pubblicata spenta 2026-12-08, da provare con Stripe)
 
-- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta con il banner dei giorni rimasti in cima alle pagine principali; scelta del piano con mensile e annuale affiancati; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
+- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 30 giorni senza carta con il banner dei giorni rimasti in cima alle pagine principali; scelta del piano con mensile e annuale affiancati; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
+
+## Tappa 8b — Guida al primo accesso ✅ (2026-12-09)
+
+- Al primo accesso il primo preventivo guidato sui tasti veri (registra, Fine, voce, Salva, Anteprima), poi "Per iniziare" in Home; "Rivedi la guida" in Impostazioni ([docs/guida](docs/guida/README.md)).
+- **Finito quando**: un account nuovo arriva al primo preventivo senza spiegazioni da fuori. Provata in locale, tranne la registrazione vera (da provare sul telefono).
 
 ## Tappa 9 — App negli store (da fare)
 

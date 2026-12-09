@@ -11,7 +11,7 @@ type QuoteInsert = Database["public"]["Tables"]["quotes"]["Insert"];
 export const PROFILE_PRICING = "hourly_cost, hourly_rate, daily_rate, default_markup, price_rounding, default_vat_rate";
 
 /**
- * Prezzi del listino (Profilo › Prezzi): valgono per i preventivi "Da preparare".
+ * Prezzi del listino (Impostazioni › Tariffe e ricarichi): valgono per i preventivi "Da preparare".
  * Quando un preventivo esce da "Da preparare" il database copia questi valori nel preventivo
  * (trigger `quotes_fix_prices`) e da li' in poi valgono quelli: il listino non lo sposta piu'.
  */

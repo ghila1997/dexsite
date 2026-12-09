@@ -242,7 +242,7 @@ function QuantityStep({
       : labor
         ? figures.price !== null
           ? `Tariffa ${formatEuro(figures.price)} al ${LABOR_UNIT_PER[labor]}`
-          : `Tariffa a ${LABOR_UNIT_PER[labor]} non impostata (Profilo › Prezzi)`
+          : `Tariffa a ${LABOR_UNIT_PER[labor]} non impostata (Impostazioni › Tariffe e ricarichi)`
         : "Riga nuova";
 
   return (

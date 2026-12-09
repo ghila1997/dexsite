@@ -99,7 +99,7 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
                 <div className="stack-sm">
                   <b className="warn-text">Margine da completare</b>
                   <span className="muted">
-                    {t.laborWithoutCost && "Costo orario non impostato (Profilo › Prezzi). "}
+                    {t.laborWithoutCost && "Costo orario non impostato (Impostazioni › Tariffe e ricarichi). "}
                     {t.missingCost.length > 0 && `Senza costo: ${names(t.missingCost)}. Indicalo nella riga (anche 0).`}
                   </span>
                 </div>

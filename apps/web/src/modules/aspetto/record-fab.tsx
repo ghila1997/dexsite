@@ -65,6 +65,7 @@ export function RecordFab() {
         }}
         disabled={recording}
         aria-label="Registra un nuovo sopralluogo"
+        data-guide="record"
       >
         <Icon name="mic" size={28} />
       </button>
@@ -84,7 +85,7 @@ export function RecordFab() {
               <button type="button" className="btn ghost" onClick={() => void cancel()}>
                 Annulla
               </button>
-              <button type="button" className="btn" onClick={stop}>
+              <button type="button" className="btn" onClick={stop} data-guide="stop">
                 <Icon name="check" /> Fine
               </button>
             </div>
@@ -93,7 +94,7 @@ export function RecordFab() {
       )}
 
       {shown && !recording && (
-        <div className="quick-msg" role="status" onClick={() => setMessage(null)}>
+        <div className="quick-msg" role="status" onClick={() => setMessage(null)} data-guide={error ? "mic-error" : undefined}>
           {shown}
         </div>
       )}
