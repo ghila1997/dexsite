@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { annualSaving, getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan } from "@/lib/stripe";
+import { Suspense, type ReactNode } from "react";
+import { getBillingEnv, loadCurrentPlan, type CurrentPlan } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
+import { Icon, type IconName } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
-import { accessOf, billingOn, statusText, withSwitch } from "@/modules/abbonamento/access";
+import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
 import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
+import { euro, INCLUDED } from "@/modules/abbonamento/plan";
 import { SubHeader } from "@/modules/tu/sub-header";
 
 export const metadata = { title: "Abbonamento · Cantiere" };
@@ -16,7 +19,7 @@ export default function SubscriptionPage({ searchParams }: { searchParams: Searc
   return (
     <main className="page">
       <SubHeader title="Abbonamento" />
-      <Suspense fallback={<PageSkeleton hero rows={1} />}>
+      <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <Subscription searchParams={searchParams} />
       </Suspense>
     </main>
@@ -33,93 +36,246 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     { data: row },
   ] = await Promise.all([sessionUser(supabase), supabase.from("billing").select(BILLING_COLUMNS).maybeSingle()]);
   if (!user) redirect("/login");
-  const access = withSwitch(accessOf(row, new Date()), billingOn(process.env));
-  const paying = access.kind === "active" || access.kind === "ending" || access.kind === "past_due";
-  const canSubscribe = access.kind === "trial" || access.kind === "expired";
-  // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
-  const waiting = esito === "ok" && canSubscribe;
   const now = new Date();
-  const [prices, plan] = await Promise.all([
-    canSubscribe && !waiting ? planPrices() : null,
-    paying && row?.stripe_subscription_id ? currentPlan(row.stripe_subscription_id) : null,
-  ]);
+  const access = withSwitch(accessOf(row, now), billingOn(process.env));
+  const paying = access.kind === "active" || access.kind === "ending" || access.kind === "past_due";
+  // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
+  const waiting = esito === "ok" && (access.kind === "trial" || access.kind === "expired");
+  const plan = paying && row?.stripe_subscription_id ? await currentPlan(row.stripe_subscription_id) : null;
 
+  const errors = (
+    <>
+      {errore === "config" && (
+        <p role="alert" className="error">
+          L&apos;abbonamento non è ancora disponibile. Riprova più tardi.
+        </p>
+      )}
+      {errore === "1" && (
+        <p role="alert" className="error">
+          Qualcosa non è andato. Riprova.
+        </p>
+      )}
+    </>
+  );
+
+  if (waiting)
+    return (
+      <section className="tile hero stack sub-hero">
+        <strong className="sub-status">Attivazione in corso…</strong>
+        <p className="muted">Pagamento ricevuto. Tra qualche secondo l&apos;abbonamento risulta attivo.</p>
+        <AutoRefresh active everyMs={2500} />
+      </section>
+    );
+  if (access.kind === "free")
+    return (
+      <section className="tile hero stack sub-hero">
+        <strong className="sub-status">Gratuito</strong>
+        <p className="muted">Questo account non paga l&apos;abbonamento: hai tutto sbloccato.</p>
+      </section>
+    );
+  if (access.kind === "trial") return <Trial access={access} now={now} errors={errors} />;
+  if (access.kind === "expired") return <Expired lapsed={!!access.lapsed} errors={errors} />;
+  return <Active access={access} plan={plan} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
+}
+
+/** In prova: quanti giorni restano e cosa succede alla fine. I piani stanno nella pagina dopo. */
+function Trial({ access, now, errors }: { access: Access; now: Date; errors: ReactNode }) {
+  const days = trialDaysLeft(access, now) ?? 0;
+  const end = access.until!;
+  const warnFrom = new Date(end.getTime() - 3 * 86_400_000);
+  const ring = 2 * Math.PI * 58;
   return (
     <>
-      <section className="tile hero stack sub-hero">
-        <span className="sub-kick">Il tuo abbonamento</span>
-        <strong className={access.active ? "sub-status" : "sub-status off"}>{waiting ? "Attivazione in corso…" : statusText(access, now)}</strong>
-        {access.kind !== "free" && <span className="muted">{planLine(plan, prices)}{access.kind !== "ending" && " · disdici quando vuoi"}</span>}
-        {waiting && <p className="muted">Pagamento ricevuto. Tra qualche secondo l&apos;abbonamento risulta attivo.</p>}
-        {access.kind === "expired" && !waiting && (
-          <p className="muted">Vedi e scarichi tutto come sempre. Per far leggere i vocali all&apos;AI e inviare i preventivi serve l&apos;abbonamento.</p>
-        )}
-        {access.kind === "past_due" && <p className="warn-text">Il pagamento non è riuscito: aggiorna la carta da Gestisci abbonamento.</p>}
-        {errore === "config" && (
-          <p role="alert" className="error">
-            L&apos;abbonamento non è ancora disponibile. Riprova più tardi.
-          </p>
-        )}
-        {errore === "1" && (
-          <p role="alert" className="error">
-            Qualcosa non è andato. Riprova.
-          </p>
-        )}
-        {canSubscribe && !waiting && (
-          <form action="/api/billing/checkout" method="post" className="sub-plans">
-            <button type="submit" name="interval" value="month" className="btn wide">
-              {prices ? `Mensile · ${euro(prices.month)} al mese` : "Abbonati ogni mese"}
-            </button>
-            <button type="submit" name="interval" value="year" className="btn ghost wide">
-              {prices ? `Annuale · ${euro(prices.year)} all'anno` : "Abbonati per un anno"}
-              {prices && annualSaving(prices) > 0 && <small> · risparmi il {annualSaving(prices)}%</small>}
-            </button>
-          </form>
-        )}
-        {paying && row?.stripe_customer_id && (
-          <form action="/api/billing/portal" method="post">
-            <button type="submit" className="btn ghost wide">
-              Gestisci abbonamento
-            </button>
-          </form>
-        )}
-        {access.kind === "free" && <p className="muted">Questo account non paga l&apos;abbonamento.</p>}
+      <section className="tile hero sub-ring-box">
+        <span className="sub-ring">
+          <svg width="136" height="136" viewBox="0 0 136 136" aria-hidden="true">
+            <circle cx="68" cy="68" r="58" className="ring-bg" />
+            <circle cx="68" cy="68" r="58" className="ring-fg" strokeDasharray={`${(ring * Math.min(1, days / TRIAL_DAYS)).toFixed(1)} ${ring.toFixed(1)}`} transform="rotate(-90 68 68)" />
+          </svg>
+          <span className="sub-ring-num">
+            <b className="num">{days}</b>
+            <span>{days === 1 ? "giorno" : "giorni"}</span>
+          </span>
+        </span>
+        <h1 className="sub-title">Sei in prova gratuita</h1>
+        <span className="muted">Tutto sbloccato fino al {day(end, now)}</span>
       </section>
 
-      {access.kind !== "free" && (
-        <section className="tile stack-sm sub-list">
-          <strong>Cosa comprende</strong>
-          <span>Vocali letti dall&apos;AI, senza limiti</span>
-          <span>Preventivi in PDF da inviare al cliente</span>
-          <span>Listino, attività e statistiche</span>
-          <span className="muted">Il pagamento avviene su Stripe. Da Gestisci abbonamento cambi carta, scarichi le ricevute o disdici.</span>
-        </section>
-      )}
-      <AutoRefresh active={waiting} everyMs={2500} />
+      <ol className="tile sub-steps">
+        <li className="is-done">
+          <span className="step-dot" aria-hidden="true">
+            <Icon name="check" size={13} />
+          </span>
+          <span className="row-text">
+            <span className="row-title">Oggi</span>
+            <span className="row-sub">Vocali con l&apos;AI e invio dei PDF, senza limiti</span>
+          </span>
+        </li>
+        {warnFrom > now && (
+          <li>
+            <span className="step-dot" aria-hidden="true" />
+            <span className="row-text">
+              <span className="row-title">{day(warnFrom, now)}</span>
+              <span className="row-sub">Te lo ricordiamo tre giorni prima della fine</span>
+            </span>
+          </li>
+        )}
+        <li>
+          <span className="step-dot" aria-hidden="true" />
+          <span className="row-text">
+            <span className="row-title">{day(end, now)} · fine prova</span>
+            <span className="row-sub">Se ti abboni parte il primo addebito. Se no, AI e invio dei PDF si mettono in pausa. I tuoi dati restano.</span>
+          </span>
+        </li>
+      </ol>
+
+      {errors}
+      <div className="sub-foot">
+        <Link href="/app/tu/abbonamento/piano" className="btn wide">
+          Scegli il piano
+        </Link>
+        <span className="muted small-note">Abbonandoti ora non perdi i giorni di prova</span>
+      </div>
     </>
   );
 }
 
-const euro = (n: number) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
-
-/** Riga sotto lo stato: il piano in corso per chi paga, il prezzo per chi deve ancora scegliere. */
-function planLine(plan: CurrentPlan | null, prices: { month: number } | null): string {
-  if (plan) return plan.interval === "year" ? `Piano annuale · ${euro(plan.amount)} all'anno IVA inclusa` : `Piano mensile · ${euro(plan.amount)} al mese IVA inclusa`;
-  if (prices) return `${euro(prices.month)} al mese IVA inclusa`;
-  return "Abbonamento mensile o annuale";
+/** Prova (o abbonamento) finita: cosa resta, cosa e' in pausa, nessun addebito. */
+function Expired({ lapsed, errors }: { lapsed: boolean; errors: ReactNode }) {
+  return (
+    <>
+      <section className="sub-intro">
+        <span className="sub-badge warn" aria-hidden="true">
+          <Icon name="clock" size={30} />
+        </span>
+        <h1 className="sub-title">{lapsed ? "L'abbonamento è terminato" : "La prova gratuita è finita"}</h1>
+        <p className="muted">
+          {lapsed ? "Non ci sono altri addebiti." : "Non ti abbiamo addebitato nulla."} I tuoi sopralluoghi, preventivi e clienti restano qui.
+        </p>
+      </section>
+      <section className="tile sub-checks">
+        <span className="group-title">Ancora disponibile</span>
+        <Check icon="check">Vedere e modificare tutto a mano</Check>
+        <Check icon="check">Anteprima dei preventivi</Check>
+        <Check icon="check">Clienti, listino e attività</Check>
+      </section>
+      <section className="tile sub-checks paused">
+        <span className="group-title">In pausa fino all&apos;abbonamento</span>
+        <Check icon="lock">L&apos;AI che legge i vocali</Check>
+        <Check icon="lock">L&apos;invio del PDF al cliente</Check>
+      </section>
+      {errors}
+      <div className="sub-foot">
+        <Link href="/app/tu/abbonamento/piano" className="btn wide">
+          Scegli il piano
+        </Link>
+        <Link href="/app" className="link-btn sub-skip">
+          Continua senza abbonamento
+        </Link>
+      </div>
+    </>
+  );
 }
+
+/** Abbonato: piano, prossimo addebito, carta e le scorciatoie verso Stripe. */
+function Active({ access, plan, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; now: Date; canManage: boolean; errors: ReactNode }) {
+  const year = plan?.interval === "year";
+  const state = access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : "Attivo";
+  return (
+    <>
+      <section className="tile hero stack sub-hero">
+        <span className="sub-kick">Il tuo piano{plan ? ` · ${year ? "annuale" : "mensile"}` : ""}</span>
+        <span className={access.kind === "active" ? "set-sub-line" : "set-sub-line off"}>
+          <span className="dot" aria-hidden="true" />
+          {state}
+        </span>
+        {plan && (
+          <span className="sub-price">
+            <b className="num">{euro(plan.amount)}</b> {year ? "all'anno" : "al mese"}, IVA inclusa
+          </span>
+        )}
+        <span className="sub-facts">
+          <span className="sub-fact">
+            <span className="muted">{access.kind === "ending" ? "Attivo fino al" : "Prossimo addebito"}</span>
+            <b>{access.until ? day(access.until, now) : "—"}</b>
+          </span>
+          <span className="sub-fact">
+            <span className="muted">Carta</span>
+            <b>{plan?.card ? `${brand(plan.card.brand)} ···· ${plan.card.last4}` : "—"}</b>
+          </span>
+        </span>
+        {access.kind === "past_due" && <p className="warn-text">{statusText(access, now)}.</p>}
+      </section>
+
+      {errors}
+      {canManage && (
+        <ul className="tile group rows">
+          {access.kind === "past_due" && <PortalRow flow="card" icon="card" title="Aggiorna la carta" sub="Il pagamento non è riuscito" />}
+          {plan && !year && access.kind !== "ending" && (
+            <PortalRow flow="plan" icon="refresh" title="Passa all'annuale" sub="2 mesi gratis: paghi solo la differenza" />
+          )}
+          {year && access.kind !== "ending" && <PortalRow flow="plan" icon="refresh" title="Cambia piano" sub="Mensile o annuale" />}
+          <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />
+          {access.kind !== "past_due" && <PortalRow flow="card" icon="card" title="Cambia carta" sub="La carta usata per gli addebiti" />}
+          {access.kind === "ending" && <PortalRow flow="home" icon="refresh" title="Riattiva l'abbonamento" sub="Annulla la disdetta" />}
+        </ul>
+      )}
+
+      <section className="tile sub-checks">
+        <span className="group-title">Cosa comprende</span>
+        {INCLUDED.map((t) => (
+          <Check key={t} icon="check">
+            {t}
+          </Check>
+        ))}
+      </section>
+
+      {canManage && access.kind !== "ending" && (
+        <form action="/api/billing/portal" method="post" className="sub-cancel">
+          <input type="hidden" name="flow" value="cancel" />
+          <button type="submit" className="link">
+            Disdici abbonamento
+          </button>
+        </form>
+      )}
+    </>
+  );
+}
+
+function PortalRow({ flow, icon, title, sub }: { flow: string; icon: IconName; title: string; sub: string }) {
+  return (
+    <li>
+      <form action="/api/billing/portal" method="post">
+        <input type="hidden" name="flow" value={flow} />
+        <button type="submit" className="row-open">
+          <span className="set-ico" aria-hidden="true">
+            <Icon name={icon} size={18} />
+          </span>
+          <span className="row-text">
+            <span className="row-title">{title}</span>
+            <span className="row-sub">{sub}</span>
+          </span>
+          <Icon name="next" />
+        </button>
+      </form>
+    </li>
+  );
+}
+
+function Check({ icon, children }: { icon: "check" | "lock"; children: ReactNode }) {
+  return (
+    <span className="sub-check">
+      <Icon name={icon} size={18} />
+      {children}
+    </span>
+  );
+}
+
+const brand = (b: string) => (b === "amex" ? "Amex" : b === "mastercard" ? "Mastercard" : b.charAt(0).toUpperCase() + b.slice(1));
 
 async function currentPlan(subscriptionId: string) {
   try {
     return await loadCurrentPlan(getBillingEnv(), subscriptionId);
-  } catch {
-    return null;
-  }
-}
-
-async function planPrices() {
-  try {
-    return await loadPlanPrices(getBillingEnv());
   } catch {
     return null;
   }

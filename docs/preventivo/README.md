@@ -14,7 +14,7 @@ Il preventivo di un sopralluogo come lo vedrà il cliente, calcolato dalle righe
 ## Come funziona
 
 - **Nascita** (`ensureQuote`): il preventivo nasce alla prima apertura della scheda, con i predefiniti del profilo copiati (`newQuoteFields`): IVA, condizioni, compreso, non compreso, come vede i prezzi. Da lì in poi questi testi si cambiano nel preventivo e cambiare il profilo non li sposta. Due aperture in contemporanea non ne creano due (`unique` su `inspection_id`, upsert).
-- **Prezzi dal profilo finché è in bozza**: ricarico materiali, tariffa a ora e a giornata, arrotondamento di un preventivo in "Bozza" si leggono dal profilo (`rowToSettings(quote, profile)`): cambiarli in Profilo › Prezzi cambia subito tutte le bozze.
+- **Prezzi dal profilo finché è in bozza**: ricarico materiali, tariffa a ora e a giornata, arrotondamento di un preventivo in "Bozza" si leggono dal profilo (`rowToSettings(quote, profile)`): cambiarli in Impostazioni › Tariffe e ricarichi cambia subito tutte le bozze.
 - **Prezzi fissati quando esce**: quando il preventivo passa a inviato, accettato o rifiutato (dall'invio o a mano da "Stato"), il trigger `quotes_fix_prices` copia i valori del profilo di quel momento nelle colonne `quotes.material_markup`, `hourly_rate`, `daily_rate`, `price_rounding`, e da lì in poi app e statistiche usano quelle (`pricesFixed`). Tornando a "Bozza" segue di nuovo il profilo.
 - **Usa i prezzi di oggi** (`RepriceNotice`): su un preventivo inviato, se il listino è cambiato dopo, la scheda lo dice e offre di passare ai prezzi di oggi (con conferma); poi si rimanda al cliente. Sugli accettati non compare: restano i prezzi accettati. Come si calcola il prezzo di ogni riga è nel [README del listino](../listino/README.md).
 - **Cosa entra**: solo le Voci con "Compare nel PDF"; le escluse vanno in "Non compreso"; le interne non compaiono mai; una riga a ore o a giornate senza quantità resta fuori finché non la si completa.
@@ -32,11 +32,11 @@ Lo stato del preventivo ("Stato": bozza, inviato, accettato, rifiutato) si cambi
 
 ## Come si prova
 
-1. Profilo › Prezzi: tariffa a ora 40, a giornata 250, costo orario 25, ricarico 20%.
+1. Impostazioni › Tariffe e ricarichi: tariffa a ora 40, a giornata 250, costo orario 25, ricarico 20%.
 2. Sopralluogo con: una voce con prezzo d'acquisto e quantità, "Tinteggiatura 2 giornate", "Ritocchi" a ore senza quantità, una voce interna con prezzo, una esclusa.
 3. Nella scheda: la prima voce vale acquisto + 20%; "Tinteggiatura" vale 500 €; "Ritocchi" è tra gli avvisi e fuori dal totale; la voce interna e l'esclusa non sono nel totale.
 4. Tocca la cifra grande, scrivi una cifra più bassa: compare "Sconto x%" e "Totale" scende. Prova con "IVA inclusa": "Totale" è esattamente la cifra scritta.
-5. Cambia il ricarico in Profilo › Prezzi: la scheda di una bozza cambia subito; quella di un preventivo inviato no, e mostra "Usa i prezzi di oggi".
+5. Cambia il ricarico in Impostazioni › Tariffe e ricarichi: la scheda di una bozza cambia subito; quella di un preventivo inviato no, e mostra "Usa i prezzi di oggi".
 6. Invia al cliente → "Prima di inviare, se serve" → "Solo totale": il PDF del pannello si rifà senza prezzi sulle righe.
 7. Test: [supabase/tests/rls_quotes.sql](../../supabase/tests/rls_quotes.sql), deve finire con `OK`.
 

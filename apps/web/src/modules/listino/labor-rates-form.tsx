@@ -48,7 +48,7 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
 
   return (
     <form className="form card" onSubmit={save} noValidate>
-      <strong>Prezzi</strong>
+      <strong>Manodopera e ricarico</strong>
       <label>
         Ricarico sui materiali (%)
         <input name="markup" inputMode="decimal" defaultValue={show(initial.markup)} placeholder="vuoto = al costo" />

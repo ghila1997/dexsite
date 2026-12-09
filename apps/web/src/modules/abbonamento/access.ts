@@ -19,7 +19,12 @@ export type Access = {
   active: boolean;
   /** Fino a quando: fine della prova, rinnovo o ultimo giorno dopo la disdetta. */
   until: Date | null;
+  /** Solo per "expired": c'era stato un abbonamento (terminato), non solo la prova. */
+  lapsed?: boolean;
 };
+
+/** Durata della prova gratuita di ogni nuovo account (la crea `handle_new_user`). */
+export const TRIAL_DAYS = 14;
 
 const EXPIRED: Access = { kind: "expired", active: false, until: null };
 const FREE: Access = { kind: "free", active: true, until: null };
@@ -60,13 +65,13 @@ export function accessOf(row: BillingRow | null, now: Date): Access {
   // Nessun abbonamento valido (mai fatto, disdetto, non pagato): vale la prova, se c'e' ancora.
   const trialEnd = date(row.trial_ends_at);
   if (trialEnd && trialEnd > now) return { kind: "trial", active: true, until: trialEnd };
-  return EXPIRED;
+  return row.status ? { ...EXPIRED, lapsed: true } : EXPIRED;
 }
 
 const yearOf = (d: Date) => new Intl.DateTimeFormat("it-IT", { year: "numeric", timeZone: "Europe/Rome" }).format(d);
 
 /** "9 dicembre", con l'anno solo se non e' quello in corso ("9 dicembre 2027"): un rinnovo annuale senza anno sembra tra pochi giorni. */
-const day = (d: Date, now: Date) =>
+export const day = (d: Date, now: Date) =>
   new Intl.DateTimeFormat("it-IT", {
     day: "numeric",
     month: "long",
@@ -109,4 +114,40 @@ export function trialEndForCheckout(a: Access, now: Date): number | null {
   if (a.kind !== "trial" || !a.until) return null;
   if (a.until.getTime() - now.getTime() < MIN_TRIAL_MS) return null;
   return Math.floor(a.until.getTime() / 1000);
+}
+
+export type Banner = {
+  /** calm: prova con tanti giorni davanti; warn: ultimi giorni, prova finita, pagamento rifiutato. */
+  tone: "calm" | "warn";
+  title: string;
+  sub: string | null;
+  cta: string;
+  href: string;
+  /** Parte della prova che resta (0..1), per la barretta; null se non serve. */
+  progress: number | null;
+};
+
+/**
+ * Il banner in cima alle pagine principali. Si vede in prova (calmo, poi d'avviso negli ultimi 3 giorni),
+ * a prova o abbonamento finiti e con la carta rifiutata; con l'abbonamento attivo non c'e'.
+ */
+export function bannerOf(a: Access, now: Date): Banner | null {
+  if (a.kind === "trial") {
+    const days = trialDaysLeft(a, now) ?? 0;
+    if (days > 3)
+      return { tone: "calm", title: `Prova gratuita · ${days} giorni`, sub: null, cta: "Abbonati", href: "/app/tu/abbonamento", progress: Math.min(1, days / TRIAL_DAYS) };
+    const when = days <= 0 ? "oggi" : days === 1 ? "domani" : `tra ${days} giorni`;
+    return { tone: "warn", title: `La prova finisce ${when}`, sub: "Poi AI e invio dei PDF si fermano", cta: "Abbonati", href: "/app/tu/abbonamento/piano", progress: null };
+  }
+  if (a.kind === "expired")
+    return {
+      tone: "warn",
+      title: a.lapsed ? "Abbonamento terminato" : "La prova è finita",
+      sub: "AI e invio dei PDF sono in pausa",
+      cta: "Scegli il piano",
+      href: "/app/tu/abbonamento",
+      progress: null,
+    };
+  if (a.kind === "past_due") return { tone: "warn", title: "Pagamento non riuscito", sub: "Aggiorna la carta per non fermarti", cta: "Aggiorna", href: "/app/tu/abbonamento", progress: null };
+  return null;
 }

@@ -54,7 +54,7 @@ export function DefaultsForm({ ownerId, initial }: Props) {
 
   return (
     <form className="form card" onSubmit={save} noValidate>
-      <strong>Impostazioni predefinite del preventivo</strong>
+      <strong>Come esce ogni nuovo preventivo</strong>
       <label>
         IVA
         <select name="vat" defaultValue={initial.vatRate}>

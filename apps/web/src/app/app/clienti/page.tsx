@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { ProfileButton } from "@/modules/aspetto/profile-button";
+import { TrialBannerLoader } from "@/modules/abbonamento/trial-banner";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { clientInitials } from "@/modules/clients/contact";
@@ -23,6 +24,9 @@ export default function ClientsPage({ searchParams }: { searchParams: Search }) 
         <h1>Clienti</h1>
         <ProfileButton />
       </header>
+      <Suspense fallback={null}>
+        <TrialBannerLoader />
+      </Suspense>
       <Suspense fallback={<PageSkeleton />}>
         <ClientList searchParams={searchParams} />
       </Suspense>

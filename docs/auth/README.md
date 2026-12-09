@@ -39,7 +39,7 @@ Registrazione, conferma dell'email, accesso, password dimenticata e uscita con *
 ## Come si prova
 
 1. Apri `/registrati` dal telefono, compila (impresa, email vera, password), spunta privacy: compare "Controlla la posta".
-2. Apri il link dell'email **sullo stesso telefono**: entri nell'app; in Profilo › Dati dell'impresa trovi nome e telefono.
+2. Apri il link dell'email **sullo stesso telefono**: entri nell'app; in Impostazioni › Dati dell'impresa trovi nome e telefono.
 3. Apri di nuovo lo stesso link: "Il link è già stato usato o è scaduto…" con "Rimanda l'email di conferma".
 4. "Esci", poi "Password dimenticata?": arriva il link, si apre "Nuova password", salvi ed entri.
 5. Accesso con password sbagliata: "Email o password non corrette."

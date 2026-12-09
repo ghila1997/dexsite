@@ -70,18 +70,27 @@ export async function loadPlanPrices(env: BillingEnv): Promise<PlanPrices | null
   }
 }
 
-export type CurrentPlan = { interval: Interval; amount: number };
+export type CurrentPlan = { interval: Interval; amount: number; card: { brand: string; last4: string } | null };
 
-/** Cadenza e importo dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
+/** Cadenza, importo e carta dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
 export async function loadCurrentPlan(env: BillingEnv, subscriptionId: string): Promise<CurrentPlan | null> {
   try {
-    const sub = await stripeClient(env).subscriptions.retrieve(subscriptionId);
+    const sub = await stripeClient(env).subscriptions.retrieve(subscriptionId, { expand: ["default_payment_method"] });
     const price = sub.items.data[0]?.price;
     if (!price || price.unit_amount == null) return null;
-    return { interval: price.recurring?.interval === "year" ? "year" : "month", amount: price.unit_amount / 100 };
+    const pm = sub.default_payment_method;
+    const card = pm && typeof pm !== "string" && pm.card ? { brand: pm.card.brand, last4: pm.card.last4 } : null;
+    return { interval: price.recurring?.interval === "year" ? "year" : "month", amount: price.unit_amount / 100, card };
   } catch {
     return null;
   }
+}
+
+/** Dove porta "Gestisci" su Stripe: la pagina generale o direttamente una delle sue schermate. */
+export type PortalFlow = "home" | "plan" | "card" | "cancel";
+
+export function toPortalFlow(value: unknown): PortalFlow {
+  return value === "plan" || value === "card" || value === "cancel" ? value : "home";
 }
 
 /** Risparmio dell'annuale rispetto a dodici mesi, in percentuale intera (0 se non conviene). */

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { ProfileButton } from "@/modules/aspetto/profile-button";
+import { TrialBannerLoader } from "@/modules/abbonamento/trial-banner";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { createClient, sessionUser } from "@/lib/supabase/server";
@@ -16,6 +17,9 @@ export default function ListinoPage() {
         <h1>Listino</h1>
         <ProfileButton />
       </header>
+      <Suspense fallback={null}>
+        <TrialBannerLoader />
+      </Suspense>
       <Suspense fallback={<PageSkeleton hero />}>
         <ListinoContent />
       </Suspense>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessOf, billingOn, statusText, trialEndForCheckout, withSwitch, type BillingRow } from "./access";
+import { accessOf, bannerOf, billingOn, statusText, trialEndForCheckout, withSwitch, type BillingRow } from "./access";
 
 const now = new Date("2026-12-10T12:00:00Z");
 const later = "2026-12-20T12:00:00Z";
@@ -119,5 +119,33 @@ describe("interruttore dell'abbonamento", () => {
 
   it("acceso: lo stato resta quello vero", () => {
     expect(withSwitch(expired, true)).toEqual(expired);
+  });
+});
+
+describe("bannerOf", () => {
+  const trial = (until: string) => accessOf({ ...base, trial_ends_at: until }, now);
+
+  it("prova con tanti giorni: banner calmo con la barretta", () => {
+    const b = bannerOf(trial(later), now);
+    expect(b).toMatchObject({ tone: "calm", title: "Prova gratuita · 10 giorni", href: "/app/tu/abbonamento" });
+    expect(b?.progress).toBeCloseTo(10 / 14);
+  });
+
+  it("ultimi 3 giorni: avviso che porta dritto ai piani", () => {
+    expect(bannerOf(trial("2026-12-12T12:00:00Z"), now)).toMatchObject({ tone: "warn", title: "La prova finisce tra 2 giorni", href: "/app/tu/abbonamento/piano" });
+    expect(bannerOf(trial("2026-12-11T10:00:00Z"), now)?.title).toBe("La prova finisce domani");
+    expect(bannerOf(trial("2026-12-13T12:00:00Z"), now)?.tone).toBe("warn");
+    expect(bannerOf(trial("2026-12-14T12:00:00Z"), now)?.tone).toBe("calm");
+  });
+
+  it("prova finita, abbonamento terminato, carta rifiutata", () => {
+    expect(bannerOf(accessOf({ ...base, trial_ends_at: earlier }, now), now)?.title).toBe("La prova è finita");
+    expect(bannerOf(accessOf({ ...base, trial_ends_at: earlier, status: "canceled" }, now), now)?.title).toBe("Abbonamento terminato");
+    expect(bannerOf(accessOf({ ...base, status: "past_due" }, now), now)?.cta).toBe("Aggiorna");
+  });
+
+  it("attivo o gratuito: nessun banner", () => {
+    expect(bannerOf(accessOf({ ...base, free: true }, now), now)).toBeNull();
+    expect(bannerOf(accessOf({ ...base, status: "active", current_period_end: later }, now), now)).toBeNull();
   });
 });

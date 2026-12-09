@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       customer_update: { name: "auto", address: "auto" },
       locale: "it",
       success_url: `${origin}/app/tu/abbonamento?esito=ok`,
-      cancel_url: `${origin}/app/tu/abbonamento`,
+      cancel_url: `${origin}/app/tu/abbonamento/piano`,
     });
     if (!session.url) return back(origin, "?errore=1");
     return Response.redirect(session.url, 303);

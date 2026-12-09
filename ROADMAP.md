@@ -49,13 +49,13 @@
 ## Tappa 6c — Stato, attività e statistiche ✅ (2026-12-08)
 
 - Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
-- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Profilo" dal tasto con le iniziali in alto a destra: La tua impresa, Prezzi, Aspetto, Esci); pagina Statistiche dell'anno.
+- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Impostazioni" dall'ingranaggio in alto a destra: dati dell'impresa, abbonamento, Tariffe e ricarichi, Documento PDF, Aspetto, Statistiche, Esci); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o rifiutato, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 
 ## Tappa 7 — PDF e condivisione ✅ (2026-12-07)
 
-- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail), numero progressivo per anno, copia di ciò che è partito, "Inviato" automatico. Con la tappa: sopralluogo e preventivo in una scheda sola, scelta di come il cliente vede i prezzi, + verde per aggiungere, prezzo finale con sconto calcolato, prezzi e predefiniti solo in Profilo › Prezzi ([docs/invio](docs/invio/README.md)).
+- PDF del preventivo condiviso dal menu "Condividi" del telefono (WhatsApp, mail), numero progressivo per anno, copia di ciò che è partito, "Inviato" automatico. Con la tappa: sopralluogo e preventivo in una scheda sola, scelta di come il cliente vede i prezzi, + verde per aggiungere, prezzo finale con sconto calcolato, prezzi e predefiniti solo in Impostazioni (Tariffe e ricarichi, Documento PDF) ([docs/invio](docs/invio/README.md)).
 - **Finito quando**: il cliente di prova riceve il PDF su WhatsApp e per mail
 
 ## Dopo la tappa 7 — Suggerimento delle ore
@@ -65,7 +65,7 @@
 
 ## Tappa 8 — Billing (pubblicata spenta 2026-12-08, da provare con Stripe)
 
-- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
+- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta con il banner dei giorni rimasti in cima alle pagine principali; scelta del piano con mensile e annuale affiancati; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
 ## Tappa 9 — App negli store (da fare)

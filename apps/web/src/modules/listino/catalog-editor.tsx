@@ -261,7 +261,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
       )}
 
       <div className="tile group">
-        <Link href="/app/tu/prezzi" className="row-open labor-row">
+        <Link href="/app/tu/tariffe" className="row-open labor-row">
           <span className="kind-mark">
             <Icon name="clock" size={18} />
           </span>
