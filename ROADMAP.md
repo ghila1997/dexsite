@@ -68,10 +68,22 @@
 - Abbonamento a piano unico, 29 € al mese + IVA o annuale scontato, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; manca la prova con la sandbox (prodotto, chiavi, webhook).
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
+## Tappa 9 — App negli store (da fare)
+
+Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android e iPhone) con Capacitor". Dopo la prova di Stripe in sandbox e prima del lancio; il nome definitivo serve per la 9b-9d.
+
+- **9a Prova di fattibilità.** App minima su telefono vero, Android e iPhone (si annota il modello e la versione di iOS): apre Cantiere, registra più vocali con schermo bloccato e cambio di app, lavora in modalità aereo, gesti come sul sito. Criteri scritti nella decisione. Sblocca la scelta tra "l'app contiene i file" e "apre il sito online". Non serve ancora: pagamenti, schede store.
+  - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
+- **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac).
+  - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
+- **9c Pagamento negli store.** Lettura dei testi ufficiali di Apple e Google, scelta tra link esterno e acquisto nell'app, schermata Abbonamento adatta all'app.
+  - **Finito quando**: dall'app compro l'abbonamento e l'accesso si attiva.
+- **9d Pubblicazione.** Account sviluppatore, schede degli store, privacy, test chiuso su Google, TestFlight su Apple, revisione.
+  - **Finito quando**: l'app è scaricabile dagli store.
+
 ## Esplicitamente rimandato
 
 - Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario
-- App nativa (Capacitor): solo se la PWA mostra limiti (es. sincronizzazione offline in background su iOS)
 - Team, inviti e ruoli (utente singolo per ora)
 - Admin/back-office, API pubblica, analytics
 - Billing a consumo
@@ -82,4 +94,5 @@
 - Dominio proprio + SMTP personalizzato (es. Resend, piano gratuito): email di conferma e "password dimenticata" in italiano e col nostro mittente, senza il limite di poche email all'ora di Supabase (pagine e flusso ci sono già: [docs/auth](docs/auth/README.md))
 - Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
+- Intestatario degli account Apple e Google e forma legale con cui pubblicare e incassare (vedi tappa 9)
 - Nome e marchio definitivi (con controllo dei marchi registrati), dominio, pagina di presentazione per Stripe, forma legale con cui incassare e fattura elettronica allo SDI prima dei pagamenti veri: [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)

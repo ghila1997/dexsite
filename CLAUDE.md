@@ -6,7 +6,7 @@
 ## Il progetto
 
 App per artigiani (imbianchini, ristrutturatori, ecc.): durante il sopralluogo in cantiere l'artigiano manda più vocali uno dopo l'altro; dopo ogni vocale l'app trascrive e divide il parlato in voci modificabili. A sopralluogo chiuso genera un report per il cliente, le attività (es. richiamare, confermare il colore) e una bozza di preventivo da completare con i prezzi, esportare in PDF e inviare. Scala: micro-SaaS (1 persona).
-Stack: Next.js (PWA, mobile-first) + Supabase (auth, DB Postgres, storage, RLS) + Deepgram (speech-to-text italiano) + OpenAI (estrazione voci/task in JSON strutturato). Possibile wrap nativo con Capacitor in futuro.
+Stack: Next.js (PWA, mobile-first) + Supabase (auth, DB Postgres, storage, RLS) + Deepgram (speech-to-text italiano) + OpenAI (estrazione voci/task in JSON strutturato). App negli store (Android e iPhone) con Capacitor in programma, vedi tappa 9 della ROADMAP.
 Indice completo in [PROJECT.md](PROJECT.md).
 
 ## Struttura

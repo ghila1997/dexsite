@@ -1,7 +1,7 @@
 # Cantiere
 
 > Indice del progetto. Descrive lo stato attuale del sistema — non i piani.
-> Ultimo allineamento: 2026-12-08
+> Ultimo allineamento: 2026-12-09
 
 ## Cos'è
 
@@ -15,7 +15,7 @@ App per artigiani: durante il sopralluogo (anche senza rete) l'artigiano registr
 
 ## Architettura in breve
 
-Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e storage audio. Tenancy shared schema con `owner_id` + RLS (un account = un'attività). Trascrizione (Deepgram) ed estrazione (OpenAI) in job asincroni. La registrazione è offline-first (coda locale nel browser). Wrap nativo con Capacitor solo se la PWA mostra limiti.
+Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e storage audio. Tenancy shared schema con `owner_id` + RLS (un account = un'attività). Trascrizione (Deepgram) ed estrazione (OpenAI) in job asincroni. La registrazione è offline-first (coda locale nel browser). App negli store (Android e iPhone) con Capacitor dallo stesso codice, dopo una prova di fattibilità: tappa 9 della [ROADMAP](ROADMAP.md); il sito resta come porta d'ingresso.
 
 ## Moduli
 
@@ -37,6 +37,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Aspetto | Interfaccia a riquadri, colori calcolati in un punto solo con contrasto garantito, fondo e accento scelti dall'artigiano e salvati nel profilo, barra in basso e icone | attivo | [README](docs/aspetto/README.md) |
 | Export e invio | PDF del preventivo (grafica classica a colonne con due caratteri incorporati, logo, numero progressivo per anno, non compreso, firma facoltativa) condiviso dal menu del telefono; copia di ciò che è partito, "Inviato" automatico, "Modificato dopo l'invio". Niente mail dal server né tracciamento apertura | attivo | [README](docs/invio/README.md) |
 | Billing | Abbonamento a 29 €/mese o annuale scontato (Stripe Checkout, portale clienti, webhook), prova di 14 giorni senza carta, blocco di AI e invio del PDF quando non è attivo | spento finché mancano le chiavi di Stripe; da provare con Stripe | [README](docs/abbonamento/README.md) |
+| App negli store | Guscio Capacitor per Android e iPhone, pagamento negli store, pubblicazione | da fare (tappa 9, parte dalla prova di fattibilità) | [ROADMAP](ROADMAP.md) |
 
 ## Documenti
 
