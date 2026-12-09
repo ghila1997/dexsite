@@ -58,13 +58,27 @@ export function priceIdFor(env: BillingEnv, interval: Interval): string {
 
 export type PlanPrices = { month: number; year: number };
 
-/** Importi (euro, IVA esclusa) dei due prezzi letti da Stripe, cosi' la pagina non si disallinea mai. Null se non si riesce a leggerli. */
+/** Importi (euro, IVA inclusa) dei due prezzi letti da Stripe, cosi' la pagina non si disallinea mai. Null se non si riesce a leggerli. */
 export async function loadPlanPrices(env: BillingEnv): Promise<PlanPrices | null> {
   try {
     const stripe = stripeClient(env);
     const [month, year] = await Promise.all([stripe.prices.retrieve(env.priceId), stripe.prices.retrieve(env.annualPriceId)]);
     if (month.unit_amount == null || year.unit_amount == null) return null;
     return { month: month.unit_amount / 100, year: year.unit_amount / 100 };
+  } catch {
+    return null;
+  }
+}
+
+export type CurrentPlan = { interval: Interval; amount: number };
+
+/** Cadenza e importo dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
+export async function loadCurrentPlan(env: BillingEnv, subscriptionId: string): Promise<CurrentPlan | null> {
+  try {
+    const sub = await stripeClient(env).subscriptions.retrieve(subscriptionId);
+    const price = sub.items.data[0]?.price;
+    if (!price || price.unit_amount == null) return null;
+    return { interval: price.recurring?.interval === "year" ? "year" : "month", amount: price.unit_amount / 100 };
   } catch {
     return null;
   }

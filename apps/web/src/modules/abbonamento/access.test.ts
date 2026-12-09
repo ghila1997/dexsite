@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessOf, billingOn, statusText, withSwitch, type BillingRow } from "./access";
+import { accessOf, billingOn, statusText, trialEndForCheckout, withSwitch, type BillingRow } from "./access";
 
 const now = new Date("2026-12-10T12:00:00Z");
 const later = "2026-12-20T12:00:00Z";
@@ -64,9 +64,31 @@ describe("accessOf", () => {
 
 describe("statusText", () => {
   it("in italiano, con la data", () => {
-    expect(statusText(accessOf(base, now))).toBe("In prova fino al 20 dicembre");
+    expect(statusText(accessOf(base, now), now)).toBe("In prova fino al 20 dicembre");
     expect(statusText(accessOf({ ...base, trial_ends_at: earlier }, now))).toBe("Scaduto");
     expect(statusText(accessOf({ ...base, free: true }, now))).toBe("Gratuito");
+  });
+
+  it("l'anno compare solo se non e' quello in corso", () => {
+    const annual = { ...base, trial_ends_at: earlier, status: "active", current_period_end: "2027-12-09T17:36:37Z" };
+    expect(statusText(accessOf(annual, now), now)).toBe("Attivo, prossimo addebito il 9 dicembre 2027");
+    expect(statusText(accessOf({ ...annual, cancel_at: "2027-12-09T17:36:37Z" }, now), now)).toBe("Disdetto, attivo fino al 9 dicembre 2027");
+    // 31 dicembre sera a Roma e' gia' 1 gennaio: conta l'anno italiano.
+    const newYearEve = new Date("2026-12-31T23:30:00Z");
+    expect(statusText(accessOf({ ...base, trial_ends_at: "2027-01-05T12:00:00Z" }, newYearEve), newYearEve)).toBe("In prova fino al 5 gennaio");
+  });
+});
+
+describe("trialEndForCheckout", () => {
+  it("abbonandosi in prova il primo addebito parte a fine prova", () => {
+    expect(trialEndForCheckout(accessOf(base, now), now)).toBe(Date.parse(later) / 1000);
+  });
+
+  it("a meno di 49 ore dalla fine, o fuori dalla prova, si addebita subito", () => {
+    expect(trialEndForCheckout(accessOf({ ...base, trial_ends_at: "2026-12-12T13:00:00Z" }, now), now)).toBe(Date.parse("2026-12-12T13:00:00Z") / 1000);
+    expect(trialEndForCheckout(accessOf({ ...base, trial_ends_at: "2026-12-12T12:00:00Z" }, now), now)).toBeNull();
+    expect(trialEndForCheckout(accessOf({ ...base, trial_ends_at: earlier }, now), now)).toBeNull();
+    expect(trialEndForCheckout(accessOf({ ...base, free: true }, now), now)).toBeNull();
   });
 });
 

@@ -65,7 +65,7 @@
 
 ## Tappa 8 — Billing (pubblicata spenta 2026-12-08, da provare con Stripe)
 
-- Abbonamento a piano unico, 29 € al mese + IVA o annuale scontato, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; manca la prova con la sandbox (prodotto, chiavi, webhook).
+- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 14 giorni senza carta; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
 - **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
 
 ## Tappa 9 — App negli store (da fare)

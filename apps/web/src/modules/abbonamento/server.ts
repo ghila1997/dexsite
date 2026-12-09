@@ -7,7 +7,7 @@ import { snapshotOf, type SubSnapshot, type WebhookDeps } from "./webhook";
 type UserClient = Awaited<ReturnType<typeof createClient>>;
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-export const BILLING_COLUMNS = "free, trial_ends_at, status, cancel_at_period_end, cancel_at, current_period_end, stripe_customer_id";
+export const BILLING_COLUMNS = "free, trial_ends_at, status, cancel_at_period_end, cancel_at, current_period_end, stripe_customer_id, stripe_subscription_id";
 
 /** Lo stato dell'abbonamento di chi e' entrato (RLS: solo la sua riga). */
 export async function loadAccess(supabase: UserClient, now = new Date()): Promise<Access> {

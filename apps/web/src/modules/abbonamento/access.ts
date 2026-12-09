@@ -63,18 +63,27 @@ export function accessOf(row: BillingRow | null, now: Date): Access {
   return EXPIRED;
 }
 
-const day = (d: Date) => new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", timeZone: "Europe/Rome" }).format(d);
+const yearOf = (d: Date) => new Intl.DateTimeFormat("it-IT", { year: "numeric", timeZone: "Europe/Rome" }).format(d);
 
-export function statusText(a: Access): string {
+/** "9 dicembre", con l'anno solo se non e' quello in corso ("9 dicembre 2027"): un rinnovo annuale senza anno sembra tra pochi giorni. */
+const day = (d: Date, now: Date) =>
+  new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "long",
+    ...(yearOf(d) !== yearOf(now) ? { year: "numeric" as const } : {}),
+    timeZone: "Europe/Rome",
+  }).format(d);
+
+export function statusText(a: Access, now: Date = new Date()): string {
   switch (a.kind) {
     case "free":
       return "Gratuito";
     case "trial":
-      return a.until ? `In prova fino al ${day(a.until)}` : "In prova";
+      return a.until ? `In prova fino al ${day(a.until, now)}` : "In prova";
     case "active":
-      return a.until ? `Attivo, si rinnova il ${day(a.until)}` : "Attivo";
+      return a.until ? `Attivo, prossimo addebito il ${day(a.until, now)}` : "Attivo";
     case "ending":
-      return a.until ? `Disdetto, attivo fino al ${day(a.until)}` : "Disdetto";
+      return a.until ? `Disdetto, attivo fino al ${day(a.until, now)}` : "Disdetto";
     case "past_due":
       return "Pagamento non riuscito: aggiorna la carta";
     case "expired":
@@ -86,4 +95,18 @@ export function statusText(a: Access): string {
 export function trialDaysLeft(a: Access, now: Date): number | null {
   if (a.kind !== "trial" || !a.until) return null;
   return Math.max(0, Math.ceil((a.until.getTime() - now.getTime()) / 86_400_000));
+}
+
+/** Stripe accetta una fine prova nel Checkout solo se e' ad almeno 48 ore; sotto si tiene un margine di un'ora. */
+const MIN_TRIAL_MS = 49 * 3_600_000;
+
+/**
+ * Chi si abbona durante la prova non perde i giorni che restano: il primo addebito parte a fine prova.
+ * Restituisce la fine prova in secondi (per `subscription_data.trial_end`), o null se si addebita subito
+ * (prova finita o troppo vicina alla fine per Stripe).
+ */
+export function trialEndForCheckout(a: Access, now: Date): number | null {
+  if (a.kind !== "trial" || !a.until) return null;
+  if (a.until.getTime() - now.getTime() < MIN_TRIAL_MS) return null;
+  return Math.floor(a.until.getTime() / 1000);
 }

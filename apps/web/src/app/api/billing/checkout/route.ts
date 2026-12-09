@@ -1,7 +1,7 @@
 import { getBillingEnv, priceIdFor, stripeClient, toInterval } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { accessOf } from "@/modules/abbonamento/access";
+import { accessOf, trialEndForCheckout } from "@/modules/abbonamento/access";
 import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
 
 const back = (origin: string, q = "") => Response.redirect(`${origin}/app/tu/abbonamento${q}`, 303);
@@ -25,8 +25,12 @@ export async function POST(request: Request) {
   const { data: row } = await supabase.from("billing").select(BILLING_COLUMNS).maybeSingle();
   if (!row) return back(origin, "?errore=1");
   // Gia' abbonato (anche disdetto ma ancora attivo, o con la carta da aggiornare): si gestisce dal portale.
-  const kind = accessOf(row, new Date()).kind;
+  const now = new Date();
+  const access = accessOf(row, now);
+  const kind = access.kind;
   if (kind === "free" || kind === "active" || kind === "ending" || kind === "past_due") return back(origin);
+  // In prova: il primo addebito a fine prova, cosi' abbonarsi prima non fa perdere giorni.
+  const trialEnd = trialEndForCheckout(access, now);
 
   try {
     const stripe = stripeClient(env);
@@ -42,7 +46,7 @@ export async function POST(request: Request) {
       customer,
       client_reference_id: user.id,
       line_items: [{ price: priceIdFor(env, interval), quantity: 1 }],
-      subscription_data: { metadata: { owner_id: user.id } },
+      subscription_data: { metadata: { owner_id: user.id }, ...(trialEnd ? { trial_end: trialEnd } : {}) },
       // Dati per la fattura: partita IVA e indirizzo dell'impresa.
       tax_id_collection: { enabled: true },
       billing_address_collection: "required",
