@@ -209,6 +209,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       )}
 
       <AutoRefresh active={processing} />
+      {/* Per la guida al primo accesso: i vocali sono finiti di elaborare (anche senza voci). */}
+      {!processing && (notes ?? []).length > 0 && <span hidden data-guide="notes-idle" />}
       <PhotosProvider
         inspectionId={inspection.id}
         ownerId={user.id}

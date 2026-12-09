@@ -22,11 +22,15 @@ export function nextStep(step: TapStep): GuideStep {
 
 export type Hint = { title: string; text: string };
 
-export const HINTS: Record<TapStep | "processing" | "noMic", Hint> = {
+export const HINTS: Record<TapStep | "again" | "processing" | "noMic", Hint> = {
   record: { title: "Tocca qui e racconta un lavoro", text: "Come lo spiegheresti a un collega: cliente, via, cosa c'è da fare e le misure." },
   stop: {
-    title: "Parla, poi tocca Fine",
-    text: "Prova a dire: «Sopralluogo da Mario Rossi, via Roma 5. Tinteggiare il soggiorno, 40 metri quadri, due mani. Cambiare due prese in cucina.»",
+    title: "Sto registrando: parla adesso",
+    text: "Per esempio: «Sopralluogo da Mario Rossi, via Roma 5. Tinteggiare il soggiorno, 40 metri quadri, due mani. Cambiare due prese in cucina.» Quando hai finito, tocca Fine.",
+  },
+  again: {
+    title: "Non ho trovato lavori da preventivare",
+    text: "Tocca il microfono e riprova: di' cosa c'è da fare, dove e le misure, per esempio «tinteggiare il soggiorno, 40 metri quadri».",
   },
   processing: { title: "L'app sta scrivendo le voci", text: "Ci vogliono pochi secondi. Il passo dopo arriva da solo." },
   item: { title: "Ecco cosa hai detto, diviso in voci", text: "Toccane una per correggerla o metterci il prezzo." },
@@ -39,19 +43,23 @@ export const HINTS: Record<TapStep | "processing" | "noMic", Hint> = {
 };
 
 export type View =
-  | { kind: "tap"; step: TapStep; hint: Hint; selector: string }
+  | { kind: "tap"; step: TapStep | "again"; hint: Hint; selector: string; top?: boolean }
   | { kind: "info"; hint: Hint; number: number }
   | null;
 
-const sel = (s: TapStep) => `[data-guide="${s}"]`;
+const sel = (s: TapStep | "again") => `[data-guide="${s}"]`;
+
+/** Cosa c'e' sullo schermo, letto dagli attributi `data-guide`. */
+export type Screen = { has: (selector: string) => boolean; onInspection: boolean; micError: boolean; notesIdle: boolean };
 
 /**
  * Cosa mostrare adesso, dato il passo salvato e quello che c'e' sullo schermo (`has` dice se un tasto esiste).
  * Se il tasto del passo non c'e', si ripiega su quello che lo precede (es. pannello della voce chiuso senza Salva:
  * si torna ad accendere le voci), senza cambiare il passo salvato.
  */
-export function viewOf(step: GuideStep, has: (selector: string) => boolean, onInspection: boolean, micError: boolean): View {
-  const tap = (s: TapStep): View => ({ kind: "tap", step: s, hint: HINTS[s], selector: sel(s) });
+export function viewOf(step: GuideStep, { has, onInspection, micError, notesIdle }: Screen): View {
+  // Mentre registra il fumetto sta in alto: sotto c'e' il riquadro con il tempo che scorre, deve restare visibile.
+  const tap = (s: TapStep | "again"): View => ({ kind: "tap", step: s, hint: HINTS[s], selector: sel(s), ...(s === "stop" ? { top: true } : {}) });
   switch (step) {
     case "record":
       return has(sel("record")) ? tap("record") : null;
@@ -61,7 +69,12 @@ export function viewOf(step: GuideStep, has: (selector: string) => boolean, onIn
       return has(sel("record")) ? tap("record") : null;
     case "item":
       if (has(sel("item"))) return tap("item");
-      return onInspection ? { kind: "info", hint: HINTS.processing, number: 3 } : null;
+      if (!onInspection) return null;
+      // Si sta riregistrando dalla scheda: si accende Fine (senza andare avanti).
+      if (has(sel("stop"))) return tap("stop");
+      // Vocali elaborati ma nessuna voce (detto poco o niente di lavori): si riprova dal microfono della scheda.
+      if (notesIdle && has(sel("again"))) return tap("again");
+      return { kind: "info", hint: HINTS.processing, number: 3 };
     case "save":
       if (has(sel("save"))) return tap("save");
       return has(sel("item")) ? tap("item") : null;
@@ -73,9 +86,9 @@ export function viewOf(step: GuideStep, has: (selector: string) => boolean, onIn
 }
 
 /** Numero del passo nel fumetto ("Passo 3 di 5"). */
-export const stepNumber = (s: TapStep) => TAP_STEPS.indexOf(s) + 1;
+export const stepNumber = (s: TapStep | "again") => (s === "again" ? 2 : TAP_STEPS.indexOf(s) + 1);
 
 /** Il passo da cui un tocco fa andare avanti: solo quando si mostra proprio il passo salvato. */
 export function advancesOn(step: GuideStep, view: View): TapStep | null {
-  return view?.kind === "tap" && view.step === step ? view.step : null;
+  return view?.kind === "tap" && view.step === step ? step : null;
 }

@@ -48,7 +48,12 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         return;
       }
       const has = (s: string) => document.querySelector(s) !== null;
-      const view = viewOf(step, has, inspectionId !== null, has('[data-guide="mic-error"]'));
+      const view = viewOf(step, {
+        has,
+        onInspection: inspectionId !== null,
+        micError: has('[data-guide="mic-error"]'),
+        notesIdle: has('[data-guide="notes-idle"]'),
+      });
       viewRef.current = view;
       const el = view?.kind === "tap" ? document.querySelector(view.selector) : null;
       const r = el?.getBoundingClientRect();
@@ -94,7 +99,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
   // Tasto fuori schermo (es. Salva in fondo a un pannello lungo): il fumetto resta in basso, senza freccia.
   const offscreen = box ? box.top > vh - 24 || box.top + box.height < 24 : false;
-  const below = box && !offscreen ? box.top + box.height / 2 < vh / 2 : false;
+  const atTop = view.kind === "tap" && view.top === true;
+  const below = box && !offscreen && !atTop ? box.top + box.height / 2 < vh / 2 : false;
   const arrowX = box ? Math.max(18, Math.min(box.left + box.width / 2 - 16 - 8, (typeof window === "undefined" ? 390 : window.innerWidth) - 32 - 34)) : 0;
   const number = view.kind === "tap" ? stepNumber(view.step) : view.number;
 
@@ -102,7 +108,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
     <div className="guide" aria-live="polite">
       {box ? (
         <div
-          className={inDialog ? "guide-ring" : "guide-ring dim"}
+          className={inDialog || atTop ? "guide-ring" : "guide-ring dim"}
           style={{ top: box.top - 6, left: box.left - 6, width: box.width + 12, height: box.height + 12 }}
           aria-hidden="true"
         />
@@ -114,10 +120,16 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         role="dialog"
         aria-label={view.hint.title}
         style={
-          box && !offscreen ? (below ? { top: box.top + box.height + 18 } : { bottom: vh - box.top + 18 }) : { bottom: offscreen ? 16 : "calc(var(--dock-h) + 40px)" }
+          atTop
+            ? { top: "calc(12px + env(safe-area-inset-top, 0px))" }
+            : box && !offscreen
+              ? below
+                ? { top: box.top + box.height + 18 }
+                : { bottom: vh - box.top + 18 }
+              : { bottom: offscreen ? 16 : "calc(var(--dock-h) + 40px)" }
         }
       >
-        {box && !offscreen && <span className={below ? "guide-arrow up" : "guide-arrow down"} style={{ left: arrowX }} aria-hidden="true" />}
+        {box && !offscreen && !atTop && <span className={below ? "guide-arrow up" : "guide-arrow down"} style={{ left: arrowX }} aria-hidden="true" />}
         <strong>{view.hint.title}</strong>
         <span>{view.hint.text}</span>
         <span className="guide-foot">

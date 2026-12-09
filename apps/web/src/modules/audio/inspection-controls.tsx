@@ -136,7 +136,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
                 <span className="sr-only">Preventivo bloccato: tocca per modificarlo</span>
               </ConfirmButton>
             ) : (
-              <button type="button" className="dock-mic" onClick={() => void start()} disabled={recording} aria-label="Registra un vocale">
+              <button type="button" className="dock-mic" onClick={() => void start()} disabled={recording} aria-label="Registra un vocale" data-guide="again">
                 <Icon name="mic" size={30} />
               </button>
             )}
@@ -164,7 +164,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
               </span>
               Annulla
             </button>
-            <button type="button" className="rec-stop" onClick={stop} aria-label="Fine, salva il vocale">
+            <button type="button" className="rec-stop" onClick={stop} aria-label="Fine, salva il vocale" data-guide="stop">
               <i />
             </button>
             <span className="rec-side rec-label">Fine</span>

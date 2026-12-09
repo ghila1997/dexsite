@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { advancesOn, nextStep, toGuideStep, viewOf, type GuideStep } from "./steps";
 
 const on = (...present: string[]) => (s: string) => present.some((p) => s.includes(`"${p}"`));
+const scr = (has: (s: string) => boolean, onInspection = false, micError = false, notesIdle = false) => ({ has, onInspection, micError, notesIdle });
 
 describe("guida", () => {
   it("valori sconosciuti: guida finita (mai bloccare l'app)", () => {
@@ -16,29 +17,41 @@ describe("guida", () => {
   });
 
   it("accende il tasto del passo se c'e'", () => {
-    expect(viewOf("record", on("record"), false, false)).toMatchObject({ kind: "tap", step: "record" });
-    expect(viewOf("record", on(), false, false)).toBeNull();
+    expect(viewOf("record", scr(on("record"), false, false))).toMatchObject({ kind: "tap", step: "record" });
+    expect(viewOf("record", scr(on(), false, false))).toBeNull();
   });
 
   it("in attesa delle voci: fumetto senza tasto, solo nella scheda del sopralluogo", () => {
-    expect(viewOf("item", on(), true, false)).toMatchObject({ kind: "info" });
-    expect(viewOf("item", on(), false, false)).toBeNull();
+    expect(viewOf("item", scr(on(), true, false))).toMatchObject({ kind: "info" });
+    expect(viewOf("item", scr(on(), false, false))).toBeNull();
   });
 
   it("pannello chiuso senza Salva: si riaccendono le voci, senza andare avanti", () => {
     const step: GuideStep = "save";
-    const v = viewOf(step, on("item"), true, false);
+    const v = viewOf(step, scr(on("item"), true, false));
     expect(v).toMatchObject({ kind: "tap", step: "item" });
     expect(advancesOn(step, v)).toBeNull();
-    expect(advancesOn(step, viewOf(step, on("save", "item"), true, false))).toBe("save");
+    expect(advancesOn(step, viewOf(step, scr(on("save", "item"), true, false)))).toBe("save");
   });
 
   it("microfono negato: spiega come attivarlo", () => {
-    expect(viewOf("stop", on("record"), false, true)).toMatchObject({ kind: "info", hint: { title: "Serve il microfono" } });
-    expect(viewOf("stop", on("record"), false, false)).toMatchObject({ kind: "tap", step: "record" });
+    expect(viewOf("stop", scr(on("record"), false, true))).toMatchObject({ kind: "info", hint: { title: "Serve il microfono" } });
+    expect(viewOf("stop", scr(on("record"), false, false))).toMatchObject({ kind: "tap", step: "record" });
+  });
+
+  it("vocale senza voci: riaccende il microfono della scheda, senza andare avanti", () => {
+    const v = viewOf("item", scr(on("again"), true, false, true));
+    expect(v).toMatchObject({ kind: "tap", step: "again" });
+    expect(advancesOn("item", v)).toBeNull();
+    expect(viewOf("item", scr(on("again"), true, false, false))).toMatchObject({ kind: "info" });
+    expect(viewOf("item", scr(on("again", "stop"), true, false, true))).toMatchObject({ kind: "tap", step: "stop" });
+  });
+
+  it("mentre registra il fumetto sta in alto", () => {
+    expect(viewOf("stop", scr(on("stop")))).toMatchObject({ top: true });
   });
 
   it("benvenuto, fine e guida finita non accendono nulla", () => {
-    for (const s of ["welcome", "done", "finished"] as GuideStep[]) expect(viewOf(s, on("record", "item"), true, false)).toBeNull();
+    for (const s of ["welcome", "done", "finished"] as GuideStep[]) expect(viewOf(s, scr(on("record", "item"), true, false))).toBeNull();
   });
 });
