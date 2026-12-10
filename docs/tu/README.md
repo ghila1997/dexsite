@@ -16,4 +16,4 @@ Dall'alto:
 
 Codice: `src/modules/tu/` (`business.ts` con `initials` e `parseBusiness`, test inclusi). Migrazioni `profile_business_logo`, `profile_quote_defaults` (che ha copiato nel profilo ricarico e arrotondamento dall'ultimo preventivo di ciascuno).
 
-Non ancora: i link a Privacy, Termini e Assistenza (`/supporto`) dentro le Impostazioni.
+In fondo: la scritta dexsite, la versione (i primi 7 caratteri del commit del deploy, "di sviluppo" in locale) e i link **Assistenza** (`/supporto`), **Privacy** e **Condizioni**; da quelle pagine Indietro torna alle Impostazioni (`BackButton`, e alla registrazione se aperte da sole).
