@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
+import { EmptyState } from "@/modules/aspetto/empty-state";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { searchCatalog } from "@/modules/documento/add-search";
@@ -315,7 +316,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
       )}
 
       {entries.length === 0 ? (
-        <p className="muted">Listino vuoto. Aggiungi una voce con il + o salvala da un sopralluogo.</p>
+        <EmptyState title="Il tuo listino" sub="Aggiungi una voce con il +, o salvala da un sopralluogo: la prossima volta il prezzo arriva da solo." />
       ) : shown.length === 0 ? (
         <p className="muted">Nessuna voce trovata.</p>
       ) : (

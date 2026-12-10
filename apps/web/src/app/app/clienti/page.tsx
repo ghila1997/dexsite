@@ -5,6 +5,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { ProfileButton } from "@/modules/aspetto/profile-button";
 import { TrialBannerLoader } from "@/modules/abbonamento/trial-banner";
+import { EmptyState } from "@/modules/aspetto/empty-state";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { clientInitials } from "@/modules/clients/contact";
@@ -59,7 +60,7 @@ async function ClientList({ searchParams }: { searchParams: Search }) {
 
   if (!clients || clients.length === 0)
     return (
-      <p className="muted empty">Nessun cliente. Aggiungilo con il +.</p>
+      <EmptyState title="Ancora nessun cliente" sub="Aggiungilo con il +, oppure dal sopralluogo quando lo registri." />
     );
 
   const all = summarizeClients(clients, overview.jobs);

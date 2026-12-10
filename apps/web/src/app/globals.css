@@ -174,6 +174,13 @@ h3 {
   margin-top: 12px;
 }
 
+.auth-head-mark {
+  margin-top: 14px;
+}
+.auth-head-mark + h1 {
+  margin-top: 4px;
+}
+
 .auth-head .muted {
   padding: 0 2px;
 }
@@ -2835,6 +2842,17 @@ input[type="checkbox"].tick:checked::after {
   flex: 1;
   min-width: 0;
 }
+/* Logo dell'impresa accanto al nome: quadrato tondo, il logo intero dentro (anche se largo). */
+.home-logo {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: var(--r-sm);
+  object-fit: contain;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  padding: 4px;
+}
 
 /* Home: ricerca e Filtri subito sopra l'elenco */
 .home-tools {
@@ -4325,17 +4343,16 @@ input[type="checkbox"].tick:checked::after {
 .guide-welcome-top button.link {
   color: var(--ink2);
 }
-.guide-mic {
-  width: 84px;
-  height: 84px;
-  border-radius: 26px;
+.guide-welcome > svg {
   margin-top: 18px;
-  background: var(--acc-fill);
-  color: var(--on-acc);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 5px 0 var(--acc-edge);
+}
+.guide-kicker {
+  color: var(--ink2);
+  font-weight: 600;
+  margin-top: 4px;
+}
+.guide-kicker .wordmark {
+  color: var(--ink);
 }
 .guide-welcome h1 {
   margin-top: 10px;
@@ -5116,4 +5133,48 @@ input.switch:focus-visible {
 }
 .shot-toast {
   right: max(16px, calc((100vw - 36rem) / 2 + 12px));
+}
+
+/* Schermata vuota alla prima volta: marchio piccolo e tenue, una frase e cosa fare. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 20px 28px;
+  text-align: center;
+}
+.empty-state p {
+  margin: 0;
+  max-width: 22rem;
+}
+.empty-mark {
+  margin-bottom: 8px;
+  filter: grayscale(0.2);
+  opacity: 0.85;
+}
+.empty-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* Fondo delle Impostazioni: scritta, versione, link a Assistenza, Privacy, Condizioni. */
+.app-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 0 8px;
+  font-size: 0.85rem;
+}
+.app-foot .wordmark {
+  font-size: 1.2rem;
+}
+.app-foot-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+}
+.app-foot-links a {
+  color: var(--ink2);
 }

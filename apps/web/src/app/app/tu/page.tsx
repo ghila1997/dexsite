@@ -1,4 +1,5 @@
 import { BackButton } from "@/modules/aspetto/back-button";
+import { BrandWordmark } from "@/modules/aspetto/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -120,6 +121,16 @@ async function Settings() {
       <section className="tile stack">
         <LogoutButton />
       </section>
+
+      <footer className="app-foot">
+        <BrandWordmark />
+        <span className="muted">Versione {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "di sviluppo"}</span>
+        <nav className="app-foot-links" aria-label="Informazioni">
+          <Link href="/supporto">Assistenza</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/condizioni">Condizioni</Link>
+        </nav>
+      </footer>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
+import { EmptyState } from "@/modules/aspetto/empty-state";
 import { Icon } from "@/modules/aspetto/icons";
 import { GestureBody, useRowGestures, type RowGesture, type SwipeAction } from "@/modules/aspetto/row-gestures";
 import { useUndo } from "@/modules/aspetto/undo";
@@ -21,10 +22,12 @@ type Props = {
   today: string;
   /** Testo quando non c'e' niente (null: non mostrare nulla). */
   empty: string | null;
+  /** Nessuna attivita' mai creata: schermata vuota con il marchio invece della riga. */
+  firstTime?: boolean;
 };
 
 /** Le attivita' per giorno (Scadute, Oggi, Domani, Piu' avanti, Senza data), il + per aggiungerne una e il pannello. */
-export function TaskBoard({ tasks, done, clients, jobs, today, empty }: Props) {
+export function TaskBoard({ tasks, done, clients, jobs, today, empty, firstTime }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [error, setError] = useState(false);
@@ -82,7 +85,7 @@ export function TaskBoard({ tasks, done, clients, jobs, today, empty }: Props) {
 
   return (
     <>
-      {visible.length === 0 && empty && <p className="muted empty">{empty}</p>}
+      {visible.length === 0 && empty && (firstTime ? <EmptyState title="Nessuna attività" sub={empty} /> : <p className="muted empty">{empty}</p>)}
       {error && (
         <p role="alert" className="error">
           Non salvata. Riprova.

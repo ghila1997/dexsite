@@ -3,8 +3,11 @@ import { Suspense, type ReactNode } from "react";
 import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
 
-/** Pagina d'ingresso. Con `brand` mostra marchio e frase (Accedi); altrimenti Indietro e titolo. */
-export function AuthPage(props: { brand?: boolean; title?: string; sub?: string; back?: string; children: ReactNode }) {
+/**
+ * Pagina d'ingresso. Con `brand` mostra marchio e frase (Accedi); altrimenti Indietro e titolo,
+ * con il marchio piccolo accanto se `brandTitle` (Registrati).
+ */
+export function AuthPage(props: { brand?: boolean; brandTitle?: boolean; title?: string; sub?: string; back?: string; children: ReactNode }) {
   return (
     <main className="auth-page">
       {props.brand ? (
@@ -20,6 +23,7 @@ export function AuthPage(props: { brand?: boolean; title?: string; sub?: string;
           <Link className="cb" href={props.back ?? "/login"} aria-label="Indietro">
             <Icon name="back" />
           </Link>
+          {props.brandTitle && <BrandMark size={44} className="auth-head-mark" decorative />}
           <h1>{props.title}</h1>
           {props.sub && <p className="muted">{props.sub}</p>}
         </header>

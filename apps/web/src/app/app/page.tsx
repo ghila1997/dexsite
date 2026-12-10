@@ -22,6 +22,8 @@ import { StartCard } from "@/modules/guida/start-card";
 import { loadAccess } from "@/modules/abbonamento/server";
 import { RATING_PROMPT, showRating } from "@/modules/pareri/rating";
 import { RatingCard } from "@/modules/pareri/rating-card";
+import { logoUrl } from "@/modules/tu/server";
+import { EmptyState } from "@/modules/aspetto/empty-state";
 
 export const metadata = { title: "Dexsite" };
 
@@ -66,13 +68,15 @@ async function Home({ searchParams }: { searchParams: Search }) {
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, q ? 200 : 60, found ?? undefined),
-    supabase.from("profiles").select("business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden").maybeSingle(),
+    supabase.from("profiles").select("business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden, logo_path").maybeSingle(),
     loadAccess(supabase),
     supabase.from("quotes").select("id", { count: "exact", head: true }).neq("status", "draft"),
     supabase.from("feedback").select("id").eq("prompt", RATING_PROMPT).maybeSingle(),
   ]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Impossibile caricare i sopralluoghi.</p>;
+  // Il logo dell'impresa accanto al nome: e' la sua app. Un viaggio in piu' solo se il logo c'e'.
+  const logo = await logoUrl(supabase, profile?.logo_path);
 
   const now = new Date();
   const start = startItems({
@@ -102,6 +106,10 @@ async function Home({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <header className="page-head row home-head">
+        {logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" className="home-logo" />
+        )}
         <div className="stack-xs head-title">
           <span className="muted">{greeting(now)}</span>
           <h1>{profile?.business_name || "Dexsite"}</h1>
@@ -162,7 +170,9 @@ async function Home({ searchParams }: { searchParams: Search }) {
 
       <HomeTools counts={counts} total={jobs.length} />
 
-      {shown.length === 0 ? (
+      {!q && jobs.length === 0 && unassigned.length === 0 ? (
+        <EmptyState title="Il primo sopralluogo" sub="Tocca il microfono e racconta il lavoro, oppure il + per scriverlo." />
+      ) : shown.length === 0 ? (
         <p className="muted empty">
           {q
             ? `Nessun lavoro trovato per «${q}»${filter ? " con questo filtro" : ""}.`

@@ -5,7 +5,7 @@ export const metadata = { title: "Crea il tuo account · Dexsite" };
 
 export default function SignupPage() {
   return (
-    <AuthPage title="Crea il tuo account" sub="Il nome dell'impresa va in testa a ogni preventivo.">
+    <AuthPage brandTitle title="Benvenuto in Dexsite" sub="Crea il tuo account: il nome dell'impresa va in testa a ogni preventivo.">
       <SignupForm />
     </AuthPage>
   );

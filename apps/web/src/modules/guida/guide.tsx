@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/browser";
 import { forgetPending } from "@/modules/audio/forget";
+import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
 import { deleteInspection } from "@/modules/stato/remove";
 import { advancesOn, nextStep, STEP_COUNT, stepNumber, TAP_STEPS, viewOf, type GuideStep, type View } from "./steps";
@@ -208,8 +209,9 @@ function Welcome({ onStart, onLater }: { onStart: () => void; onLater: () => voi
           Lo guardo dopo
         </button>
       </div>
-      <span className="guide-mic" aria-hidden="true">
-        <Icon name="mic" size={40} />
+      <BrandMark size={72} decorative />
+      <span className="guide-kicker">
+        Benvenuto in <BrandWordmark />
       </span>
       <h1 id="guide-welcome-title">Il tuo primo preventivo, parlando</h1>
       <p className="muted">Te lo faccio fare adesso, in pochi minuti. Puoi usare un lavoro vero o inventarlo.</p>

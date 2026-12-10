@@ -118,6 +118,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
             .join(" · "),
         }))}
         today={romeDay(new Date())}
+        firstTime={!done && followUps.length === 0 && open.length === 0 && finished.length === 0}
         empty={
           done
             ? "Nessuna attività completata."

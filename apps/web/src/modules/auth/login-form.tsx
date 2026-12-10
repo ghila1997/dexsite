@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { NoticeBox, PasswordField, ResendButton } from "./auth-bits";
 import { hashHasLinkError, noticeFor } from "./callback";
 import { authErrorMessage } from "./messages";
+import { isReturning } from "./returning";
 import { emailSchema, passwordSchema } from "./schema";
 
 const noSubscribe = () => () => {};
@@ -26,6 +27,7 @@ export function LoginForm() {
     () => false,
   );
   const notice = noticeFor(hashError ? "link-scaduto" : params.get("avviso"));
+  const returning = useSyncExternalStore(noSubscribe, isReturning, () => false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -54,7 +56,7 @@ export function LoginForm() {
   return (
     <>
       <form className="form auth-card" onSubmit={submit} noValidate>
-        <h2>Accedi</h2>
+        <h2>{returning ? "Bentornato" : "Accedi"}</h2>
         {notice && <NoticeBox notice={notice} />}
         <label htmlFor="email">
           Email
