@@ -1,7 +1,7 @@
 /** Calcoli puri dei gesti sulle righe (trascina e scorri), separati dal DOM per poterli provare. */
 
 /** Pressione ferma prima che la riga si sollevi (ms). */
-export const HOLD_MS = 450;
+export const HOLD_MS = 750;
 /** Movimento oltre il quale un tocco non e' piu' "fermo" (px). */
 export const SLOP = 8;
 

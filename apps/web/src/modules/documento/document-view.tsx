@@ -2,13 +2,13 @@
 
 import { addDays, dueLabel, romeDay } from "@/modules/stato/due";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
+import { KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { sameUnit } from "@/modules/listino/units";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
@@ -22,7 +22,7 @@ import { useUndo } from "@/modules/aspetto/undo";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { ChoicePop } from "@/modules/aspetto/choice-pop";
-import { ConfirmButton, ConfirmView } from "@/modules/aspetto/action-pop";
+import { ActionMenu, ConfirmView, type Action } from "@/modules/aspetto/action-pop";
 import { PopShell } from "@/modules/aspetto/pop-shell";
 import { placePop, type Place } from "@/modules/aspetto/pop-place";
 import { deleteItem } from "@/modules/stato/remove";
@@ -463,6 +463,28 @@ const COST_HELP: Record<ItemKind, string> = {
   expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
 };
 
+type SheetTab = "price" | "details" | "photos";
+const TAB_LABELS: Record<SheetTab, string> = { price: "Prezzo", details: "Dettagli", photos: "Foto" };
+
+/** Scelta di una voce del listino da cui prendere i prezzi. */
+function CatalogPick({ catalog, current, onPick, children }: { catalog: CatalogEntry[]; current: string | null; onPick: (id: string) => void; children: ReactNode }) {
+  return (
+    <ChoicePop
+      title="Prendi i prezzi dal listino"
+      className="btn small ghost"
+      options={catalog.map((c) => ({
+        value: c.id,
+        label: c.name,
+        hint: (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") + (c.unit ? `/${c.unit}` : ""),
+      }))}
+      current={current}
+      onPick={onPick}
+    >
+      {children}
+    </ChoicePop>
+  );
+}
+
 function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUpdate, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -474,8 +496,11 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   const [draft, setDraft] = useState<RowDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState<Place | null>(null);
+  const [tab, setTab] = useState<SheetTab>("price");
   const formRef = useRef<HTMLFormElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const formId = useId();
+  const photoCount = usePhotoCount(item.id);
 
   function openSheet() {
     setWithMaterial(item.materialIncluded);
@@ -483,6 +508,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setError(null);
     setDirty(false);
     setLeaving(null);
+    setTab("price");
     setDraft({
       kind: item.kind,
       quantity: showNum(item.quantity),
@@ -514,7 +540,10 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setError(null);
     const f = new FormData(e.currentTarget);
     const title = String(f.get("title") ?? "").trim();
-    if (!title) return setError("La descrizione è obbligatoria.");
+    if (!title) {
+      setTab("details");
+      return setError("La descrizione è obbligatoria.");
+    }
     const quantity = parseDecimal(String(f.get("quantity") ?? ""));
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
     const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
@@ -522,15 +551,16 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       return setError("Quantità, prezzo e costo non validi (es. 12,50).");
     }
     const unit = String(f.get("unit") ?? "").trim() || null;
+    const kind = draft?.kind ?? item.kind;
     // Manodopera: il materiale si scrive in totale e si salva per unita'; senza "Con materiale" niente costo.
     let materialCost = typedCost ?? null;
-    if (holdsMaterial(item.kind)) {
+    if (holdsMaterial(kind)) {
       const per = withMaterial ? materialPerUnit(typedCost ?? null, quantity ?? null, laborUnitOf(unit) !== null) : null;
       if (per === "need_quantity") return setError("Indica prima la quantità (ore o giornate).");
       materialCost = per;
     }
-    if (item.zone === "items" && item.kind !== "expense") {
-      const row = { kind: item.kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial };
+    if (item.zone === "items" && kind !== "expense") {
+      const row = { kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial };
       const { price } = effectivePrice(row, pricing);
       if (isBelowCost(row, price) && price !== null && materialCost !== null) {
         return setError(
@@ -538,9 +568,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
         );
       }
     }
-    const includedMaterial = withMaterial ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
+    const includedMaterial = withMaterial && holdsMaterial(kind) ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
     if (item.zone === "items" && item.catalogItemId && toCatalog) {
-      const sync = catalogPatchFromRow({ kind: item.kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
+      const sync = catalogPatchFromRow({ kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
       if ("error" in sync) return setError(sync.error);
       const failed = await onUpdateCatalog(item.catalogItemId, sync.patch);
       if (failed) return setError(failed);
@@ -561,18 +591,19 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             unit,
             unit_price: unitPrice ?? null,
             material_cost: materialCost,
-            ...(holdsMaterial(item.kind)
-              ? {
-                  material_included: withMaterial,
-                  included_material: includedMaterial,
-                }
-              : {}),
+            ...(kind !== item.kind ? { kind } : {}),
+            // Materiale e spesa non comprendono materiale.
+            ...(holdsMaterial(kind)
+              ? { material_included: withMaterial, included_material: includedMaterial }
+              : holdsMaterial(item.kind)
+                ? { material_included: false, included_material: null }
+                : {}),
           }
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
     });
     if (item.zone === "items" && !item.catalogItemId && remember) {
-      await onSaveToCatalog({ title, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
+      await onSaveToCatalog({ title, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial && holdsMaterial(kind), includedMaterial });
     }
     setOpen(false);
   }
@@ -581,6 +612,25 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   async function act(run: () => Promise<void> | void) {
     await run();
     setOpen(false);
+  }
+
+  const kind = draft?.kind ?? item.kind;
+
+  /** Tipo di riga cambiato: vale da Salva. La manodopera resta a tempo se la riga e' a ore o a giornate. */
+  function chooseKind(k: ItemKind) {
+    setDraft((d) => {
+      if (!d) return d;
+      const next: ItemKind = k === "work" ? (laborUnitOf(d.unit) ? "labor" : "work") : k;
+      // Il costo di materiale e spesa riparte da quello salvato (nella manodopera e' il materiale compreso).
+      return { ...d, kind: next, materialCost: holdsMaterial(next) || holdsMaterial(item.kind) ? "" : showNum(item.materialCost) };
+    });
+    setDirty(true);
+  }
+
+  /** Manodopera a misura (prezzo scritto) o a tempo (ore, giornate: tariffa del profilo). */
+  function chooseCount(u: "ore" | "giornate" | null) {
+    setDraft((d) => (d ? { ...d, kind: u ? "labor" : "work", unit: u ?? (laborUnitOf(d.unit) ? "" : d.unit) } : d));
+    setDirty(true);
   }
 
   const linkedTitle = item.linkedItemId ? voci.find((v) => v.id === item.linkedItemId)?.title : null;
@@ -616,6 +666,41 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
   // Materiale rivenduto al prezzo d'acquisto perche' manca il ricarico: margine zero, da notare.
   if (isItem && !item.excluded && figures.source === "markup" && !pricing.markup) warns.push("senza ricarico");
+
+  const moreActions: Action[] = [
+    ...(isItem
+      ? [
+          {
+            key: "exclude",
+            label: item.excluded ? "Includi nel preventivo" : "Escludi dal preventivo",
+            hint: item.excluded ? undefined : "resta nella lista, fuori dal totale",
+            icon: item.excluded ? ("eye" as const) : ("eyeOff" as const),
+            run: () => void act(() => onUpdate(item.id, { excluded: !item.excluded })),
+          },
+        ]
+      : []),
+    ...ZONES.filter((z) => z !== item.zone).map((z) => ({
+      key: `zone-${z}`,
+      label: `Sposta in ${ZONE_LABELS[z]}`,
+      icon: "move" as const,
+      run: () => void act(() => onUpdate(item.id, z === "context" ? { zone: z, visibility: "internal" } : { zone: z })),
+    })),
+    {
+      key: "delete",
+      label: "Elimina",
+      icon: "trash",
+      danger: true,
+      confirm: {
+        question: `Eliminare «${item.title}»?`,
+        lines: ["Non verrà ricreata dai vocali successivi"],
+        button: "Elimina",
+        run: async () => {
+          await onDelete();
+          setOpen(false);
+        },
+      },
+    },
+  ];
 
   const tags: string[] = [];
   const linked = isItem && item.catalogItemId ? catalog.find((c) => c.id === item.catalogItemId) : undefined;
@@ -711,67 +796,71 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
 
       {open && (
         <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)} beforeClose={canClose}>
-          <form ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
-            <label>
-              Descrizione
-              <input name="title" defaultValue={item.title} />
-            </label>
-            <label>
-              Dettagli
-              <input name="detail" defaultValue={item.detail ?? ""} />
-            </label>
+          <strong className="sheet-title">
+            {number ? `${number}. ` : ""}
+            {item.title}
+          </strong>
+          {isItem && (
+            <div className="tabs fill" role="tablist" aria-label="Parti della riga">
+              {(["price", "details", "photos"] as const).map((t) => (
+                <button key={t} type="button" role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+                  {TAB_LABELS[t]}
+                  {t === "photos" && photoCount > 0 && <span className="tab-n">{photoCount}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          <form id={formId} ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
             {isItem && (
-              <>
-                {item.kind === "labor" ? (
-                  <>
-                    {/* Manodopera a tempo: ore o giornate con un tocco, ognuna con la sua tariffa. */}
-                    <div className="chips-row" role="group" aria-label="A ore o a giornate">
-                      {(["ore", "giornate"] as const).map((u) => {
-                        const rate = u === "ore" ? pricing.hourlyRate : pricing.dailyRate;
-                        return (
-                          <button
-                            key={u}
-                            type="button"
-                            className="chip-btn"
-                            aria-pressed={laborUnitOf(draft?.unit) === laborUnitOf(u)}
-                            onClick={() => {
-                              setDraft((d) => (d ? { ...d, unit: u } : d));
-                              setDirty(true);
-                            }}
-                          >
-                            {u === "ore" ? "Ore" : "Giornate"}
-                            {rate !== null ? ` · ${formatEuro(rate)}` : ""}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <input type="hidden" name="unit" value={draft?.unit ?? item.unit ?? ""} />
-                    <label>
-                      {laborUnitOf(draft?.unit) === "day" ? "Quante giornate?" : laborUnitOf(draft?.unit) === "hour" ? "Quante ore?" : "Quantità"}
-                      <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
-                    </label>
-                  </>
-                ) : (
-                  <div className="fields">
-                    <label>
-                      Quantità
-                      <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
-                    </label>
-                    <label>
-                      Unità
-                      <input name="unit" defaultValue={item.unit ?? ""} placeholder="mq, ml, pz…" />
-                    </label>
+              <div className="stack" role="tabpanel" hidden={tab !== "price"}>
+                <div className="tabs fill" role="group" aria-label="Tipo di riga">
+                  {PICK_KINDS.map((k) => (
+                    <button key={k} type="button" className="tab" aria-pressed={pickKind(kind) === k} onClick={() => chooseKind(k)}>
+                      {KIND_LABEL[k]}
+                    </button>
+                  ))}
+                </div>
+                {pickKind(kind) === "work" && (
+                  // Manodopera a misura (prezzo scritto) o a tempo (tariffa del profilo): un tocco.
+                  <div className="chips-row" role="group" aria-label="Come si conta">
+                    <button type="button" className="chip-btn" aria-pressed={kind === "work"} onClick={() => chooseCount(null)}>
+                      A misura
+                    </button>
+                    {(["ore", "giornate"] as const).map((u) => {
+                      const rate = u === "ore" ? pricing.hourlyRate : pricing.dailyRate;
+                      return (
+                        <button key={u} type="button" className="chip-btn" aria-pressed={kind === "labor" && laborUnitOf(draft?.unit) === laborUnitOf(u)} onClick={() => chooseCount(u)}>
+                          {u === "ore" ? "Ore" : "Giornate"}
+                          {rate !== null ? ` · ${formatEuro(rate)}` : ""}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-                <div className="fields" data-guide="price">
-                  {!holdsMaterial(item.kind) && (
+                <div className="fields">
+                  <label>
+                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "Quante giornate?" : "Quante ore?") : "Quantità"}
+                    <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
+                  </label>
+                  {kind === "labor" ? (
+                    <input type="hidden" name="unit" value={draft?.unit ?? ""} />
+                  ) : (
                     <label>
-                      {COST_LABEL[item.kind === "material" ? "material" : "expense"]}
+                      Unità
+                      <input key={kind} name="unit" defaultValue={draft?.unit ?? ""} placeholder="mq, ml, pz…" />
+                    </label>
+                  )}
+                </div>
+                <div className="fields" data-guide="price">
+                  {!holdsMaterial(kind) && (
+                    <label>
+                      {COST_LABEL[kind === "material" ? "material" : "expense"]}
                       <input
+                        key={kind}
                         name="material_cost"
                         inputMode="decimal"
-                        defaultValue={showNum(item.materialCost)}
-                        placeholder={item.kind === "material" ? "obbligatorio" : "facoltativo"}
+                        defaultValue={draft?.materialCost ?? ""}
+                        placeholder={kind === "material" ? "obbligatorio" : "facoltativo"}
                       />
                     </label>
                   )}
@@ -781,9 +870,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       name="unit_price"
                       inputMode="decimal"
                       defaultValue={showNum(item.unitPrice)}
-                      placeholder={
-                        item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (live?.placeholder ?? (item.kind === "work" ? "" : "calcolato"))
-                      }
+                      placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (live?.placeholder ?? (kind === "work" ? "" : "calcolato"))}
                     />
                   </label>
                 </div>
@@ -792,8 +879,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     {live.text}
                   </p>
                 )}
-                {COST_HELP[item.kind] && <span className="muted">{COST_HELP[item.kind]}</span>}
-                {holdsMaterial(item.kind) && (
+                {COST_HELP[kind] && <span className="muted">{COST_HELP[kind]}</span>}
+                {holdsMaterial(kind) && (
                   <>
                     <label className="check">
                       <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Materiale compreso nel prezzo
@@ -805,7 +892,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                           <input
                             name="material_cost"
                             inputMode="decimal"
-                            defaultValue={showNum(materialTotal(item.materialCost, item.quantity))}
+                            defaultValue={holdsMaterial(item.kind) ? showNum(materialTotal(item.materialCost, item.quantity)) : ""}
                             placeholder="obbligatorio, anche 0"
                           />
                         </label>
@@ -817,89 +904,144 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     )}
                   </>
                 )}
+                {/* Il listino in un riquadro solo: da dove vengono i prezzi e cosa ricordare. */}
+                <div className="catalog-box">
+                  {item.catalogItemId ? (
+                    <>
+                      <span>
+                        <b>Dal listino</b> <span className="muted">· {linked?.name ?? "voce collegata"}</span>
+                      </span>
+                      {item.spokenTitle && (
+                        <span className="muted small-note">
+                          Dettato: «{item.spokenTitle}»
+                        </span>
+                      )}
+                      <label className="check">
+                        <input type="checkbox" checked={toCatalog} onChange={(e) => setToCatalog(e.target.checked)} />
+                        <span className="stack-sm">
+                          <span>Aggiorna anche nel listino</span>
+                          <span className="muted small-note">Prezzi, unità e materiale per i prossimi sopralluoghi. Nome e preventivi esistenti non cambiano.</span>
+                        </span>
+                      </label>
+                      <span className="catalog-btns">
+                        <CatalogPick catalog={catalog} current={item.catalogItemId} onPick={(id) => void act(() => onLinkCatalog(id))}>
+                          Cambia
+                        </CatalogPick>
+                        <button type="button" className="btn small ghost" onClick={() => void act(onUnlinkCatalog)}>
+                          Scollega
+                        </button>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <label className="check" data-guide="catalog">
+                        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                        <span className="stack-sm">
+                          <span>Ricorda nel listino</span>
+                          <span className="muted small-note">La prossima volta che la detti, prezzo e unità sono già pronti.</span>
+                        </span>
+                      </label>
+                      {catalog.length > 0 && (
+                        <span className="catalog-btns">
+                          <CatalogPick catalog={catalog} current={null} onPick={(id) => void act(() => onLinkCatalog(id))}>
+                            Prendi i prezzi dal listino
+                          </CatalogPick>
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="stack" role={isItem ? "tabpanel" : undefined} hidden={isItem && tab !== "details"}>
+              <label>
+                Descrizione
+                <input name="title" defaultValue={item.title} />
+              </label>
+              <label>
+                Dettagli
+                <input name="detail" defaultValue={item.detail ?? ""} />
+              </label>
+              {isItem && (
                 <label>
                   Ambiente (facoltativo)
                   <input name="room" defaultValue={item.room ?? ""} />
                 </label>
-              </>
-            )}
-            {item.zone === "context" && (
-              <label>
-                A cosa si riferisce
-                <select name="room" defaultValue={item.room ?? ""}>
-                  <option value="">Generale</option>
-                  {roomsOf([...voci, ...(item.room ? [item] : [])]).map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              Visibilità
-              <select name="visibility" defaultValue={item.visibility}>
-                {item.zone === "context" ? (
-                  <>
-                    <option value="internal">Interna</option>
-                    <option value="pdf">Nel preventivo</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="pdf">Nel preventivo</option>
-                    <option value="internal">Interna</option>
-                  </>
-                )}
-              </select>
-            </label>
-            {item.zone === "tasks" && (
-              <>
+              )}
+              {item.zone === "context" && (
                 <label>
-                  Riga collegata
-                  <select name="linked" defaultValue={item.linkedItemId ?? ""}>
-                    <option value="">— nessuna —</option>
-                    {voci.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.title}
-                        {v.room ? ` (${v.room})` : ""}
+                  A cosa si riferisce
+                  <select name="room" defaultValue={item.room ?? ""}>
+                    <option value="">Generale</option>
+                    {roomsOf([...voci, ...(item.room ? [item] : [])]).map((r) => (
+                      <option key={r} value={r}>
+                        {r}
                       </option>
                     ))}
                   </select>
                 </label>
-                <label className="check">
-                  <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della riga finché non è completata
-                </label>
-              </>
-            )}
-            {error && (
-              <p role="alert" className="error">
-                {error}
-              </p>
-            )}
-            {isItem && item.catalogItemId && (
-              <label className="check">
-                <input type="checkbox" checked={toCatalog} onChange={(e) => setToCatalog(e.target.checked)} />
-                <span className="stack-sm">
-                  <span>Aggiorna anche nel listino</span>
-                  <span className="muted small-note">
-                    Prezzi, unità e materiale di «{linked?.name ?? "voce collegata"}» per i prossimi sopralluoghi. Nome e preventivi esistenti non cambiano.
-                  </span>
-                </span>
+              )}
+              <label>
+                Visibilità
+                <select name="visibility" defaultValue={item.visibility}>
+                  {item.zone === "context" ? (
+                    <>
+                      <option value="internal">Interna</option>
+                      <option value="pdf">Nel preventivo</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="pdf">Nel preventivo</option>
+                      <option value="internal">Interna</option>
+                    </>
+                  )}
+                </select>
               </label>
-            )}
-            {isItem && !item.catalogItemId && item.kind !== "expense" && (
-              <label className="check" data-guide="catalog">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                <span className="stack-sm">
-                  <span>Ricorda nel listino</span>
-                  <span className="muted small-note">La prossima volta che dici questo lavoro, prezzo e unità sono già pronti.</span>
-                </span>
-              </label>
-            )}
-            <button ref={saveRef} type="submit" className="btn" data-guide="save">
+              {item.zone === "tasks" && (
+                <>
+                  <label>
+                    Riga collegata
+                    <select name="linked" defaultValue={item.linkedItemId ?? ""}>
+                      <option value="">— nessuna —</option>
+                      {voci.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.title}
+                          {v.room ? ` (${v.room})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="check">
+                    <input type="checkbox" name="blocks" defaultChecked={item.blocksPrice} /> Blocca il prezzo della riga finché non è completata
+                  </label>
+                </>
+              )}
+            </div>
+          </form>
+
+          {isItem && (
+            <div className="stack-sm" role="tabpanel" hidden={tab !== "photos"}>
+              <span className="sheet-photos-head">
+                <span className="muted">Uso interno: non vanno nel preventivo.</span>
+                <AddPhotoButton itemId={item.id} label="Aggiungi" className="btn small ghost" />
+              </span>
+              <PhotoThumbs itemId={item.id} />
+              <PhotoError />
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <div className="sheet-foot">
+            <ActionMenu title="Altre azioni" actions={moreActions} />
+            <button ref={saveRef} type="submit" form={formId} className="btn" data-guide="save">
               Salva
             </button>
-          </form>
+          </div>
           {leaving && (
             <PopShell title="Modifiche non salvate" place={leaving} onClose={() => setLeaving(null)}>
               <div className="confirm">
@@ -916,125 +1058,6 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
               </div>
             </PopShell>
           )}
-
-          {isItem && (
-            <div className="stack-sm sheet-photos">
-              <span className="sheet-photos-head">
-                <b>Foto</b>
-                <AddPhotoButton itemId={item.id} label="Aggiungi" className="btn small ghost" />
-              </span>
-              <PhotoThumbs itemId={item.id} />
-              <PhotoError />
-            </div>
-          )}
-
-          <div className="sheet-acts" aria-label="Altre azioni">
-            {isItem && (
-              <button type="button" className="act" onClick={() => void act(() => onUpdate(item.id, { excluded: !item.excluded }))}>
-                <span className="cb">
-                  <Icon name={item.excluded ? "eye" : "eyeOff"} />
-                </span>
-                {item.excluded ? "Includi" : "Escludi"}
-              </button>
-            )}
-            {isItem && item.catalogItemId && (
-              <button type="button" className="act" onClick={() => void act(onUnlinkCatalog)}>
-                <span className="cb">
-                  <Icon name="link" />
-                </span>
-                Scollega dal listino
-              </button>
-            )}
-            {isItem && !item.catalogItemId && (
-              <button type="button" className="act" onClick={() => void act(() => onSaveToCatalog())}>
-                <span className="cb">
-                  <Icon name="save" />
-                </span>
-                Salva nel listino
-              </button>
-            )}
-            <ConfirmButton
-              title={`Elimina ${KIND[item.zone]}`}
-              className="act danger"
-              confirm={{
-                question: `Eliminare «${item.title}»?`,
-                lines: ["Non verrà ricreata dai vocali successivi"],
-                button: "Elimina",
-                run: async () => {
-                  await onDelete();
-                  setOpen(false);
-                },
-              }}
-            >
-              <span className="cb">
-                <Icon name="trash" />
-              </span>
-              Elimina
-            </ConfirmButton>
-          </div>
-
-          {isItem && (
-            <ChoicePop
-              title="Tipo di riga"
-              options={PICK_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
-              current={pickKind(item.kind)}
-              onPick={(v) => {
-                if (v === pickKind(item.kind)) return;
-                // Manodopera: a tempo se la riga e' a ore o a giornate, altrimenti a misura. Materiale e spesa non comprendono materiale.
-                const kind: ItemKind = v === "work" ? (laborUnitOf(item.unit) ? "labor" : "work") : (v as ItemKind);
-                void act(() => onUpdate(item.id, { kind, ...(holdsMaterial(kind) ? {} : { material_included: false, included_material: null }) }));
-              }}
-            >
-              Tipo
-              <span className="choice-val">
-                <Icon name={KIND_ICON[item.kind]} size={16} /> {kindText(item.kind, item.materialIncluded)} <Icon name="chevron" size={16} />
-              </span>
-            </ChoicePop>
-          )}
-          <ChoicePop
-            title="Sposta in"
-            options={ZONES.filter((z) => z !== item.zone).map((z) => ({ value: z, label: ZONE_LABELS[z] }))}
-            onPick={(v) => {
-              const z = v as Zone;
-              void act(() => onUpdate(item.id, z === "context" ? { zone: z, visibility: "internal" } : { zone: z }));
-            }}
-          >
-            Sposta in
-            <span className="choice-val">
-              {ZONE_LABELS[item.zone]} <Icon name="chevron" size={16} />
-            </span>
-          </ChoicePop>
-          {isItem && catalog.length > 0 && (
-            <ChoicePop
-              title="Prendi i prezzi dal listino"
-              options={catalog.map((c) => ({
-                value: c.id,
-                label: c.name,
-                hint:
-                  (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") +
-                  (c.unit ? `/${c.unit}` : ""),
-              }))}
-              current={item.catalogItemId}
-              onPick={(id) => void act(() => onLinkCatalog(id))}
-            >
-              Prezzi dal listino
-              <span className="choice-val">
-                {item.catalogItemId ? (catalog.find((c) => c.id === item.catalogItemId)?.name ?? "collegata") : "scegli"}{" "}
-                <Icon name="chevron" size={16} />
-              </span>
-            </ChoicePop>
-          )}
-          {isItem && item.catalogItemId && item.spokenTitle && (
-            <div className="said">
-              <span>
-                Dettato: <q>{item.spokenTitle}</q>
-                {linked && linked.name !== item.title ? ` · listino: ${linked.name}` : ""}
-              </span>
-            </div>
-          )}
-          <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
-            Chiudi
-          </button>
         </Sheet>
       )}
     </li>

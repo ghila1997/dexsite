@@ -265,7 +265,7 @@ function GroupHead({ g }: { g: ClientGroup }) {
     <View wrap={false}>
       <View style={s.room}>
         <Text style={s.roomName}>{t(g.label)}</Text>
-        <Text style={s.roomTotal}>{formatEuro(g.total)}</Text>
+        {g.showTotal && <Text style={s.roomTotal}>{formatEuro(g.total)}</Text>}
       </View>
       {g.notes.length > 0 && <Text style={s.roomNote}>{sentence(g.notes)}.</Text>}
     </View>

@@ -3,15 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { VIEW_HELP } from "@/modules/preventivo/quote-options";
-import { PRICE_VIEW_LABELS, type PriceView } from "@/modules/preventivo/price-view";
-import { VAT_RATES } from "@/modules/preventivo/types";
+import type { PriceLevel } from "@/modules/preventivo/price-view";
+import { VAT_RATES, type GroupMode } from "@/modules/preventivo/types";
+import { ViewChoice } from "@/modules/preventivo/view-choice";
 
 type Props = {
   ownerId: string;
   initial: {
     vatRate: number;
-    priceView: PriceView;
+    groupMode: GroupMode;
+    priceLevel: PriceLevel;
     includedNotes: string | null;
     excludedNotes: string | null;
     conditions: string | null;
@@ -28,7 +29,8 @@ const text = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
 export function DefaultsForm({ ownerId, initial }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [view, setView] = useState<PriceView>(initial.priceView);
+  const [mode, setMode] = useState<GroupMode>(initial.groupMode);
+  const [level, setLevel] = useState<PriceLevel>(initial.priceLevel);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +42,8 @@ export function DefaultsForm({ ownerId, initial }: Props) {
       .from("profiles")
       .update({
         default_vat_rate: rate,
-        default_price_view: view,
+        default_group_mode: mode,
+        default_price_view: mode === "none" && level === "groups" ? "items" : level,
         default_included_notes: text(f.get("included")),
         default_excluded_notes: text(f.get("excluded")),
         default_conditions: text(f.get("conditions")),
@@ -65,17 +68,7 @@ export function DefaultsForm({ ownerId, initial }: Props) {
           ))}
         </select>
       </label>
-      <div className="stack-xs">
-        <span className="field-label">Dettaglio dei prezzi nel PDF</span>
-        <div className="tabs fill grid2" role="group" aria-label="Dettaglio dei prezzi nel PDF">
-          {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
-            <button key={v} type="button" className="tab" aria-pressed={view === v} onClick={() => setView(v)}>
-              {PRICE_VIEW_LABELS[v]}
-            </button>
-          ))}
-        </div>
-        <span className="small-note">{VIEW_HELP[view]}</span>
-      </div>
+      <ViewChoice mode={mode} level={level} onMode={setMode} onLevel={setLevel} />
       <label>
         Compreso nel prezzo
         <textarea name="included" rows={2} defaultValue={initial.includedNotes ?? ""} placeholder="es. pulizia finale, smaltimento dei materiali" />

@@ -12,6 +12,8 @@ export function pricingOf(s: Pick<QuoteSettings, "markup" | "hourlyRate" | "dail
 
 /** Chiave del gruppo unico quando non si raggruppa. */
 export const ALL_KEY = "*";
+/** "Totale di ogni gruppo": vale per i gruppi senza una scelta propria (anche quelli che arrivano dopo). */
+export const GROUPS_KEY = "*gruppi";
 
 const groupSettingSchema = z.object({ totalOnly: z.boolean() });
 
@@ -95,11 +97,14 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings): Cli
     else intro.push(n.room?.trim() ? { ...note, title: `${n.room.trim()}: ${n.title}` } : note);
   }
 
+  // "Solo totale finale" vale anche con le righe divise: niente prezzi sulle righe ne' totali dei gruppi.
+  const finalOnly = settings.groupSettings[ALL_KEY]?.totalOnly ?? false;
+  const byGroup = settings.groupSettings[GROUPS_KEY]?.totalOnly ?? false;
   const groups: ClientGroup[] = rawGroups.map((g) => {
-    const totalOnly = settings.groupSettings[g.key]?.totalOnly ?? false;
+    const totalOnly = finalOnly || (settings.groupSettings[g.key]?.totalOnly ?? byGroup);
     const lines = g.rows.map((r) => toLine(r, !totalOnly, ctx));
     const total = round2(lines.reduce((s, l) => s + (l.amount ?? 0), 0));
-    return { key: g.key, label: g.label, totalOnly, lines, notes: notesByKey.get(g.key) ?? [], total };
+    return { key: g.key, label: g.label, totalOnly, showTotal: !finalOnly, lines, notes: notesByKey.get(g.key) ?? [], total };
   });
 
   const subtotal = round2(groups.reduce((s, g) => s + g.total, 0));

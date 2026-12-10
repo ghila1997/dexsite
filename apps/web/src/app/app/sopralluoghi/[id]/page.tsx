@@ -10,7 +10,7 @@ import { DocumentView } from "@/modules/documento/document-view";
 import { PhotosProvider } from "@/modules/foto/photos";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/server";
-import { buildClientQuote, internalTotals, lineNumbers, pricingOf } from "@/modules/preventivo/build";
+import { ALL_KEY, buildClientQuote, internalTotals, lineNumbers, pricingOf } from "@/modules/preventivo/build";
 import { InternalTotalsCard } from "@/modules/preventivo/internal-totals-card";
 import { ensureQuote, PROFILE_QUOTE_DEFAULTS } from "@/modules/preventivo/ensure";
 import { HeroWarnings } from "@/modules/preventivo/quote-warnings";
@@ -137,8 +137,10 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     sent,
   );
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
-  const rooms = buildClientQuote(items, { ...settings, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
-  const kinds = buildClientQuote(items, { ...settings, groupMode: "kind" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  // I gruppi delle due divisioni con la loro scelta di prezzo (senza "solo totale finale", che vale per tutti).
+  const perGroup = { ...settings, groupSettings: { ...settings.groupSettings, [ALL_KEY]: { totalOnly: false } } };
+  const rooms = buildClientQuote(items, { ...perGroup, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  const kinds = buildClientQuote(items, { ...perGroup, groupMode: "kind" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const mapHref = mapsUrl(inspection);
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
   const job = jobTitle(inspection.title, provisionalTitle(items, quote));

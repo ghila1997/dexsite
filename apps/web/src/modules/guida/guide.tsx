@@ -28,6 +28,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   const viewRef = useRef<View>(null);
   // Quanti vocali c'erano al "riprova": il messaggio torna solo se anche il vocale nuovo non ha voci.
   const retryAt = useRef(-1);
+  // Avanti toccato nel fumetto del prezzo: vale finche' il pannello della voce resta aperto.
+  const priceDone = useRef(false);
   useEffect(() => {
     stepRef.current = step;
   }, [step]);
@@ -50,14 +52,11 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         return;
       }
       const has = (s: string) => document.querySelector(s) !== null;
-      const inView = (s: string) => {
-        const r = document.querySelector(s)?.getBoundingClientRect();
-        return !!r && r.top >= 0 && r.bottom <= window.innerHeight;
-      };
+      if (!has('[data-guide="price"]')) priceDone.current = false;
       const idle = document.querySelector<HTMLElement>('[data-guide="notes-idle"]');
       const view = viewOf(step, {
         has,
-        inView,
+        priceDone: priceDone.current,
         onInspection: inspectionId !== null,
         micError: has('[data-guide="mic-error"]'),
         notesIdle: !!idle && Number(idle.dataset.count) > retryAt.current,
@@ -97,10 +96,10 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
     return () => document.removeEventListener("click", onTap, true);
   }, [go]);
 
-  // "Avanti" nel fumetto del prezzo: chiude la tastiera e porta il pannello su Salva.
+  // "Avanti" nel fumetto del prezzo: chiude la tastiera e accende Salva (sempre in fondo al pannello).
   const toSave = () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
-    document.querySelector('[data-guide="save"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+    priceDone.current = true;
   };
 
   const skip = () => {

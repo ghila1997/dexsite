@@ -118,6 +118,9 @@ describe("newQuoteFields", () => {
   });
   it("profilo vuoto: voce per voce, IVA 22, niente testi", () => {
     expect(newQuoteFields("i", null)).toMatchObject({ vat_rate: 22, group_mode: "none", conditions: null, included_notes: null, group_settings: { "*": { totalOnly: false } } });
-    expect(newQuoteFields("i", { default_price_view: "room" }).group_mode).toBe("room");
+    const room = newQuoteFields("i", { default_group_mode: "room", default_price_view: "groups" });
+    expect(room.group_mode).toBe("room");
+    expect(room.group_settings).toEqual({ "*": { totalOnly: false }, "*gruppi": { totalOnly: true } });
+    expect(newQuoteFields("i", { default_group_mode: "room", default_price_view: "total" }).group_settings).toMatchObject({ "*": { totalOnly: true } });
   });
 });

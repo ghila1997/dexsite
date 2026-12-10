@@ -748,3 +748,16 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: richiesta dell'utente, che ha approvato le schermate disegnate. Un giro di fumetti che spiega i menu si salta e si dimentica; fare davvero il primo preventivo insegna di più e lascia qualcosa in mano. Senza dati dell'impresa il PDF esce povero, ed è un motivo concreto per non abbonarsi: per questo "Per iniziare".
 - **Scartato**: giro delle schermate senza azioni; preventivo d'esempio già pronto (insegna poco); domanda sul mestiere prima di iniziare (un passo in più, da rivalutare); librerie di tour (stile diverso dall'app, peso in più); bloccare i tocchi fuori dal tasto acceso (se qualcosa va storto l'artigiano resterebbe chiuso dentro).
 - **Struttura**: è un modulo piccolo nuovo (`modules/guida/`, tappa 8b) aggiunto senza passare da una revisione della mappa, perché non tocca gli altri moduli se non con gli attributi `data-guide`.
+
+## 2026-12-09 — Divisione delle righe separata dai prezzi
+
+- **Cosa**: "Dettaglio dei prezzi" (Dettagliato / Per ambiente / Per categoria / Solo totale) diventa "Righe e prezzi" con due scelte indipendenti: *Dividi le righe* (Nessuna, Per ambiente, Per categoria) e *Prezzi* (Su ogni riga, Per gruppo, Solo il totale). Con le righe divise e "Solo il totale" il PDF mostra le stanze con le loro righe, senza prezzi né totali dei gruppi. Stessi campi del preventivo (`group_mode`, `group_settings`, più la chiave `*gruppi`); nel profilo il predefinito diventa due colonne (`default_group_mode` nuova, `default_price_view` con `items`/`groups`/`total`, i vecchi `room`/`kind` convertiti). Sostituisce l'elenco delle viste dei prezzi della voce che le fissava a quattro.
+- **Perché**: richiesta dell'utente. Il cliente vuole spesso vedere i lavori divisi per stanza anche quando l'artigiano dà solo il prezzo finale; prima dividere per stanza voleva dire mostrare i totali delle stanze.
+- **Scartato**: una quinta vista "Per ambiente senza prezzi" (le combinazioni crescerebbero di nuovo una alla volta).
+
+## 2026-12-10 — Scheda della riga a linguette
+
+- **Cosa**: il pannello di una riga di Lavori ha tre linguette, Prezzo (tipo, quantità, prezzo, conto, materiale, listino), Dettagli (descrizione, dettagli, ambiente, visibilità) e Foto; Salva e il menu «⋯» (Escludi, Sposta in, Elimina) stanno sempre in fondo. Il listino è un riquadro solo (Ricorda, oppure Aggiorna / Cambia / Scollega) al posto di cinque comandi sparsi; "Salva nel listino" come azione a sé non c'è più, lo fa "Ricorda nel listino" (ora anche per le spese). Il tipo di riga si cambia nel modulo e vale con Salva, non più da un menu che salvava subito.
+- **Perché**: richiesta dell'utente ("confusionaria, troppe cose"). Su tre proposte disegnate (il conto in vista e il resto sotto «Altro», linguette, riepilogo da toccare) ha scelto le linguette.
+- **Scartato**: «Altro» richiudibile (proposta A); riepilogo che si modifica toccando i valori (proposta C, un tocco in più per ogni campo).
+

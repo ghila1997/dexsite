@@ -83,12 +83,13 @@ const sel = (s: Lit) => SELECTORS[s] ?? `[data-guide="${s}"]`;
 const kindIs = (s: Lit, kind: string) => `${sel(s)}[data-kind="${kind}"]`;
 
 /**
- * Cosa c'e' sullo schermo, letto dagli attributi `data-guide`. `inView`: il tasto si vede senza scorrere;
+ * Cosa c'e' sullo schermo, letto dagli attributi `data-guide`. `priceDone`: toccato Avanti sul prezzo;
  * `notesIdle`: vocali elaborati senza voci, e non solo quelli di prima del "riprova".
  */
 export type Screen = {
   has: (selector: string) => boolean;
-  inView?: (selector: string) => boolean;
+  /** Toccato Avanti nel fumetto del prezzo (finche' il pannello resta aperto). */
+  priceDone?: boolean;
   onInspection: boolean;
   micError: boolean;
   notesIdle: boolean;
@@ -99,7 +100,7 @@ export type Screen = {
  * Se il tasto del passo non c'e', si ripiega su quello che lo precede (es. pannello della voce chiuso senza Salva:
  * si torna ad accendere le voci), senza cambiare il passo salvato.
  */
-export function viewOf(step: GuideStep, { has, inView = has, onInspection, micError, notesIdle }: Screen): View {
+export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, micError, notesIdle }: Screen): View {
   // Mentre registra il fumetto sta in alto: sotto c'e' il riquadro con il tempo che scorre, deve restare visibile.
   const tap = (s: Lit): View => ({ kind: "tap", step: s, hint: HINTS[s], selector: sel(s), ...(s === "stop" ? { top: true } : {}) });
   switch (step) {
@@ -133,10 +134,10 @@ export function viewOf(step: GuideStep, { has, inView = has, onInspection, micEr
       return { kind: "info", hint: HINTS.processing, number: 3 };
     }
     case "save":
-      // Salva e' in fondo al pannello: prima il prezzo, poi la guida porta su Salva.
-      if (has(sel("save")) && !inView(sel("save")) && has(sel("price"))) return tap("price");
-      // Il fumetto sotto Salva, per lasciare vedere «Ricorda nel listino» che sta sopra.
-      if (has(sel("save"))) return { kind: "tap", step: "save", selector: sel("save"), below: true, hint: has(`[data-guide="catalog"]`) ? HINTS.save : HINTS.saveOnly };
+      // Prima il prezzo, con Avanti nel fumetto; poi Salva, che sta sempre in fondo al pannello.
+      if (has(sel("save")) && !priceDone && has(sel("price"))) return tap("price");
+      // Il fumetto in alto, per lasciare vedere «Ricorda nel listino» che sta sopra Salva.
+      if (has(sel("save"))) return { kind: "tap", step: "save", selector: sel("save"), top: true, hint: has(`[data-guide="catalog"]`) ? HINTS.save : HINTS.saveOnly };
       return has(sel("item")) ? tap("item") : null;
     case "preview":
       return has(sel("preview")) ? tap("preview") : null;

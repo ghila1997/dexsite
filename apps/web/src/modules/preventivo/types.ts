@@ -67,6 +67,8 @@ export type ClientGroup = {
   /** null senza raggruppamento. */
   label: string | null;
   totalOnly: boolean;
+  /** Il totale del gruppo accanto al suo nome; no con "solo totale finale". */
+  showTotal: boolean;
   lines: ClientLine[];
   /** Note dell'ambiente, sotto il titolo del gruppo. */
   notes: ClientNote[];

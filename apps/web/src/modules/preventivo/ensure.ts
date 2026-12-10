@@ -6,7 +6,7 @@ type Db = SupabaseClient<Database>;
 type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
 
 /** Colonne del profilo copiate nel preventivo quando nasce. */
-export const PROFILE_QUOTE_DEFAULTS = "default_vat_rate, default_conditions, default_included_notes, default_excluded_notes, default_price_view";
+export const PROFILE_QUOTE_DEFAULTS = "default_vat_rate, default_conditions, default_included_notes, default_excluded_notes, default_price_view, default_group_mode";
 
 /**
  * Il preventivo nasce alla prima apertura della scheda, con IVA, compreso, condizioni e vista dei prezzi

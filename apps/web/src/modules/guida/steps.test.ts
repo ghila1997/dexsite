@@ -53,12 +53,11 @@ describe("guida", () => {
     expect(advancesOn("item", v)).toBeNull();
   });
 
-  it("Salva fuori schermo: prima il prezzo, poi Salva", () => {
-    const off = { ...scr(on("save", "price")), inView: (s: string) => !s.includes('"save"') };
-    const v = viewOf("save", off);
+  it("prima il prezzo, poi Avanti accende Salva", () => {
+    const v = viewOf("save", scr(on("save", "price")));
     expect(v).toMatchObject({ kind: "tap", step: "price" });
     expect(advancesOn("save", v)).toBeNull();
-    expect(viewOf("save", scr(on("save", "price")))).toMatchObject({ kind: "tap", step: "save" });
+    expect(viewOf("save", { ...scr(on("save", "price")), priceDone: true })).toMatchObject({ kind: "tap", step: "save", top: true });
   });
 
   it("prima delle voci il cliente e poi il luogo dei lavori, senza andare avanti", () => {

@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
-import { PRICE_VIEW_LABELS, priceView, priceViewPatch, type PriceView } from "./price-view";
+import { priceLevel, viewPatch, type PriceLevel } from "./price-view";
+import type { GroupMode } from "./types";
+import { ViewChoice } from "./view-choice";
 import { conditionsSummary, includedSummary, lookSummary } from "./summary";
 import type { QuoteSettings } from "./types";
 
@@ -27,15 +29,8 @@ export type QuoteOptionsProps = {
 
 type Kind = "look" | "included" | "conditions";
 
-export const VIEW_HELP: Record<PriceView, string> = {
-  items: "Ogni riga con il suo prezzo.",
-  room: "Righe raggruppate per ambiente, con il totale di ciascuno. Togli la spunta per mostrare solo il totale.",
-  kind: "Righe raggruppate in lavori, materiali e spese, con il totale di ciascuna categoria. Togli la spunta per mostrare solo il totale.",
-  total: "Elenco delle righe senza prezzi e totale finale.",
-};
-
 const TITLES: Record<Kind, string> = {
-  look: "Dettaglio dei prezzi",
+  look: "Righe e prezzi",
   included: "Compreso e non compreso",
   conditions: "Condizioni",
 };
@@ -95,7 +90,8 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<PriceView>(priceView(s));
+  const [mode, setMode] = useState<GroupMode>(s.groupMode);
+  const [level, setLevel] = useState<PriceLevel>(priceLevel(s));
   const [roomTotals, setRoomTotals] = useState(rooms);
   const [kindTotals, setKindTotals] = useState(kinds);
   // "Per stanza" ha senso solo se almeno una voce ha una stanza.
@@ -124,7 +120,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     e.preventDefault();
     setError(null);
     const f = new FormData(e.currentTarget);
-    if (kind === "look") return patchQuote(priceViewPatch(view, s.groupSettings, view === "kind" ? kindTotals : roomTotals));
+    if (kind === "look") return patchQuote(viewPatch(mode, level, s.groupSettings, mode === "kind" ? kindTotals : roomTotals));
     if (kind === "included") return patchQuote({ included_notes: textOrNull(f.get("included_notes")), excluded_notes: textOrNull(f.get("excluded_notes")) });
     return patchQuote({ conditions: textOrNull(f.get("conditions")) });
   }
@@ -133,42 +129,40 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
   if (kind === "look") {
     fields = (
       <>
-        <div className="tabs fill grid2" role="group" aria-label="Dettaglio dei prezzi nel PDF">
-          {(Object.keys(PRICE_VIEW_LABELS) as PriceView[]).map((v) => (
-            <button
-              key={v}
-              type="button"
-              className="tab"
-              aria-pressed={view === v}
-              disabled={v === "room" && !hasRooms && view !== "room"}
-              onClick={() => setView(v)}
-            >
-              {PRICE_VIEW_LABELS[v]}
-            </button>
-          ))}
-        </div>
-        <p className="small-note">{VIEW_HELP[view]}</p>
-        {(view === "room" || view === "kind") && (
+        <ViewChoice
+          mode={mode}
+          level={level}
+          noRooms={!hasRooms}
+          onMode={setMode}
+          onLevel={(l) => {
+            // Scegliendo "totale di ogni gruppo" si parte con tutti i gruppi senza prezzi sulle righe.
+            if (l === "groups" && level !== "groups") {
+              setRoomTotals((all) => all.map((x) => ({ ...x, totalOnly: true })));
+              setKindTotals((all) => all.map((x) => ({ ...x, totalOnly: true })));
+            }
+            setLevel(l);
+          }}
+        />
+        {level === "groups" && mode !== "none" && (
           <div>
-            <span className="field-label">Prezzi delle righe</span>
-            {(view === "kind" ? kindTotals : roomTotals).map((r) => (
+            <span className="field-label">Prezzi sulle righe</span>
+            {(mode === "kind" ? kindTotals : roomTotals).map((r) => (
               <label key={r.key} className="check-row">
                 <span>
                   {r.label}
-                  <span className="muted">{r.totalOnly ? " · solo totale" : " · dettagliato"}</span>
+                  <span className="muted">{r.totalOnly ? " · solo totale" : " · con i prezzi"}</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={!r.totalOnly}
                   onChange={(e) =>
-                    (view === "kind" ? setKindTotals : setRoomTotals)((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))
+                    (mode === "kind" ? setKindTotals : setRoomTotals)((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))
                   }
                 />
               </label>
             ))}
           </div>
         )}
-        {!hasRooms && view !== "kind" && <p className="small-note">Per raggruppare per ambiente, indica l&apos;ambiente sulle righe.</p>}
       </>
     );
   } else if (kind === "included") {

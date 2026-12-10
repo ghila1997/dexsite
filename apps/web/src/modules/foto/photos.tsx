@@ -185,9 +185,10 @@ export function PhotoError() {
   ) : null;
 }
 
-/** Quante foto: per il numero sulla scheda. */
-export function usePhotoCount(): number {
-  return usePhotos().photos.length;
+/** Quante foto: per il numero sulla scheda (di una sola voce con `itemId`). */
+export function usePhotoCount(itemId?: string): number {
+  const { photos } = usePhotos();
+  return itemId === undefined ? photos.length : photos.filter((p) => p.itemId === itemId).length;
 }
 
 /** Scheda "Foto": quelle del sopralluogo senza voce, poi quelle di ogni voce. */

@@ -1,4 +1,5 @@
-import { PRICE_VIEW_LABELS, priceView } from "./price-view";
+import { GROUPS_KEY } from "./build";
+import { GROUP_LABELS, priceLevel } from "./price-view";
 import type { QuoteSettings, QuoteWarnings } from "./types";
 
 /**
@@ -11,13 +12,15 @@ export function lookSummary(
   rooms: { key: string; label: string }[],
   kinds: { key: string; label: string }[] = [],
 ): string {
-  const view = priceView(s);
-  if (view !== "room" && view !== "kind") return PRICE_VIEW_LABELS[view];
-  const groups = view === "room" ? rooms : kinds;
-  const name = PRICE_VIEW_LABELS[view];
-  const only = groups.filter((r) => s.groupSettings[r.key]?.totalOnly).map((r) => r.label);
-  if (only.length === 0) return `${name}, dettagliato`;
-  if (only.length === groups.length) return `${name}, solo totali`;
+  const level = priceLevel(s);
+  if (s.groupMode === "none") return level === "total" ? "Solo totale finale" : "Prezzo su ogni riga";
+  const name = GROUP_LABELS[s.groupMode];
+  if (level === "total") return `${name} · solo totale finale`;
+  if (level === "items") return `${name} · prezzo su ogni riga`;
+  const groups = s.groupMode === "room" ? rooms : kinds;
+  const byGroup = s.groupSettings[GROUPS_KEY]?.totalOnly ?? false;
+  const only = groups.filter((r) => s.groupSettings[r.key]?.totalOnly ?? byGroup).map((r) => r.label);
+  if (only.length === 0 || only.length === groups.length) return `${name} · totale di ogni gruppo`;
   return `${name} · ${only.join(", ")} solo totale`;
 }
 

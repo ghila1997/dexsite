@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildClientQuote } from "./build";
-import { priceView, priceViewPatch } from "./price-view";
+import { priceLevel, viewPatch } from "./price-view";
 import { rowToSettings } from "./settings";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 import type { DocItem } from "@/modules/documento/types";
@@ -14,29 +14,53 @@ function voce(room: string | null, price: number): DocItem {
 }
 
 /** Applica il patch come farebbe il database e rilegge le impostazioni. */
-function apply(base: QuoteSettings, patch: ReturnType<typeof priceViewPatch>): QuoteSettings {
+function apply(base: QuoteSettings, patch: ReturnType<typeof viewPatch>): QuoteSettings {
   return { ...base, groupMode: patch.group_mode, groupSettings: patch.group_settings };
 }
 
-describe("come il cliente vede i prezzi", () => {
-  it("riconosce la scelta dai campi salvati", () => {
-    expect(priceView(s())).toBe("items");
-    expect(priceView(s({ groupSettings: { "*": { totalOnly: true } } }))).toBe("total");
-    expect(priceView(s({ groupMode: "room", groupSettings: { "*": { totalOnly: true } } }))).toBe("room");
+describe("come il cliente vede il preventivo: divisione e prezzi", () => {
+  it("riconosce i prezzi dai campi salvati", () => {
+    expect(priceLevel(s())).toBe("items");
+    expect(priceLevel(s({ groupSettings: { "*": { totalOnly: true } } }))).toBe("total");
+    expect(priceLevel(s({ groupMode: "room", groupSettings: { "*": { totalOnly: true } } }))).toBe("total");
+    // I preventivi di prima "per ambiente" con qualche stanza a solo totale.
+    expect(priceLevel(s({ groupMode: "room", groupSettings: { bagno: { totalOnly: true } } }))).toBe("groups");
+    expect(priceLevel(s({ groupMode: "room", groupSettings: { bagno: { totalOnly: false } } }))).toBe("items");
+    // Le scelte dell'altra divisione non contano.
+    expect(priceLevel(s({ groupMode: "kind", groupSettings: { bagno: { totalOnly: true } } }))).toBe("items");
   });
 
-  it("solo il totale: niente prezzi sulle voci, il totale resta giusto", () => {
+  it("solo totale senza divisione: niente prezzi sulle voci, il totale resta giusto", () => {
     const items = [voce("Bagno", 100), voce("Cucina", 50)];
-    const q = buildClientQuote(items, apply(s({ groupMode: "room" }), priceViewPatch("total", {}, [])));
+    const q = buildClientQuote(items, apply(s(), viewPatch("none", "total", {}, [])));
     expect(q.groups).toHaveLength(1);
-    expect(q.groups[0].totalOnly).toBe(true);
     expect(q.groups[0].lines.every((l) => !l.showPrice)).toBe(true);
     expect(q.subtotal).toBe(150);
   });
 
-  it("per stanza: solo le stanze scelte perdono i prezzi delle voci", () => {
+  it("per ambiente con solo totale finale: le stanze restano, senza prezzi ne' totali di stanza", () => {
     const items = [voce("Bagno", 100), voce("Cucina", 50)];
-    const patch = priceViewPatch("room", {}, [
+    const q = buildClientQuote(items, apply(s(), viewPatch("room", "total", {}, [])));
+    expect(q.groups.map((g) => [g.label, g.totalOnly, g.showTotal])).toEqual([
+      ["Bagno", true, false],
+      ["Cucina", true, false],
+    ]);
+    expect(q.groups.flatMap((g) => g.lines).every((l) => !l.showPrice)).toBe(true);
+    expect(q.subtotal).toBe(150);
+  });
+
+  it("per ambiente con il prezzo su ogni riga: prezzi ovunque e totale di ogni stanza", () => {
+    const items = [voce("Bagno", 100), voce("Cucina", 50)];
+    const q = buildClientQuote(items, apply(s({ groupSettings: { bagno: { totalOnly: true } } }), viewPatch("room", "items", { bagno: { totalOnly: true } }, [])));
+    expect(q.groups.map((g) => [g.label, g.totalOnly, g.showTotal])).toEqual([
+      ["Bagno", false, true],
+      ["Cucina", false, true],
+    ]);
+  });
+
+  it("totale di ogni gruppo: le stanze scelte perdono i prezzi, quelle nuove partono senza", () => {
+    const items = [voce("Bagno", 100), voce("Cucina", 50), voce("Sala", 20)];
+    const patch = viewPatch("room", "groups", {}, [
       { key: "bagno", totalOnly: true },
       { key: "cucina", totalOnly: false },
     ]);
@@ -44,31 +68,22 @@ describe("come il cliente vede i prezzi", () => {
     expect(q.groups.map((g) => [g.label, g.totalOnly])).toEqual([
       ["Bagno", true],
       ["Cucina", false],
+      ["Sala", true],
     ]);
+    expect(priceLevel(apply(s(), patch))).toBe("groups");
   });
 
-  it("voce per voce dopo solo il totale: tornano i prezzi, le stanze si ricordano", () => {
-    const before = { "*": { totalOnly: true }, bagno: { totalOnly: true } };
-    const patch = priceViewPatch("items", before, []);
-    expect(patch).toEqual({ group_mode: "none", group_settings: { "*": { totalOnly: false }, bagno: { totalOnly: true } } });
-    expect(priceView(apply(s(), patch))).toBe("items");
-  });
-
-  it("per tipo: si salva come gruppo 'kind', le stanze si ricordano e si rilegge dal database", () => {
-    const before = { bagno: { totalOnly: true } };
-    const patch = priceViewPatch("kind", before, [{ key: "tipo:material", totalOnly: true }]);
-    expect(patch).toEqual({
-      group_mode: "kind",
-      group_settings: { "*": { totalOnly: false }, bagno: { totalOnly: true }, "tipo:material": { totalOnly: true } },
-    });
-    const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
-    expect(priceView(rowToSettings(row, null))).toBe("kind");
+  it("totale di ogni gruppo senza divisione vale come prezzo su ogni riga", () => {
+    expect(viewPatch("none", "groups", {}, [])).toEqual({ group_mode: "none", group_settings: { "*": { totalOnly: false } } });
   });
 
   it("il patch si rilegge uguale dal database", () => {
-    const patch = priceViewPatch("total", {}, []);
-    const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
-    expect(priceView(rowToSettings(row, null))).toBe("total");
+    for (const [mode, level] of [["none", "total"], ["room", "total"], ["kind", "groups"], ["room", "items"]] as const) {
+      const patch = viewPatch(mode, level, {}, [{ key: mode === "kind" ? "tipo:work" : "bagno", totalOnly: true }]);
+      const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
+      const back = rowToSettings(row, null);
+      expect([back.groupMode, priceLevel(back)]).toEqual([mode, level]);
+    }
   });
 });
 

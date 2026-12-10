@@ -15,7 +15,7 @@ describe("provisionalTitle", () => {
       item({ title: "Battiscopa", room: "Corridoio" }),
       item({ title: "Battiscopa", room: "Cucina" }),
     ];
-    const quote = { groups: [{ key: "", label: null, totalOnly: false, notes: [], total: 0, lines: [line("Pittura", 200), line("Piastrelle", 900), line("Sanitari", null)] }] };
+    const quote = { groups: [{ key: "", label: null, totalOnly: false, showTotal: true, notes: [], total: 0, lines: [line("Pittura", 200), line("Piastrelle", 900), line("Sanitari", null)] }] };
     expect(provisionalTitle(items, quote)).toBe("Bagno, cucina · Piastrelle");
   });
   it("senza stanze: solo la voce; senza prezzi: la prima voce", () => {

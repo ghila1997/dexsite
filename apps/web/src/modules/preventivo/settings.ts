@@ -1,8 +1,8 @@
 import type { Database } from "@/lib/supabase/database.types";
 import { toRounding } from "@/modules/prezzi/pricing";
 import { parseGroupSettings } from "./build";
-import { priceViewPatch, type PriceView } from "./price-view";
-import { DEFAULT_SETTINGS, VAT_RATES, type QuoteSettings, type VatRate } from "./types";
+import { viewPatch, type PriceLevel } from "./price-view";
+import { DEFAULT_SETTINGS, VAT_RATES, type GroupMode, type QuoteSettings, type VatRate } from "./types";
 
 type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
 type QuoteInsert = Database["public"]["Tables"]["quotes"]["Insert"];
@@ -31,6 +31,7 @@ export type ProfileQuoteDefaults =
       default_included_notes?: string | null;
       default_excluded_notes?: string | null;
       default_price_view?: string | null;
+      default_group_mode?: string | null;
     })
   | null
   | undefined;
@@ -39,8 +40,14 @@ export function toVatRate(n: number | null | undefined): VatRate {
   return (VAT_RATES as readonly number[]).includes(n ?? -1) ? (n as VatRate) : 22;
 }
 
-export function toPriceView(v: unknown): PriceView {
-  return v === "room" || v === "kind" || v === "total" ? v : "items";
+/** Il livello dei prezzi predefinito ("room" e "kind" sono i valori di prima: il totale di ogni gruppo). */
+export function toPriceLevel(v: unknown): PriceLevel {
+  if (v === "total") return "total";
+  return v === "groups" || v === "room" || v === "kind" ? "groups" : "items";
+}
+
+export function toGroupMode(v: unknown): GroupMode {
+  return v === "room" || v === "kind" ? v : "none";
 }
 
 function pricingOf(p: ProfilePricing): Pricing {
@@ -102,7 +109,7 @@ export function settingsFor(quote: QuoteRow | null | undefined, profile: Profile
 
 /** I campi con cui nasce un preventivo: copiati dal profilo, poi si cambiano solo su quel preventivo. */
 export function newQuoteFields(inspectionId: string, p: ProfileQuoteDefaults): QuoteInsert {
-  const view = priceViewPatch(toPriceView(p?.default_price_view), {}, []);
+  const view = viewPatch(toGroupMode(p?.default_group_mode), toPriceLevel(p?.default_price_view), {}, []);
   return {
     inspection_id: inspectionId,
     vat_rate: toVatRate(p?.default_vat_rate),

@@ -14,13 +14,12 @@ describe("riassunti di Prezzi e condizioni", () => {
       { key: "cucina", label: "Cucina" },
       { key: "bagno", label: "Bagno" },
     ];
-    expect(lookSummary(s(), rooms)).toBe("Dettagliato");
-    expect(lookSummary(s({ groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Solo totale");
+    expect(lookSummary(s(), rooms)).toBe("Prezzo su ogni riga");
+    expect(lookSummary(s({ groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Solo totale finale");
+    expect(lookSummary(s({ groupMode: "room", groupSettings: { "*": { totalOnly: true } } }), rooms)).toBe("Per ambiente · solo totale finale");
     expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true } } }), rooms)).toBe("Per ambiente · Cucina solo totale");
-    expect(lookSummary(s({ groupMode: "room" }), rooms)).toBe("Per ambiente, dettagliato");
-    expect(lookSummary(s({ groupMode: "room", groupSettings: { cucina: { totalOnly: true }, bagno: { totalOnly: true } } }), rooms)).toBe(
-      "Per ambiente, solo totali",
-    );
+    expect(lookSummary(s({ groupMode: "room" }), rooms)).toBe("Per ambiente · prezzo su ogni riga");
+    expect(lookSummary(s({ groupMode: "room", groupSettings: { "*gruppi": { totalOnly: true } } }), rooms)).toBe("Per ambiente · totale di ogni gruppo");
   });
 
   it("come appare per tipo: i tipi con solo il totale", () => {
@@ -28,7 +27,7 @@ describe("riassunti di Prezzi e condizioni", () => {
       { key: "tipo:work", label: "Lavori" },
       { key: "tipo:material", label: "Materiali" },
     ];
-    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per categoria, dettagliato");
+    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per categoria · prezzo su ogni riga");
     expect(lookSummary(s({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }), [], kinds)).toBe("Per categoria · Materiali solo totale");
   });
 
