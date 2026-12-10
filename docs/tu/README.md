@@ -11,8 +11,9 @@ Dall'alto:
   - **Documento PDF** (`/app/tu/documento`, `DefaultsForm`, titolo "Come esce ogni nuovo preventivo"): IVA, righe e prezzi nel PDF (le due scelte del pannello d'invio), compreso, non compreso, condizioni, spazio per la firma nel PDF (acceso di partenza). Si copiano nel preventivo quando nasce; quelli già creati restano come sono (colonne `default_vat_rate`, `default_group_mode`, `default_price_view` (`items`, `groups`, `total`), `default_included_notes`, `default_excluded_notes`, `default_conditions`, `pdf_signature`). Si salvano anche dal pannello d'invio con "Usa … anche nei prossimi preventivi".
   - La vecchia `/app/tu/prezzi` rimanda a Tariffe e ricarichi.
 - Gruppo **App**: **Aspetto** (`/app/tu/aspetto`, vedi [docs/aspetto](../aspetto/README.md)), **Statistiche** (`/app/statistiche`, che si apre anche dalla striscia del mese in Home) e **Rivedi la guida** (vedi [docs/guida](../guida/README.md)).
+- Gruppo **Aiuto**: **Segnala un problema** e **Proponi un'idea**, che aprono il modulo dei pareri sopra la pagina (vedi [docs/pareri](../pareri/README.md)).
 - Gruppo **Account**: l'email di accesso (solo da leggere) e **Esci**.
 
 Codice: `src/modules/tu/` (`business.ts` con `initials` e `parseBusiness`, test inclusi). Migrazioni `profile_business_logo`, `profile_quote_defaults` (che ha copiato nel profilo ricarico e arrotondamento dall'ultimo preventivo di ciascuno).
 
-Non ancora: "Assistenza" e i link a Privacy e Termini (mancano il contatto da indicare e le pagine).
+Non ancora: i link a Privacy, Termini e Assistenza (`/supporto`) dentro le Impostazioni.

@@ -93,7 +93,7 @@ Decisione: [DECISIONS.md](DECISIONS.md), voce "Prova gratuita prima della partit
 ## Tappa 10 — Prova gratuita con i primi artigiani (in corso)
 
 - Abbonamento spento online (`BILLING_ENABLED` assente): nessun banner, nessun blocco; Impostazioni › Abbonamento dice "Versione di prova · gratuita, tutto incluso" e che prima di far pagare si avvisa con largo anticipo.
-- Prima di invitare: email di conferma e "password dimenticata" col nostro mittente e senza il limite orario di Supabase (dominio + SMTP), privacy e condizioni minime per una prova gratuita, un modo semplice per mandare un parere (es. WhatsApp o mail dall'app).
+- Prima di invitare: email di conferma e "password dimenticata" col nostro mittente e senza il limite orario di Supabase (dominio + SMTP), privacy e condizioni minime per una prova gratuita, un modo semplice per mandare un parere (fatto il 2026-12-10: modulo Pareri, [docs/pareri](docs/pareri/README.md); mancano le variabili della mail su Vercel).
 - 5–10 artigiani veri usano l'app sui loro sopralluoghi; si annota cosa usano, dove si bloccano e se pagherebbero.
 - **Finito quando**: almeno 3 artigiani hanno fatto preventivi veri con l'app per qualche settimana e almeno uno dice che pagherebbe.
 
