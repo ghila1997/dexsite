@@ -6,12 +6,13 @@ import { Sheet } from "@/modules/aspetto/sheet";
 import { KIND_ICON, KIND_PLURAL, PICK_KINDS, pickKind, type ItemKind } from "@/modules/listino/kind";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { normalizeName } from "@/modules/listino/synonyms";
+import { perUnit } from "@/modules/listino/units";
 import { formatEuro } from "@/modules/prezzi/format";
 import { searchCatalog, similarEntries } from "./add-search";
 
 /** Il prezzo di una voce del listino, accanto al nome: "45,00 €/pz", "acquisto 22,00 €/pz". */
 export function entryHint(c: CatalogEntry): string {
-  return (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") + (c.unit ? `/${c.unit}` : "");
+  return (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") + perUnit(c.unit);
 }
 
 /** Il nome con in colore le lettere cercate (la prima volta che compaiono). */

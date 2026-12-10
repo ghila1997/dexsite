@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { PDF_COLORS } from "@/modules/aspetto/theme";
 import { formatEuro } from "@/modules/prezzi/format";
+import { unitSymbol } from "@/modules/listino/units";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { lineNumbers } from "@/modules/preventivo/build";
 import type { ClientGroup, ClientLine, ClientNote } from "@/modules/preventivo/types";
@@ -210,11 +211,11 @@ const s = StyleSheet.create({
 const t = pdfText;
 const qtyFormat = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
 
-/** "42 mq", "8 ore", e al singolare "1 ora", "1 giornata". */
+/** "42 m²", "8 ore", e al singolare "1 ora", "1 giornata": le sigle ufficiali (`unitSymbol`). */
 export function quantityText(quantity: number | null, unit: string | null): string {
   if (quantity === null) return "";
   const labor = laborUnitOf(unit);
-  const u = quantity === 1 && labor ? (labor === "hour" ? "ora" : "giornata") : unit;
+  const u = quantity === 1 && labor ? (labor === "hour" ? "ora" : "giornata") : unitSymbol(unit);
   return `${qtyFormat.format(quantity)}${u ? ` ${u}` : ""}`;
 }
 
@@ -225,11 +226,11 @@ const plain = (n: number) =>
     useGrouping: "always",
   }).format(n);
 
-/** Il prezzo unitario sotto l'importo: "12,00 €/mq", "35,00 €/ora"; vuoto se il prezzo non si mostra o manca. */
+/** Il prezzo unitario sotto l'importo: "12,00 €/m²", "35,00 €/ora"; vuoto se il prezzo non si mostra o manca. */
 export function unitPriceText(l: Pick<ClientLine, "unit" | "unitPrice" | "showPrice">, prices: boolean): string {
   if (!prices || !l.showPrice || l.unitPrice === null) return "";
   const labor = laborUnitOf(l.unit);
-  const per = labor ? (labor === "hour" ? "ora" : "giornata") : l.unit?.trim();
+  const per = labor ? (labor === "hour" ? "ora" : "giornata") : unitSymbol(l.unit);
   // Spazio indivisibile prima di € (come negli importi): l'euro non va mai a capo da solo.
   const price = `${plain(l.unitPrice)}\u00a0€`;
   return per && !/\s/.test(per) ? `${price}/${per}` : price;

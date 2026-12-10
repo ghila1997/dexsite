@@ -22,7 +22,7 @@ describe("liveTotal", () => {
   });
 
   it("una giornata al singolare", () => {
-    expect(liveTotal(draft({ quantity: "1", unit: "giornate" }), pricing).text).toBe(`1 giorno × ${e(250)}/giorno = ${e(250)}`);
+    expect(liveTotal(draft({ quantity: "1", unit: "giornate" }), pricing).text).toBe(`1 giornata × ${e(250)}/giornata = ${e(250)}`);
   });
 
   it("prezzo scritto: vince sulla tariffa, sempre per unità (€/ora)", () => {

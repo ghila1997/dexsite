@@ -10,7 +10,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { CatalogPicker, entryHint } from "./catalog-picker";
-import { normalizeUnit, perUnit, priceLabel, sameUnit } from "@/modules/listino/units";
+import { normalizeUnit, perUnit, priceLabel, quantityLabel, sameUnit, unitSymbol } from "@/modules/listino/units";
 import { UnitSelect } from "@/modules/listino/unit-select";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
@@ -796,7 +796,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   const facts: string[] = [];
   if (isItem) facts.push(kindText(item.kind, item.materialIncluded));
   // Quantita' x prezzo unitario, come nella riga del preventivo: "3 pz × 55,00 €/pz", "6 ore × 40,00 €/ora".
-  const qty = item.quantity !== null ? `${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim() : null;
+  const qty = quantityLabel(item.quantity, item.unit);
   const each =
     isItem && figures.price !== null
       ? `${formatEuro(figures.price)}${perUnit(item.unit) || (figures.source === "rate" ? `/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}` : "")}`
@@ -928,11 +928,11 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
         <div className="guess">
           <span>
             Dal listino: <strong>{guess.name}</strong>
-            {guess.price !== null ? ` (${formatEuro(guess.price)}${guess.unit ? "/" + guess.unit : ""})` : ""}?
+            {guess.price !== null ? ` (${formatEuro(guess.price)}${perUnit(guess.unit)})` : ""}?
           </span>
           {!sameUnit(item.unit, guess.unit) && (
             <span className="muted">
-              Unità diverse: riga in {item.unit}, listino in {guess.unit}. Verifica quantità e unità dopo il collegamento.
+              Unità diverse: riga in {unitSymbol(item.unit)}, listino in {unitSymbol(guess.unit)}. Verifica quantità e unità dopo il collegamento.
             </span>
           )}
           <span className="guess-btns">
@@ -1035,7 +1035,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   ) : (
                     <label key={`unit-${kind}`}>
                       Unità
-                      <UnitSelect name="unit" value={draft?.unit ?? ""} onChange={chooseUnit} />
+                      <UnitSelect name="unit" value={draft?.unit ?? ""} onChange={chooseUnit} kind={kind} />
                     </label>
                   )}
                   {!holdsMaterial(kind) && (

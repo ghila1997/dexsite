@@ -204,7 +204,11 @@ export function planMerge(
     // Solo unita' della lista (anche se l'AI scrivesse "sacchi" o "Mq"); sconosciuta = nessuna.
     const unit = normalizeUnit(a.unit) ?? normalizeUnit(entry?.unit) ?? null;
     const said = a.said?.trim().slice(0, 200) || null;
-    const kind: ItemKind | null = a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
+    // Materiale e spesa restano tali anche a ore o a giornate (un noleggio): non diventano manodopera a tariffa.
+    const kind: ItemKind | null =
+      a.zone !== "items"
+        ? null
+        : (entry?.kind ?? (a.kind === "material" || a.kind === "expense" ? a.kind : laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
     const material = materialOf(kind, a.included_material, entry);
     return {
       ref: a.ref,

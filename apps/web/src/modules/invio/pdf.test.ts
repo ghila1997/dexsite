@@ -321,7 +321,8 @@ describe("quantityText", () => {
     expect(quantityText(1, "giornate")).toBe("1 giornata");
     expect(quantityText(1, "ore")).toBe("1 ora");
     expect(quantityText(8, "ore")).toBe("8 ore");
-    expect(quantityText(2.5, "mq")).toBe("2,5 mq");
+    expect(quantityText(2.5, "mq")).toBe("2,5 m²");
+    expect(quantityText(5, "l")).toBe("5 L");
     expect(quantityText(1, "pz")).toBe("1 pz");
     expect(quantityText(null, "pz")).toBe("");
   });

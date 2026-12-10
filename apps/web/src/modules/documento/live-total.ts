@@ -2,7 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
-import { perUnit } from "@/modules/listino/units";
+import { perUnit, quantityLabel } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
 export type RowDraft = {
@@ -27,8 +27,6 @@ export type LiveTotal = {
   formula: string;
 };
 
-const num = (n: number) => String(n).replace(".", ",");
-
 /** Il conto della riga mentre la si scrive, con le stesse regole del preventivo. */
 export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const quantity = parseDecimal(d.quantity);
@@ -40,7 +38,8 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   }
   const unit = d.unit.trim() || null;
   const f = rowFigures({ kind: d.kind, quantity, unit, unitPrice, materialCost: cost }, pricing);
-  const timed = laborUnitOf(unit);
+  // A tempo solo la manodopera: materiale e spesa a ore o a giornate (un noleggio) hanno il loro prezzo per unita'.
+  const timed = d.kind === "material" || d.kind === "expense" ? null : laborUnitOf(unit);
   // Nel conto il prezzo dice l'unita': "9,00 €/mq", "40,00 €/ora". Nel campo vuoto no: l'unita' la dice l'etichetta.
   const ratePer = timed && f.source === "rate" ? `/${LABOR_UNIT_PER[timed]}` : "";
   const per = perUnit(unit) || ratePer;
@@ -57,7 +56,7 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
       const text = `${each} · scrivi le ${unit}`;
       return { text, formula: text, missing: true, placeholder, amount: null };
     }
-    const qtyText = quantity === 1 ? `1 ${LABOR_UNIT_PER[timed]}` : `${num(quantity)} ${unit}`;
+    const qtyText = quantityLabel(quantity, unit) ?? "";
     const formula = `${qtyText} × ${each}`;
     return { text: `${formula} = ${formatEuro(f.revenue!)}`, formula, missing: false, placeholder, amount: f.revenue };
   }
@@ -68,7 +67,7 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
     return { text, formula: text, missing: true, placeholder, amount: null };
   }
   if (quantity === null) return { text: `A corpo: ${formatEuro(f.price)}`, formula: "A corpo", missing: false, placeholder, amount: f.price };
-  const qtyText = `${num(quantity)}${unit ? ` ${unit}` : ""}`;
+  const qtyText = quantityLabel(quantity, unit) ?? "";
   const formula = `${qtyText} × ${each}`;
   return { text: `${formula} = ${formatEuro(f.revenue!)}`, formula, missing: false, placeholder, amount: f.revenue };
 }

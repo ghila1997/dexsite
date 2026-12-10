@@ -181,7 +181,7 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
         </label>
         <label>
           Unità
-          <UnitSelect name="unit" value={unit} onChange={setUnit} withTime />
+          <UnitSelect name="unit" value={unit} onChange={setUnit} kind={kind} withTime />
         </label>
       </div>
       {spec.second && (

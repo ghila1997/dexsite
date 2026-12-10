@@ -9,7 +9,7 @@ import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, inferKind, KIND_ICON, kindText, type ItemKind } from "@/modules/listino/kind";
 import { UnitSelect } from "@/modules/listino/unit-select";
-import { normalizeUnit, perUnit, priceLabel } from "@/modules/listino/units";
+import { normalizeUnit, perUnit, priceLabel, unitSymbol } from "@/modules/listino/units";
 import { searchCatalog, stepQuantity } from "./add-search";
 import { ZONE_LABELS, type Zone } from "./types";
 
@@ -258,7 +258,7 @@ function QuantityStep({
       </div>
 
       <div className="stack-xs">
-        <span className="field-label">{labor ? `Quante ${unitWord}?` : finalUnit ? `Quantità (${finalUnit})` : "Quantità"}</span>
+        <span className="field-label">{labor ? `Quante ${unitWord}?` : finalUnit ? `Quantità (${unitSymbol(finalUnit)})` : "Quantità"}</span>
         <div className="qty-stepper">
           <button type="button" className="cb" aria-label="Meno" onClick={() => setQtyText(showNum(stepQuantity(qty ?? null, -1)))}>
             <span aria-hidden="true" className="minus">−</span>
@@ -274,7 +274,7 @@ function QuantityStep({
         <div className="fields">
           <label>
             Unità
-            <UnitSelect value={unit} onChange={setUnit} />
+            <UnitSelect value={unit} onChange={setUnit} kind={null} />
           </label>
           <label>
             Prezzo {priceLabel(finalUnit)}
