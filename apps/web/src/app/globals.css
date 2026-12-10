@@ -4072,6 +4072,29 @@ input[type="checkbox"].tick:checked::after {
   padding: 4px 10px;
   border-radius: 999px;
 }
+.plan-badge.cur,
+.plan-badge.next {
+  left: 12px;
+  right: auto;
+}
+.plan-badge.cur {
+  background: var(--ink);
+  color: var(--bg);
+}
+.plan-badge.next {
+  background: var(--tile2);
+  color: var(--ink);
+}
+.plan-card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.plan-sum dd.acc {
+  color: var(--acc);
+}
+.btn.danger-text {
+  color: var(--warn);
+}
 .plan-sum {
   gap: 6px;
   padding: 12px 16px;
@@ -4761,15 +4784,3 @@ input.switch:focus-visible {
   display: none !important;
 }
 
-/* Abbonamento: conferma del cambio di piano */
-.switch-acts {
-  display: flex;
-  gap: 10px;
-  margin-top: 6px;
-}
-.switch-acts .btn {
-  flex: 1;
-}
-.switch-acts .btn.ghost {
-  flex: 0 0 auto;
-}

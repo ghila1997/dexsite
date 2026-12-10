@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { annualSaving, getBillingEnv, loadPlanPrices } from "@/lib/stripe";
+import { annualSaving, getBillingEnv, loadCurrentPlan, loadPlanPrices, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { day, trialEndForCheckout } from "@/modules/abbonamento/access";
 import { euro, perMonth } from "@/modules/abbonamento/plan";
-import { PlanPicker } from "@/modules/abbonamento/plan-picker";
+import { PlanChange, PlanPicker } from "@/modules/abbonamento/plan-picker";
 import { loadAccess } from "@/modules/abbonamento/server";
 import { SubHeader } from "@/modules/tu/sub-header";
 
@@ -38,7 +38,8 @@ async function Plan() {
     access,
   ] = await Promise.all([sessionUser(supabase), loadAccess(supabase)]);
   if (!user) redirect("/login");
-  // Solo chi deve ancora abbonarsi: chi paga cambia piano da Stripe.
+  // Gia' abbonato: la stessa scelta diventa «Cambia piano» (solo con l'abbonamento attivo, anche in prova su Stripe).
+  if (access.kind === "active") return <Change supabase={supabase} />;
   if (access.kind !== "trial" && access.kind !== "expired") redirect("/app/tu/abbonamento");
 
   const now = new Date();
@@ -69,6 +70,51 @@ async function Plan() {
       />
     </>
   );
+}
+
+async function Change({ supabase }: { supabase: Awaited<ReturnType<typeof createClient>> }) {
+  const { data: row } = await supabase.from("billing").select("stripe_subscription_id").maybeSingle();
+  const env = billingEnv();
+  const [plan, prices] = await Promise.all([
+    env && row?.stripe_subscription_id ? loadCurrentPlan(env, row.stripe_subscription_id) : null,
+    planPrices(),
+  ]);
+  if (!plan?.periodEnd) redirect("/app/tu/abbonamento");
+  const now = new Date();
+  return (
+    <>
+      <section className="sub-intro">
+        <h1 className="sub-title big">Ogni quanto vuoi pagare?</h1>
+        <p className="muted">
+          {plan.next
+            ? `Hai già prenotato il passaggio al ${plan.next.interval === "year" ? "piano annuale" : "piano mensile"}. Se cambi idea, annullalo: resti sul piano di adesso.`
+            : "Un solo piano, tutto compreso. Cambi solo ogni quanto paghi: il periodo in corso lo finisci, poi parte quello nuovo."}
+        </p>
+      </section>
+      <PlanChange
+        current={plan.interval}
+        when={day(new Date(plan.periodEnd), now)}
+        trial={plan.trial}
+        pending={plan.next !== null}
+        month={prices ? { price: euro(prices.month) } : null}
+        year={prices ? { price: euro(prices.year), perMonth: euro(perMonth(prices.year)), saving: annualSaving(prices) } : null}
+        yearSaving={yearSaving(prices)}
+      />
+    </>
+  );
+}
+
+/** Quanto si risparmia in un anno con l'annuale rispetto a dodici mesi ("70 €"); null se non conviene. */
+function yearSaving(p: PlanPrices | null): string | null {
+  return p && p.month * 12 > p.year ? euro(p.month * 12 - p.year) : null;
+}
+
+function billingEnv() {
+  try {
+    return getBillingEnv();
+  } catch {
+    return null;
+  }
 }
 
 async function planPrices() {

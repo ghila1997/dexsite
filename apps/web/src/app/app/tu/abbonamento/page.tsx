@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PortalLink, PortalRow, SwitchRow } from "@/modules/abbonamento/portal-row";
+import { PortalLink, PortalRow } from "@/modules/abbonamento/portal-row";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
@@ -214,7 +214,7 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
           </span>
         </span>
         {next && prices && (
-          <p className="muted">
+          <p className="acc-text">
             Dal {day(new Date(next.from), now)}: {next.interval === "year" ? `annuale, ${euro(prices.year)} all'anno` : `mensile, ${euro(prices.month)} al mese`}.
           </p>
         )}
@@ -226,15 +226,26 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
         <ul className="tile group rows">
           {access.kind === "past_due" && <PortalRow flow="card" icon="card" title="Aggiorna la carta" sub="Il pagamento non è riuscito" />}
           {plan && periodEnd && access.kind === "active" && (
-            <SwitchRow
-              target={year ? "month" : "year"}
-              when={day(periodEnd, now)}
-              price={prices ? euro(year ? prices.month : prices.year) : null}
-              current={euro(plan.amount)}
-              saving={!year && prices && prices.month * 12 > prices.year ? `invece di ${euro(prices.month * 12)}` : null}
-              pending={next !== null}
-              trial={plan.trial}
-            />
+            <li>
+              <Link href="/app/tu/abbonamento/piano" className="row-open">
+                <span className="set-ico" aria-hidden="true">
+                  <Icon name="refresh" size={18} />
+                </span>
+                <span className="row-text">
+                  <span className="row-title">Cambia piano</span>
+                  <span className={next ? "row-sub acc-text" : "row-sub"}>
+                    {next
+                      ? `${next.interval === "year" ? "Annuale" : "Mensile"} dal ${day(new Date(next.from), now)}`
+                      : year
+                        ? "Annuale · passa al mensile quando vuoi"
+                        : prices && prices.month * 12 > prices.year
+                          ? `Mensile · passa all'annuale e risparmi ${euro(prices.month * 12 - prices.year)}`
+                          : "Mensile o annuale"}
+                  </span>
+                </span>
+                <Icon name="next" />
+              </Link>
+            </li>
           )}
           <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />
           {access.kind !== "past_due" && <PortalRow flow="card" icon="card" title="Cambia carta" sub="La carta usata per gli addebiti" />}
