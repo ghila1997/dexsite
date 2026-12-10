@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
@@ -230,14 +230,21 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
   const router = useRouter();
   const [filter, setFilter] = useState<ItemKind | "all">("all");
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<CatalogEntry | "new" | null>(null);
+  const params = useSearchParams();
+  // "Modifica" dalla riga di un sopralluogo: /app/listino?voce=… apre subito quella voce.
+  const [editing, setEditing] = useState<CatalogEntry | "new" | null>(() => entries.find((e) => e.id === params.get("voce")) ?? null);
+  /** Chiude la voce; se era aperta dal sopralluogo toglie ?voce, cosi' ricaricando non si riapre. */
+  function closeEntry() {
+    setEditing(null);
+    if (params.get("voce")) router.replace("/app/listino", { scroll: false });
+  }
   const [error, setError] = useState<string | null>(null);
 
   async function remove(entry: CatalogEntry) {
     setError(null);
     const { error: err } = await createClient().from("catalog_items").delete().eq("id", entry.id);
     if (err) throw new Error("Impossibile eliminare. Riprova.");
-    setEditing(null);
+    closeEntry();
     router.refresh();
   }
 
@@ -346,8 +353,8 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
       </button>
 
       {editing && (
-        <Sheet title={editing === "new" ? "Nuova voce" : editing.name} onClose={() => setEditing(null)}>
-          <EntryForm entry={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
+        <Sheet title={editing === "new" ? "Nuova voce" : editing.name} onClose={closeEntry}>
+          <EntryForm entry={editing === "new" ? undefined : editing} onDone={closeEntry} />
           {editing !== "new" && (
             <ConfirmButton
               title="Elimina dal listino"

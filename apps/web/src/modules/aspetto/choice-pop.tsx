@@ -4,7 +4,13 @@ import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { PopShell, usePopPlace } from "./pop-shell";
 
-export type Choice = { value: string; label: string; hint?: string };
+export type Choice = {
+  value: string;
+  label: string;
+  hint?: string;
+  /** Sempre in elenco, anche cercando (es. "Nuova voce", "Nessuna"). */
+  keep?: boolean;
+};
 
 type Props = {
   /** Titolo del riquadro (anche nome accessibile). */
@@ -73,7 +79,7 @@ export function ChoiceList({
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
-  const shown = needle ? options.filter((o) => o.label.toLowerCase().includes(needle)) : options;
+  const shown = needle ? options.filter((o) => o.keep || o.label.toLowerCase().includes(needle)) : options;
 
   return (
     <>
