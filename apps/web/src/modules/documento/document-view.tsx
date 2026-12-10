@@ -273,16 +273,15 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
   }
 
   /**
-   * "Non e' questa": l'abbinamento al listino era sbagliato. La riga torna con le parole dette e perde i valori
-   * copiati dal listino (quelli scritti a mano dopo restano); non impara nessun sinonimo.
+   * "Non e' questa": l'abbinamento al listino era sbagliato. La riga perde i valori copiati dal listino (quelli scritti
+   * a mano dopo restano) e tiene il suo titolo: le parole dette salvate sono la trascrizione grezza del vocale
+   * ("traprese schuco e così via"), non un titolo. Non impara nessun sinonimo.
    */
   async function unlinkCatalog(item: DocItem) {
     const entry = catalog.find((c) => c.id === item.catalogItemId);
     await update(item.id, {
       catalog_item_id: null,
       catalog_guess_id: null,
-      title: item.spokenTitle ?? item.title,
-      spoken_title: null,
       unit_price: entry && item.unitPrice === entry.price ? null : item.unitPrice,
       material_cost: entry && item.materialCost === entry.materialCost ? null : item.materialCost,
       ...(entry && entry.materialIncluded && item.materialIncluded && item.includedMaterial === entry.includedMaterial
