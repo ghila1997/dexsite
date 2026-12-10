@@ -4,7 +4,7 @@
 
 ## Responsabilità
 
-Scheletro del repo, deploy in produzione e CI. Espone una pagina "Cantiere", il manifest PWA con le icone e `GET /api/health`. NON contiene auth, tabelle, AI né service worker offline.
+Scheletro del repo, deploy in produzione e CI. Espone una pagina "Dexsite", il manifest PWA con le icone e `GET /api/health`. NON contiene auth, tabelle, AI né service worker offline.
 
 ## Interfacce
 
@@ -22,7 +22,7 @@ Scheletro del repo, deploy in produzione e CI. Espone una pagina "Cantiere", il 
 
 ## Come si prova
 
-1. Apri https://cantiere-fawn.vercel.app: vedi "Cantiere".
+1. Apri https://cantiere-fawn.vercel.app: vedi "Dexsite".
 2. Apri `/api/health`: vedi `{"ok":true,"supabase":true}`.
 3. Da telefono "Aggiungi a Home": icona con la "C" color menta su fondo grafite (colori da `DEFAULT_THEME`, vedi [Aspetto](../aspetto/README.md)).
 4. In locale: copia `apps/web/.env.example` in `.env.local`, poi `npm run dev` / `npm test` / `npm run build` / `npm run check:bundle`.

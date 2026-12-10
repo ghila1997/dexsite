@@ -6,7 +6,7 @@ import { LaborRatesForm } from "@/modules/listino/labor-rates-form";
 import { toRounding } from "@/modules/prezzi/pricing";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Tariffe e ricarichi · Cantiere" };
+export const metadata = { title: "Tariffe e ricarichi · Dexsite" };
 
 export default function RatesPage() {
   return (

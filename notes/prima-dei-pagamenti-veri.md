@@ -4,11 +4,8 @@
 
 ## Nome e marchio
 
-- «Cantiere» è il nome provvisorio. L'utente vuole un nome professionale.
-- Idee emerse: Capomastro (preferita da Claude), Livella, Rilievo, Computo, Squadra, Piombo, Dettato, Sopralluogo.
-- Prima di sceglierlo: controllare i marchi registrati nel settore e il dominio libero. È l'unica cosa costosa da cambiare dopo il lancio.
+- Deciso il 2026-12-10: **Dexsite** (vedi DECISIONS.md, "Nome Dexsite e marchio"). Cosa resta da cambiare: [rebrand-dexsite.md](rebrand-dexsite.md).
 - Su Stripe nome dell'account, nome pubblico, logo, colori e nome del prodotto si cambiano in qualsiasi momento senza toccare codice o `price_…`.
-- Proposta di Claude: scegliere il nome dopo i primi 3-5 artigiani veri, sentendo come descrivono l'app.
 
 ## Pagina di presentazione
 

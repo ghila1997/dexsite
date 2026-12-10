@@ -123,31 +123,39 @@ h3 {
 }
 
 .auth-brand h1 {
-  font-size: 2.5rem;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-size: 3rem;
+  line-height: 1;
 }
 
 .auth-brand p {
-  margin-top: -10px;
-  font-size: 1rem;
+  margin-top: -8px;
+  font-size: 1.05rem;
+  line-height: 1.35;
 }
 
-/* Il tasto del microfono, in rilievo come nella barra in basso. */
-.auth-key {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
-  display: grid;
-  place-items: center;
-  background: var(--acc-fill);
-  color: var(--on-acc);
-  box-shadow: 0 5px 0 var(--acc-edge);
+/* ===== Marchio Dexsite (modules/aspetto/brand.tsx) ===== */
+
+/* La scritta: minuscola, pesante, stretta; il puntino della ı e' il pallino menta. */
+.wordmark {
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
-.auth-key svg {
-  width: 28px;
-  height: 28px;
+.wordmark-i {
+  position: relative;
+  display: inline-block;
+}
+
+.wordmark-dot {
+  position: absolute;
+  left: 50%;
+  top: 0.1em;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: -0.1em;
+  border-radius: 50%;
 }
 
 .auth-grow {

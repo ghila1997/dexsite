@@ -12,7 +12,7 @@ import { logoUrl } from "@/modules/tu/server";
 import { statusText } from "@/modules/abbonamento/access";
 import { loadAccess } from "@/modules/abbonamento/server";
 
-export const metadata = { title: "Impostazioni · Cantiere" };
+export const metadata = { title: "Impostazioni · Dexsite" };
 
 export default function SettingsPage() {
   return (

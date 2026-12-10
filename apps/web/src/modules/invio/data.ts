@@ -37,6 +37,8 @@ export type QuotePdfData = {
   conditions: string | null;
   /** Spazio per data e firma di accettazione; manca nelle fotografie salvate prima che si potesse togliere (= si'). */
   signature?: boolean;
+  /** Piè di pagina "Preparato con dexsite", sempre presente; manca nelle fotografie salvate prima (= no, come erano partite). */
+  brand?: boolean;
 };
 
 export type PdfClient = {
@@ -138,6 +140,7 @@ export function buildPdfData(input: {
     excludedNotes: input.settings.excludedNotes,
     conditions: input.settings.conditions,
     signature: b?.pdf_signature ?? true,
+    brand: true,
   };
 }
 

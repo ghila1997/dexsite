@@ -1,4 +1,4 @@
-# CLAUDE.md — Cantiere
+# CLAUDE.md — Dexsite
 
 > Questo file definisce come è organizzato il progetto e come ci si lavora.
 > Va riletto all'inizio di ogni sessione e rispettato sempre.

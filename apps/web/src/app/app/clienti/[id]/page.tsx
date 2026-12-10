@@ -20,7 +20,7 @@ import { StatusPill } from "@/modules/stato/status-pill";
 import { addressChoices, defaultAddress, uniqueAddresses } from "@/modules/stato/pick";
 import { mapsUrl } from "@/modules/stato/location";
 
-export const metadata = { title: "Cliente · Cantiere" };
+export const metadata = { title: "Cliente · Dexsite" };
 
 export default function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   return (

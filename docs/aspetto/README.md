@@ -24,6 +24,8 @@ I colori, il font, le icone e la disposizione comune delle schermate, più l'asp
 - **Indietro** (`BackButton`, `back-button.tsx`; logica in `back-nav.ts`): la freccia in alto torna alla pagina da cui si è arrivati, come il tasto del telefono (Home → sopralluogo → Indietro = Home, non il cliente). `NavTracker` nel layout di `/app` ricorda le pagine viste nella scheda (`sessionStorage`, chiave `cantiere:nav`); se non c'è una pagina prima (link aperto da fuori, icona, scheda nuova) va alla pagina sopra (cliente, Clienti, Home, Tu) al posto di quella attuale.
 - **Cambio di schermata**: la parte fissa della pagina arriva subito; mentre arrivano i dati si vede `PageSkeleton` (riquadri vuoti della stessa forma), che compare subito con una breve dissolvenza: un vuoto prima della sagoma faceva sembrare il passaggio uno sfarfallio. Le pagine leggono il database tutto in parallelo.
 
+- **Marchio Dexsite** (`brand.tsx`, colori in `BRAND_COLORS` di `theme.ts`): `BrandMark` è la "d" fatta dal pallino menta (il tasto Registra) e da un'asta dritta chiara, su una piastrella grafite sempre presente, così si legge su ogni fondo; `BrandWordmark` è la scritta "dexsite" minuscola (Plus Jakarta Sans 800, spaziatura stretta) con il pallino menta come puntino della ı (per questo il font carica anche `latin-ext`). Il pallino è **sempre menta**, qualunque accento scelga l'artigiano. Si vede in Accedi, con la frase "Parli in cantiere. Il preventivo è già scritto.". Le icone dell'app (`app/icon.tsx` 512 px, `app/apple-icon.tsx` 180 px) disegnano lo stesso segno a tutto campo con `BrandIconImage` (stesse misure, `MARK`); `app/favicon.ico` (16, 32, 48 px) ha solo il pallino su grafite, perché l'asta piccolissima non si legge. Tavola del marchio: https://claude.ai/artifact/2g4xFojB9ZRqh9ZWGbgzNj
+
 ## Come si prova
 
 Sul telefono (meglio iPhone, nella PWA):
@@ -31,11 +33,12 @@ Sul telefono (meglio iPhone, nella PWA):
 2. Impostazioni → Aspetto: scegli Chiaro e Giallo, salva; poi "Il tuo colore" con un blu scurissimo: la scritta dice che è stato regolato e tutto si legge.
 3. Esci e rientra da un altro browser: l'aspetto è quello salvato.
 4. Ricarica più volte una pagina con il fondo Chiaro: non deve comparire un lampo scuro.
-5. Test: `theme.test.ts` (tutte le combinazioni e colori difficili, valori malevoli), `boot.test.ts`, `no-hardcoded-colors.test.ts`; database: [supabase/tests/rls_profiles.sql](../../supabase/tests/rls_profiles.sql), deve finire con `OK` (eseguito il 2026-12-06).
+5. Esci: in Accedi c'è il logo con la scritta dexsite (pallino menta) anche con fondo Chiaro e accento Giallo; aggiungi l'app alla schermata Home: icona grafite con la d.
+6. Test: `theme.test.ts` (tutte le combinazioni e colori difficili, valori malevoli), `boot.test.ts`, `no-hardcoded-colors.test.ts`; database: [supabase/tests/rls_profiles.sql](../../supabase/tests/rls_profiles.sql), deve finire con `OK` (eseguito il 2026-12-06).
 
 ## Decisioni rilevanti
 
-Vedi [DECISIONS.md](../../DECISIONS.md): "Nuova interfaccia e aspetto scelto dall'artigiano, prima del PDF" e "Aspetto: come è stato costruito".
+Vedi [DECISIONS.md](../../DECISIONS.md): "Nuova interfaccia e aspetto scelto dall'artigiano, prima del PDF" e "Aspetto: come è stato costruito" e "Nome Dexsite e marchio".
 
 ## Trappole note / attenzioni
 

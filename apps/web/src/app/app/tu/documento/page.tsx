@@ -6,7 +6,7 @@ import { toGroupMode, toPriceLevel } from "@/modules/preventivo/settings";
 import { DefaultsForm } from "@/modules/tu/defaults-form";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Documento PDF · Cantiere" };
+export const metadata = { title: "Documento PDF · Dexsite" };
 
 export default function DocumentPage() {
   return (

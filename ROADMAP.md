@@ -1,4 +1,4 @@
-# Roadmap di implementazione — Cantiere
+# Roadmap di implementazione — Dexsite
 
 > Ordine di costruzione dei moduli, motivato dalle dipendenze.
 > Ogni modulo si approfondisce in sessione dedicata ("approfondiamo il modulo X").
@@ -75,9 +75,9 @@
 
 ## Tappa 9 — App negli store (da fare)
 
-Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android e iPhone) con Capacitor". Dopo la prova di Stripe in sandbox e prima del lancio; il nome definitivo serve per la 9b-9d.
+Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android e iPhone) con Capacitor". Dopo la prova di Stripe in sandbox e prima del lancio; il nome (Dexsite) serve per la 9b-9d: identificativo dell'app negli store in [notes/rebrand-dexsite.md](notes/rebrand-dexsite.md).
 
-- **9a Prova di fattibilità.** App minima su telefono vero, Android e iPhone (si annota il modello e la versione di iOS): apre Cantiere, registra più vocali con schermo bloccato e cambio di app, lavora in modalità aereo, gesti come sul sito. Criteri scritti nella decisione. Sblocca la scelta tra "l'app contiene i file" e "apre il sito online". Non serve ancora: pagamenti, schede store.
+- **9a Prova di fattibilità.** App minima su telefono vero, Android e iPhone (si annota il modello e la versione di iOS): apre Dexsite, registra più vocali con schermo bloccato e cambio di app, lavora in modalità aereo, gesti come sul sito. Criteri scritti nella decisione. Sblocca la scelta tra "l'app contiene i file" e "apre il sito online". Non serve ancora: pagamenti, schede store.
   - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
 - **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac).
   - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
@@ -122,4 +122,4 @@ Decisione: [DECISIONS.md](DECISIONS.md), voce "Prova gratuita prima della partit
 - Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
 - Intestatario degli account Apple e Google e forma legale con cui pubblicare e incassare (vedi tappa 9)
-- Nome e marchio definitivi (con controllo dei marchi registrati), dominio, pagina di presentazione per Stripe e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)
+- Nome e marchio scelti: **Dexsite** (decisione "Nome Dexsite e marchio" in [DECISIONS.md](DECISIONS.md)), già nell'app. Restano: comprare dexsite.it e dexsite.app, deposito del marchio, e gli altri posti dove c'è ancora il vecchio nome ([notes/rebrand-dexsite.md](notes/rebrand-dexsite.md)). Pagina di presentazione per Stripe e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)

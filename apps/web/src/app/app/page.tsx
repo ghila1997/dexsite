@@ -21,7 +21,7 @@ import { showStart, startItems } from "@/modules/guida/start";
 import { StartCard } from "@/modules/guida/start-card";
 import { loadAccess } from "@/modules/abbonamento/server";
 
-export const metadata = { title: "Cantiere" };
+export const metadata = { title: "Dexsite" };
 
 type Search = Promise<{ stato?: string; q?: string }>;
 
@@ -98,7 +98,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
       <header className="page-head row home-head">
         <div className="stack-xs head-title">
           <span className="muted">{greeting(now)}</span>
-          <h1>{profile?.business_name || "Cantiere"}</h1>
+          <h1>{profile?.business_name || "Dexsite"}</h1>
         </div>
         <ProfileLink />
       </header>

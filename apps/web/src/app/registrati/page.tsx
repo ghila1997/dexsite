@@ -1,7 +1,7 @@
 import { AuthPage } from "@/modules/auth/auth-page";
 import { SignupForm } from "@/modules/auth/signup-form";
 
-export const metadata = { title: "Crea il tuo account · Cantiere" };
+export const metadata = { title: "Crea il tuo account · Dexsite" };
 
 export default function SignupPage() {
   return (

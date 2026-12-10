@@ -1,7 +1,7 @@
 import { AuthPage } from "@/modules/auth/auth-page";
 import { NewPasswordForm } from "@/modules/auth/new-password-form";
 
-export const metadata = { title: "Nuova password · Cantiere" };
+export const metadata = { title: "Nuova password · Dexsite" };
 
 export default function NewPasswordPage() {
   return (

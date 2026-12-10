@@ -11,7 +11,7 @@ import { loadAccess } from "@/modules/abbonamento/server";
 import { FlowSteps } from "@/modules/abbonamento/flow-steps";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Scegli il piano · Cantiere" };
+export const metadata = { title: "Scegli il piano · Dexsite" };
 
 export default function PlanPage() {
   return (

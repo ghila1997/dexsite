@@ -7,7 +7,7 @@ import { BillingForm } from "@/modules/abbonamento/billing-form";
 import { loadBillingDetails } from "@/modules/abbonamento/details-server";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Dati di fatturazione · Cantiere" };
+export const metadata = { title: "Dati di fatturazione · Dexsite" };
 
 type Search = Promise<{ esito?: string; errore?: string }>;
 

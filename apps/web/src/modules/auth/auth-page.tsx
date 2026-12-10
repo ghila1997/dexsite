@@ -1,15 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
-
-/** Il tasto verde in rilievo del microfono: il segno di Cantiere. */
-export function BrandKey() {
-  return (
-    <span className="auth-key" aria-hidden="true">
-      <Icon name="mic" />
-    </span>
-  );
-}
 
 /** Pagina d'ingresso. Con `brand` mostra marchio e frase (Accedi); altrimenti Indietro e titolo. */
 export function AuthPage(props: { brand?: boolean; title?: string; sub?: string; back?: string; children: ReactNode }) {
@@ -17,9 +9,11 @@ export function AuthPage(props: { brand?: boolean; title?: string; sub?: string;
     <main className="auth-page">
       {props.brand ? (
         <header className="auth-brand">
-          <BrandKey />
-          <h1>Cantiere</h1>
-          <p className="muted">Dal sopralluogo al preventivo, parlando.</p>
+          <BrandMark size={64} decorative />
+          <h1>
+            <BrandWordmark />
+          </h1>
+          <p className="muted">Parli in cantiere. Il preventivo è già scritto.</p>
         </header>
       ) : (
         <header className="auth-head">

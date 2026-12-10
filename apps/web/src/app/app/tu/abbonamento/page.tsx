@@ -17,7 +17,7 @@ import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
 import { euro, INCLUDED } from "@/modules/abbonamento/plan";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Abbonamento · Cantiere" };
+export const metadata = { title: "Abbonamento · Dexsite" };
 
 type Search = Promise<{ esito?: string; errore?: string }>;
 
@@ -94,7 +94,7 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
       <section className="tile hero stack sub-hero">
         <span className="sub-kick">Versione di prova</span>
         <strong className="sub-status">Gratuita, tutto incluso</strong>
-        <p className="muted">Stai usando Cantiere senza limiti mentre lo proviamo con i primi artigiani. Prima che diventi a pagamento ti avvisiamo con largo anticipo, e non ti verrà chiesto nulla senza la tua conferma.</p>
+        <p className="muted">Stai usando Dexsite senza limiti mentre lo proviamo con i primi artigiani. Prima che diventi a pagamento ti avvisiamo con largo anticipo, e non ti verrà chiesto nulla senza la tua conferma.</p>
       </section>
     );
   if (access.kind === "free")

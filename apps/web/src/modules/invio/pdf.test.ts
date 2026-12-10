@@ -230,6 +230,14 @@ describe("renderQuotePdf", () => {
     expect(text(await renderQuotePdf(old, null))).toContain("Firma per accettazione");
   });
 
+  it("«Preparato con dexsite»: c'e' nei preventivi nuovi, mai nelle fotografie salvate prima", async () => {
+    expect(text(await renderQuotePdf({ ...sample(1), brand: true }, null))).toContain("Preparato con dexsite");
+    expect(text(await renderQuotePdf({ ...sample(1), brand: false }, null))).not.toContain("dexsite");
+    const { brand: _drop, ...old } = { ...sample(1), brand: true };
+    void _drop;
+    expect(text(await renderQuotePdf(old, null))).not.toContain("dexsite");
+  });
+
   it("materiale compreso sotto la voce, in ogni vista", async () => {
     const items = [
       item({ title: "Tinteggio pareti", kind: "work", quantity: 30, unit: "mq", unitPrice: 9, materialIncluded: true, includedMaterial: "pittura lavabile bianca" }),

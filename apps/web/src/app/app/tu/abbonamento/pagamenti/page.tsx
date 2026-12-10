@@ -9,7 +9,7 @@ import { byYear, mergePayments, type Payment } from "@/modules/abbonamento/payme
 import { euroCents } from "@/modules/abbonamento/plan";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Pagamenti e fatture · Cantiere" };
+export const metadata = { title: "Pagamenti e fatture · Dexsite" };
 
 export default function PaymentsPage() {
   return (

@@ -13,7 +13,7 @@ import { loadAccess } from "@/modules/abbonamento/server";
 import { SubmitButton } from "@/modules/abbonamento/submit-button";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Riepilogo · Cantiere" };
+export const metadata = { title: "Riepilogo · Dexsite" };
 
 type Search = Promise<{ piano?: string }>;
 

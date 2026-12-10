@@ -172,7 +172,19 @@ export const DEFAULT_THEME = resolveTheme({ bg: DEFAULT_BG, accent: DEFAULT_ACCE
 
 /** Colori del PDF per il cliente: bianco e neutro, non seguono l'aspetto scelto nell'app. */
 /** PDF del preventivo: inchiostro caldo quasi nero, grigi tenui per etichette e righe (bozza A, 2026-12-08). */
+/**
+ * Colori del marchio Dexsite (2026-12-10). Fissi: il logo non segue fondo e accento scelti dall'artigiano.
+ * Il pallino e' sempre menta; la menta scura e' quella che si legge sul bianco (PDF, carta).
+ */
+export const BRAND_COLORS = {
+  mint: "#2cc497",
+  mintDark: "#13805f",
+  graphite: "#0f1011",
+  chalk: "#f4f5f5",
+} as const;
+
 export const PDF_COLORS = {
+  brand: BRAND_COLORS.mintDark,
   ink: "#1c1b19",
   body: "#3d3a35",
   soft: "#77736b",

@@ -13,7 +13,7 @@ import { formatEuro } from "@/modules/prezzi/format";
 import { loadOverview } from "@/modules/stato/server";
 import { StatusPill } from "@/modules/stato/status-pill";
 
-export const metadata = { title: "Clienti · Cantiere" };
+export const metadata = { title: "Clienti · Dexsite" };
 
 type Search = Promise<{ q?: string; filtro?: string }>;
 

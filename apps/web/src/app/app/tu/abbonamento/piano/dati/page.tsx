@@ -8,7 +8,7 @@ import { FlowSteps } from "@/modules/abbonamento/flow-steps";
 import { loadAccess } from "@/modules/abbonamento/server";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Dati di fatturazione · Cantiere" };
+export const metadata = { title: "Dati di fatturazione · Dexsite" };
 
 type Search = Promise<{ piano?: string; errore?: string }>;
 

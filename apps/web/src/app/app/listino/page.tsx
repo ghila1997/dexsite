@@ -8,7 +8,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { rowToCatalogEntry } from "@/modules/documento/server";
 import { CatalogEditor } from "@/modules/listino/catalog-editor";
 
-export const metadata = { title: "Listino · Cantiere" };
+export const metadata = { title: "Listino · Dexsite" };
 
 export default function ListinoPage() {
   return (

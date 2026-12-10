@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage } from "@/modules/auth/legal-page";
 
-export const metadata = { title: "Condizioni d'uso · Cantiere" };
+export const metadata = { title: "Condizioni d'uso · Dexsite" };
 
 /* Testo da far verificare a un professionista prima del lancio: le parti tra [ ] vanno completate. */
 export default function TermsPage() {
@@ -9,7 +9,7 @@ export default function TermsPage() {
     <LegalPage title="Condizioni d'uso" updated="8 dicembre 2026">
       <h2>Il servizio</h2>
       <p>
-        Cantiere ti aiuta a registrare i sopralluoghi a voce e a preparare preventivi. Il servizio è fornito da [NOME E
+        Dexsite ti aiuta a registrare i sopralluoghi a voce e a preparare preventivi. Il servizio è fornito da [NOME E
         DATI DEL FORNITORE].
       </p>
       <h2>Il tuo account</h2>

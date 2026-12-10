@@ -84,7 +84,6 @@ export function DefaultsForm({ ownerId, initial }: Props) {
       <label className="check-row">
         <span>
           Spazio per la firma di accettazione nel PDF
-          
         </span>
         <input type="checkbox" name="signature" defaultChecked={initial.signature} />
       </label>

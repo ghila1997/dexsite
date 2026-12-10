@@ -1,6 +1,6 @@
 import { LegalPage } from "@/modules/auth/legal-page";
 
-export const metadata = { title: "Privacy · Cantiere" };
+export const metadata = { title: "Privacy · Dexsite" };
 
 /* Testo da far verificare a un professionista prima del lancio: le parti tra [ ] vanno completate. */
 export default function PrivacyPage() {
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
       </p>
       <h2>I dati dei tuoi clienti</h2>
       <p>
-        Dei dati dei tuoi clienti sei tu il titolare: Cantiere li conserva e li elabora per conto tuo, solo per le
+        Dei dati dei tuoi clienti sei tu il titolare: Dexsite li conserva e li elabora per conto tuo, solo per le
         funzioni che usi.
       </p>
       <h2>Chi ci aiuta</h2>

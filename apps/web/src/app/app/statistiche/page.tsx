@@ -8,7 +8,7 @@ import { computeStats } from "@/modules/stato/overview";
 import { loadOverview } from "@/modules/stato/server";
 import { LOST_REASON_LABEL } from "@/modules/stato/status";
 
-export const metadata = { title: "Andamento · Cantiere" };
+export const metadata = { title: "Andamento · Dexsite" };
 
 export default function StatsPage() {
   return (

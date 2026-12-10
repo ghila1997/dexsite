@@ -6,7 +6,7 @@ import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { parseAccent, parseBg } from "@/modules/aspetto/theme";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Aspetto · Cantiere" };
+export const metadata = { title: "Aspetto · Dexsite" };
 
 export default function AppearancePage() {
   return (

@@ -7,7 +7,7 @@ import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { NewClientForm } from "@/modules/clients/new-client-form";
 import { parseHint } from "@/modules/stato/hint";
 
-export const metadata = { title: "Nuovo cliente · Cantiere" };
+export const metadata = { title: "Nuovo cliente · Dexsite" };
 
 type Search = Promise<{ assegna?: string; sopralluogo?: string }>;
 

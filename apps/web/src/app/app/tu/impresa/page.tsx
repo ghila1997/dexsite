@@ -7,7 +7,7 @@ import { BusinessForm } from "@/modules/tu/business-form";
 import { logoUrl } from "@/modules/tu/server";
 import { SubHeader } from "@/modules/tu/sub-header";
 
-export const metadata = { title: "Dati dell'impresa · Cantiere" };
+export const metadata = { title: "Dati dell'impresa · Dexsite" };
 
 export default function BusinessPage() {
   return (

@@ -67,7 +67,7 @@ export function buildInvoice(input: InvoiceInput, env: Pick<FicEnv, "vatId" | "p
       e_invoice: true,
       ei_data: { payment_method: "MP08" },
       use_gross_prices: false,
-      items_list: [{ name: `Cantiere · ${input.label}`, description: `Abbonamento ${input.period}`, qty: 1, net_price: net, vat: { id: env.vatId } }],
+      items_list: [{ name: `Dexsite · ${input.label}`, description: `Abbonamento ${input.period}`, qty: 1, net_price: net, vat: { id: env.vatId } }],
       ...(stamp ? { stamp_duty: stamp } : {}),
       payments_list: [
         {

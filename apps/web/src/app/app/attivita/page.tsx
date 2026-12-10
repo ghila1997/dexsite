@@ -12,7 +12,7 @@ import { romeDay } from "@/modules/stato/due";
 import { TaskBoard } from "@/modules/stato/task-board";
 import { whatsappNumber } from "@/modules/clients/contact";
 
-export const metadata = { title: "Attività · Cantiere" };
+export const metadata = { title: "Attività · Dexsite" };
 
 type Search = Promise<{ vista?: string }>;
 

@@ -4,12 +4,12 @@ import { THEME_BOOT_SCRIPT } from "@/modules/aspetto/boot";
 import { DEFAULT_THEME, themeCss } from "@/modules/aspetto/theme";
 import "./globals.css";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font" });
+const font = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font" });
 
 export const metadata: Metadata = {
-  title: "Cantiere",
+  title: "Dexsite",
   description: "Dal sopralluogo al preventivo, parlando.",
-  appleWebApp: { capable: true, title: "Cantiere", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Dexsite", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

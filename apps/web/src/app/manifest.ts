@@ -3,8 +3,8 @@ import { DEFAULT_THEME } from "@/modules/aspetto/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Cantiere",
-    short_name: "Cantiere",
+    name: "Dexsite",
+    short_name: "Dexsite",
     description: "Dal sopralluogo al preventivo, parlando.",
     start_url: "/",
     display: "standalone",

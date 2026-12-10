@@ -34,7 +34,7 @@ import { jobTitle, provisionalTitle } from "@/modules/stato/title";
 import { TitleEdit } from "@/modules/stato/title-edit";
 import { missingBusinessData } from "@/modules/invio/data";
 
-export const metadata = { title: "Sopralluogo · Cantiere" };
+export const metadata = { title: "Sopralluogo · Dexsite" };
 
 export default function InspectionPage({ params }: { params: Promise<{ id: string }> }) {
   return (

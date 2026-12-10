@@ -206,6 +206,21 @@ const s = StyleSheet.create({
     lineHeight: 1,
     color: C.faint,
   },
+  // "Preparato con dexsite": sotto le due righe di piede, centrato e piccolo, su ogni pagina.
+  footBrand: {
+    position: "absolute",
+    bottom: 7,
+    left: PAD_X,
+    right: PAD_X,
+    textAlign: "center",
+    fontSize: 7,
+    lineHeight: 1,
+    color: C.faint,
+  },
+  footBrandName: {
+    fontWeight: 600,
+    color: C.brand,
+  },
 });
 
 const t = pdfText;
@@ -423,7 +438,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
     );
 
   return (
-    <Document title={title} author={b.name ?? undefined} creator="Cantiere" producer="Cantiere" language="it">
+    <Document title={title} author={b.name ?? undefined} creator="Dexsite" producer="Dexsite" language="it">
       <Page size={PAGE} style={s.page}>
         <View style={s.top}>
           <View style={{ width: 190, minHeight: 56 }}>
@@ -539,6 +554,11 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
           {t([b.name, data.number ? `n. ${data.number}` : "Bozza"].filter(Boolean).join(" · "))}
         </Text>
         <Text style={s.footRight} fixed render={({ pageNumber, totalPages }) => `Pagina ${pageNumber} di ${totalPages}`} />
+        {data.brand === true && (
+          <Text style={s.footBrand} fixed>
+            Preparato con <Text style={s.footBrandName}>dexsite</Text>
+          </Text>
+        )}
       </Page>
     </Document>
   );

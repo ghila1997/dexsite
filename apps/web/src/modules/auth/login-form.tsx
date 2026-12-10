@@ -91,7 +91,7 @@ export function LoginForm() {
         </button>
       </form>
       <div className="auth-sep">
-        <span>Nuovo su Cantiere?</span>
+        <span>Nuovo su Dexsite?</span>
       </div>
       <Link className="btn auth-outline" href="/registrati">
         Crea un account

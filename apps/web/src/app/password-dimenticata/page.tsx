@@ -1,7 +1,7 @@
 import { AuthPage } from "@/modules/auth/auth-page";
 import { ForgotForm } from "@/modules/auth/forgot-form";
 
-export const metadata = { title: "Password dimenticata · Cantiere" };
+export const metadata = { title: "Password dimenticata · Dexsite" };
 
 export default function ForgotPage() {
   return (
