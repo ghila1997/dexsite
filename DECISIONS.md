@@ -767,3 +767,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: il titolo è quello che legge il cliente, e le parole dette sono più precise del nome generico del listino. Con il nome del listino un abbinamento sbagliato (un faretto preso per un punto luce) restava nascosto dietro un titolo che sembrava giusto.
 - **Scartato**: nome del listino come titolo (preventivi più uniformi, ma meno precisi e con gli errori nascosti); riquadro del listino nella linguetta Prezzo (troppo ingombrante per un'informazione di contorno).
 
+## 2026-12-10 — Cambio di piano a fine periodo
+
+- **Cosa**: il passaggio dal mensile all'annuale (e viceversa) non avviene subito con il conto dei giorni, ma alla data del prossimo addebito: si finisce il periodo pagato e poi parte il piano nuovo a prezzo pieno. Si prenota dall'app (conferma con data e prezzo, annullabile fino a quella data), con una subscription schedule di Stripe; il portale di Stripe non offre più il cambio di piano.
+- **Perché**: per un artigiano una cifra tonda e una data ("dal 22 dicembre, 350 €") si capiscono; un addebito come 337,40 € con il rinnovo spostato va spiegato e fa dubitare. Nessuno perde soldi: il periodo pagato si usa tutto. È il modo degli abbonamenti negli store (Apple, Google).
+- **Scartato**: cambio immediato con il conto dei giorni dal portale di Stripe (quello di prima: cifra strana e "paghi solo la differenza" non si capiva); cambio immediato senza conto dei giorni (si perderebbe il resto del mese).
+

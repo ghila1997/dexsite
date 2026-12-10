@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan } from "@/lib/stripe";
+import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PortalLink, PortalRow } from "@/modules/abbonamento/portal-row";
+import { PortalLink, PortalRow, SwitchRow } from "@/modules/abbonamento/portal-row";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
@@ -43,13 +43,18 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
   // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
   const waiting = esito === "ok" && (access.kind === "trial" || access.kind === "expired");
   const plan = paying && row?.stripe_subscription_id ? await currentPlan(row.stripe_subscription_id) : null;
-  const yearPrice = plan && plan.interval !== "year" ? await annualPrice() : null;
+  const prices = plan ? await planPrices() : null;
 
   const errors = (
     <>
       {errore === "config" && (
         <p role="alert" className="error">
           L&apos;abbonamento non è ancora disponibile. Riprova più tardi.
+        </p>
+      )}
+      {errore === "cambio" && (
+        <p role="alert" className="error">
+          Il piano si può cambiare solo con l&apos;abbonamento attivo: prima sistema la carta o riattivalo.
         </p>
       )}
       {errore === "1" && (
@@ -77,7 +82,7 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     );
   if (access.kind === "trial") return <Trial access={access} now={now} errors={errors} />;
   if (access.kind === "expired") return <Expired lapsed={!!access.lapsed} errors={errors} />;
-  return <Active access={access} plan={plan} yearPrice={yearPrice} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
+  return <Active access={access} plan={plan} prices={prices} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
 }
 
 /** In prova: quanti giorni restano e cosa succede alla fine. I piani stanno nella pagina dopo. */
@@ -180,8 +185,10 @@ function Expired({ lapsed, errors }: { lapsed: boolean; errors: ReactNode }) {
 }
 
 /** Abbonato: piano, prossimo addebito, carta e le scorciatoie verso Stripe. */
-function Active({ access, plan, yearPrice, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; yearPrice: number | null; now: Date; canManage: boolean; errors: ReactNode }) {
+function Active({ access, plan, prices, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; prices: PlanPrices | null; now: Date; canManage: boolean; errors: ReactNode }) {
   const year = plan?.interval === "year";
+  const periodEnd = plan?.periodEnd ? new Date(plan.periodEnd) : null;
+  const next = plan?.next ?? null;
   const state = access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : "Attivo";
   return (
     <>
@@ -206,6 +213,11 @@ function Active({ access, plan, yearPrice, now, canManage, errors }: { access: A
             <b>{plan?.card ? `${brand(plan.card.brand)} ···· ${plan.card.last4}` : "—"}</b>
           </span>
         </span>
+        {next && prices && (
+          <p className="muted">
+            Dal {day(new Date(next.from), now)}: {next.interval === "year" ? `annuale, ${euro(prices.year)} all'anno` : `mensile, ${euro(prices.month)} al mese`}.
+          </p>
+        )}
         {access.kind === "past_due" && <p className="warn-text">{statusText(access, now)}.</p>}
       </section>
 
@@ -213,19 +225,16 @@ function Active({ access, plan, yearPrice, now, canManage, errors }: { access: A
       {canManage && (
         <ul className="tile group rows">
           {access.kind === "past_due" && <PortalRow flow="card" icon="card" title="Aggiorna la carta" sub="Il pagamento non è riuscito" />}
-          {plan && !year && access.kind !== "ending" && (
-            <PortalRow
-              flow="plan"
-              icon="refresh"
-              title="Passa all'annuale"
-              sub={
-                yearPrice && plan
-                  ? `${euro(yearPrice)} all'anno invece di ${euro(plan.amount * 12)}: due mesi gratis`
-                  : "Un anno intero con due mesi gratis"
-              }
+          {plan && periodEnd && access.kind === "active" && (
+            <SwitchRow
+              target={year ? "month" : "year"}
+              when={day(periodEnd, now)}
+              price={prices ? euro(year ? prices.month : prices.year) : null}
+              current={euro(plan.amount)}
+              saving={!year && prices && prices.month * 12 > prices.year ? `invece di ${euro(prices.month * 12)}` : null}
+              pending={next !== null}
             />
           )}
-          {year && access.kind !== "ending" && <PortalRow flow="plan" icon="refresh" title="Cambia piano" sub="Mensile o annuale" />}
           <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />
           {access.kind !== "past_due" && <PortalRow flow="card" icon="card" title="Cambia carta" sub="La carta usata per gli addebiti" />}
           {access.kind === "ending" && <PortalRow flow="home" icon="refresh" title="Riattiva l'abbonamento" sub="Annulla la disdetta" />}
@@ -261,9 +270,9 @@ function Check({ icon, children }: { icon: "check" | "lock"; children: ReactNode
 
 const brand = (b: string) => (b === "amex" ? "Amex" : b === "mastercard" ? "Mastercard" : b.charAt(0).toUpperCase() + b.slice(1));
 
-async function annualPrice() {
+async function planPrices() {
   try {
-    return (await loadPlanPrices(getBillingEnv()))?.year ?? null;
+    return await loadPlanPrices(getBillingEnv());
   } catch {
     return null;
   }

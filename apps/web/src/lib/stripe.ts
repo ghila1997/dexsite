@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { z } from "zod";
+import { pendingSwitchOf, type PendingSwitch } from "@/modules/abbonamento/switch";
 
 const schema = z.object({
   STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
@@ -70,17 +71,33 @@ export async function loadPlanPrices(env: BillingEnv): Promise<PlanPrices | null
   }
 }
 
-export type CurrentPlan = { interval: Interval; amount: number; card: { brand: string; last4: string } | null };
+export type CurrentPlan = {
+  interval: Interval;
+  amount: number;
+  card: { brand: string; last4: string } | null;
+  /** Fine del periodo pagato (ISO): da li' parte un cambio di piano. */
+  periodEnd: string | null;
+  /** Cambio di piano gia' prenotato per la fine del periodo. */
+  next: PendingSwitch | null;
+};
 
 /** Cadenza, importo e carta dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
 export async function loadCurrentPlan(env: BillingEnv, subscriptionId: string): Promise<CurrentPlan | null> {
   try {
-    const sub = await stripeClient(env).subscriptions.retrieve(subscriptionId, { expand: ["default_payment_method"] });
+    const sub = await stripeClient(env).subscriptions.retrieve(subscriptionId, { expand: ["default_payment_method", "schedule"] });
     const price = sub.items.data[0]?.price;
     if (!price || price.unit_amount == null) return null;
     const pm = sub.default_payment_method;
     const card = pm && typeof pm !== "string" && pm.card ? { brand: pm.card.brand, last4: pm.card.last4 } : null;
-    return { interval: price.recurring?.interval === "year" ? "year" : "month", amount: price.unit_amount / 100, card };
+    const end = sub.items.data[0]?.current_period_end;
+    const next = pendingSwitchOf(sub.schedule, price.id, { month: env.priceId, year: env.annualPriceId }, Math.floor(Date.now() / 1000));
+    return {
+      interval: price.recurring?.interval === "year" ? "year" : "month",
+      amount: price.unit_amount / 100,
+      card,
+      periodEnd: typeof end === "number" ? new Date(end * 1000).toISOString() : null,
+      next,
+    };
   } catch {
     return null;
   }

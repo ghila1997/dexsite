@@ -4760,3 +4760,16 @@ input.switch:focus-visible {
 .sheet [hidden] {
   display: none !important;
 }
+
+/* Abbonamento: conferma del cambio di piano */
+.switch-acts {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+.switch-acts .btn {
+  flex: 1;
+}
+.switch-acts .btn.ghost {
+  flex: 0 0 auto;
+}
