@@ -21,6 +21,8 @@ export type Access = {
   until: Date | null;
   /** Solo per "expired": c'era stato un abbonamento (terminato), non solo la prova. */
   lapsed?: boolean;
+  /** Solo per "free": abbonamento spento per tutti (prova gratuita con i primi artigiani), non un account regalato. */
+  beta?: boolean;
 };
 
 /** Durata della prova gratuita di ogni nuovo account (la crea `handle_new_user`). */
@@ -28,18 +30,20 @@ export const TRIAL_DAYS = 30;
 
 const EXPIRED: Access = { kind: "expired", active: false, until: null };
 const FREE: Access = { kind: "free", active: true, until: null };
+const BETA: Access = { ...FREE, beta: true };
 
 /**
- * L'abbonamento e' acceso solo quando il server sa far pagare (chiave di Stripe e i due prezzi, mensile e annuale, presenti).
- * Senza, nessuno viene bloccato: non si puo' chiedere di pagare a chi non ha modo di farlo.
+ * L'abbonamento e' acceso solo se lo si accende apposta (`BILLING_ENABLED=true`) e il server sa far pagare
+ * (chiave di Stripe e i due prezzi presenti). Spento finche' non c'e' la partita IVA: prova gratuita per tutti.
+ * Senza chiavi resta spento anche con la variabile: non si puo' chiedere di pagare a chi non ha modo di farlo.
  */
 export function billingOn(env: Record<string, string | undefined>): boolean {
-  return !!env.STRIPE_SECRET_KEY && !!env.STRIPE_PRICE_ID && !!env.STRIPE_PRICE_ID_ANNUAL;
+  return env.BILLING_ENABLED === "true" && !!env.STRIPE_SECRET_KEY && !!env.STRIPE_PRICE_ID && !!env.STRIPE_PRICE_ID_ANNUAL;
 }
 
-/** Con l'abbonamento spento tutti risultano gratuiti. */
+/** Con l'abbonamento spento tutti usano l'app gratis e senza limiti (prova con i primi artigiani). */
 export function withSwitch(access: Access, on: boolean): Access {
-  return on ? access : FREE;
+  return on ? access : BETA;
 }
 
 function date(s: string | null): Date | null {
@@ -82,7 +86,7 @@ export const day = (d: Date, now: Date) =>
 export function statusText(a: Access, now: Date = new Date()): string {
   switch (a.kind) {
     case "free":
-      return "Gratuito";
+      return a.beta ? "Prova gratuita, tutto incluso" : "Gratuito";
     case "trial":
       return a.until ? `In prova fino al ${day(a.until, now)}` : "In prova";
     case "active":

@@ -42,6 +42,7 @@ describe("POST /api/voice-notes/[id]/process", () => {
 
   it("402 con la prova scaduta: il vocale non va all'AI e mostra il motivo", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "u" } } });
+    vi.stubEnv("BILLING_ENABLED", "true");
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
     vi.stubEnv("STRIPE_PRICE_ID", "price_x");
     vi.stubEnv("STRIPE_PRICE_ID_ANNUAL", "price_y");

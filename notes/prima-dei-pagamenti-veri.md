@@ -19,7 +19,7 @@
 
 - Stripe manda ricevute e fatture per email ma non il file XML allo SDI.
 - Strade: app del marketplace di Stripe (A-Cube, specifica per l'Italia; Billit, Pennylane), collegamento esterno (es. FatturaExpress, circa 39 €/mese, via Fatture in Cloud), oppure integrazione nostra sull'evento `invoice.paid` (sconsigliata per ora).
-- Da chiedere al commercialista: codice destinatario (Checkout chiede partita IVA e indirizzo, non il codice SDI: 0000000 basta?), regime fiscale (forfettario?) e IVA sui 29 €.
+- Da chiedere al commercialista: codice destinatario (lo chiederemo noi nell'app, insieme a PEC e codice fiscale: vedi tappa 11), codice ATECO e contributi INPS. Regime: forfettario (decisione "Prova gratuita prima della partita IVA, poi forfettario"), quindi niente IVA sui prezzi.
 
 ## Forma legale
 

@@ -63,10 +63,10 @@
 - "Resa" facoltativa sulla voce di listino (quanto fai in un'ora o in una giornata); il preventivo propone il tempo dei lavori (ore o giornate) dalle voci più una % di preparazione e pulizia scelta dall'utente. Solo suggerimento, mai applicato da solo.
 - **Finito quando**: da un sopralluogo con voci a resa nota il preventivo propone il tempo e un tocco lo applica
 
-## Tappa 8 — Billing (pubblicata spenta 2026-12-08, da provare con Stripe)
+## Tappa 8 — Billing (costruita e provata in sandbox 2026-12-10; spenta fino alla tappa 11)
 
-- Abbonamento a piano unico, 35 € al mese o 350 € all'anno IVA inclusa, con Stripe Checkout, portale clienti e webhook; prova di 30 giorni senza carta con il banner dei giorni rimasti in cima alle pagine principali; scelta del piano con mensile e annuale affiancati; a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Pubblicato ma spento finché su Vercel mancano le chiavi di Stripe; provato in locale con la sandbox di Stripe (checkout, webhook, portale); per accenderlo mancano le chiavi su Vercel e il webhook verso il dominio.
-- **Finito quando**: un cliente può pagare e lo stato si riflette nell'app
+- Abbonamento a piano unico, 35 € al mese o 350 € all'anno, con Stripe Checkout e webhook; prova di 30 giorni senza carta con il banner dei giorni rimasti; scelta del piano con mensile e annuale affiancati; cambio di piano a fine periodo, disdetta, riattivazione e ricevute dentro l'app (Stripe solo per la carta); a prova finita si bloccano AI e invio del PDF, non la lettura ([docs/abbonamento](docs/abbonamento/README.md)). Provato con la sandbox di Stripe anche online. Spento con l'interruttore `BILLING_ENABLED` finché non c'è la partita IVA: tutti usano l'app gratis (tappa 10); si accende alla tappa 11.
+- **Finito quando**: un cliente può pagare e lo stato si riflette nell'app (fatto in sandbox; con soldi veri alla tappa 11)
 
 ## Tappa 8b — Guida al primo accesso ✅ (2026-12-09)
 
@@ -86,6 +86,27 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 - **9d Pubblicazione.** Account sviluppatore, schede degli store, privacy, test chiuso su Google, TestFlight su Apple, revisione.
   - **Finito quando**: l'app è scaricabile dagli store.
 
+## Ordine da qui in avanti
+
+Decisione: [DECISIONS.md](DECISIONS.md), voce "Prova gratuita prima della partita IVA, poi forfettario". Prima la prova gratuita con artigiani veri (tappa 10), poi i pagamenti veri (tappa 11), poi la pubblicazione negli store (9c-9d). La prova di fattibilità e il guscio dell'app (9a-9b) si possono fare durante la tappa 10.
+
+## Tappa 10 — Prova gratuita con i primi artigiani (in corso)
+
+- Abbonamento spento online (`BILLING_ENABLED` assente): nessun banner, nessun blocco; Impostazioni › Abbonamento dice "Versione di prova · gratuita, tutto incluso" e che prima di far pagare si avvisa con largo anticipo.
+- Prima di invitare: email di conferma e "password dimenticata" col nostro mittente e senza il limite orario di Supabase (dominio + SMTP), privacy e condizioni minime per una prova gratuita, un modo semplice per mandare un parere (es. WhatsApp o mail dall'app).
+- 5–10 artigiani veri usano l'app sui loro sopralluoghi; si annota cosa usano, dove si bloccano e se pagherebbero.
+- **Finito quando**: almeno 3 artigiani hanno fatto preventivi veri con l'app per qualche settimana e almeno uno dice che pagherebbe.
+
+## Tappa 11 — Pagamenti veri (forfettario)
+
+- **Dal commercialista**: apertura della partita IVA in regime forfettario, codice ATECO e contributi INPS (gestione commercianti con minimi fissi o gestione separata in percentuale), servizio di fattura elettronica collegato a Stripe (vedi [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)), vendita anche ai privati.
+- **Dati di fatturazione quando ci si abbona**, dentro l'app e prima di pagare: azienda o professionista (ragione sociale, partita IVA, codice fiscale, indirizzo, codice destinatario SDI o PEC) oppure privato (nome, codice fiscale, indirizzo); precompilati dai dati dell'impresa, controllati, con il riepilogo "La fattura sarà intestata a…". Su Stripe solo la carta. Modificabili poi in "Dati di fatturazione" (valgono dalla fattura successiva).
+- **Fatture elettroniche** allo SDI a ogni pagamento, e la pagina "Fatture" al posto di "Ricevute" (numero, data, cosa è, importo con i centesimi, stato, PDF di cortesia).
+- **Prezzi e scritte da forfettario**: niente "IVA inclusa"; sulle fatture la dicitura del regime forfettario. Condizioni di vendita con il recesso di 14 giorni per i privati.
+- **Account Stripe vero** con i dati fiscali, prezzi reali, webhook, pagina di presentazione; nome e marchio definitivi.
+- **Passaggio dei tester**: avviso in app e per email almeno 2 settimane prima; la data di fine prova di chi ha provato si sposta (30 giorni dal lancio) o si offre un prezzo da fondatore; poi `BILLING_ENABLED=true`.
+- **Finito quando**: il primo artigiano paga con la sua carta, riceve la fattura elettronica e lo stato si riflette nell'app.
+
 ## Esplicitamente rimandato
 
 - Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario
@@ -100,4 +121,4 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 - Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
 - Intestatario degli account Apple e Google e forma legale con cui pubblicare e incassare (vedi tappa 9)
-- Nome e marchio definitivi (con controllo dei marchi registrati), dominio, pagina di presentazione per Stripe, forma legale con cui incassare e fattura elettronica allo SDI prima dei pagamenti veri: [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)
+- Nome e marchio definitivi (con controllo dei marchi registrati), dominio, pagina di presentazione per Stripe e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)

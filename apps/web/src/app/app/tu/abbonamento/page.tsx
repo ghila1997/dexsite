@@ -88,6 +88,14 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
         <AutoRefresh active everyMs={2500} />
       </section>
     );
+  if (access.kind === "free" && access.beta)
+    return (
+      <section className="tile hero stack sub-hero">
+        <span className="sub-kick">Versione di prova</span>
+        <strong className="sub-status">Gratuita, tutto incluso</strong>
+        <p className="muted">Stai usando Cantiere senza limiti mentre lo proviamo con i primi artigiani. Prima che diventi a pagamento ti avvisiamo con largo anticipo, e non ti verrà chiesto nulla senza la tua conferma.</p>
+      </section>
+    );
   if (access.kind === "free")
     return (
       <section className="tile hero stack sub-hero">

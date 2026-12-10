@@ -103,9 +103,11 @@ describe("trialDaysLeft", () => {
 describe("interruttore dell'abbonamento", () => {
   const expired = { kind: "expired", active: false, until: null } as const;
 
-  it("e' acceso solo con chiave di Stripe e i due prezzi", () => {
-    const on = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_x", STRIPE_PRICE_ID_ANNUAL: "price_y" };
+  it("e' acceso solo se acceso apposta, con chiave di Stripe e i due prezzi", () => {
+    const on = { BILLING_ENABLED: "true", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_x", STRIPE_PRICE_ID_ANNUAL: "price_y" };
     expect(billingOn(on)).toBe(true);
+    expect(billingOn({ ...on, BILLING_ENABLED: undefined })).toBe(false);
+    expect(billingOn({ ...on, BILLING_ENABLED: "false" })).toBe(false);
     expect(billingOn({ ...on, STRIPE_PRICE_ID_ANNUAL: "" })).toBe(false);
     expect(billingOn({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_x" })).toBe(false);
     expect(billingOn({ STRIPE_SECRET_KEY: "sk_test_x" })).toBe(false);
@@ -114,7 +116,7 @@ describe("interruttore dell'abbonamento", () => {
   });
 
   it("spento: nessuno e' bloccato, nemmeno a prova finita", () => {
-    expect(withSwitch(expired, false)).toEqual({ kind: "free", active: true, until: null });
+    expect(withSwitch(expired, false)).toEqual({ kind: "free", active: true, until: null, beta: true });
   });
 
   it("acceso: lo stato resta quello vero", () => {
