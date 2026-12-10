@@ -40,7 +40,7 @@ Registrazione, conferma dell'email, accesso, password dimenticata e uscita con *
   - Reset password (`recovery.html`): "Scegli una nuova password per Dexsite";
   - Change email address (`email_change.html`): "Conferma il nuovo indirizzo per Dexsite" (l'app oggi non cambia l'email, è pronto per quando servirà);
   - Password changed, tra le notifiche di sicurezza (`password_changed_notification.html`): "La password di Dexsite è stata cambiata", da attivare.
-  Saluto con il nome (`.Data.first_name`) se c'è, altrimenti "Ciao,"; pulsante menta, indirizzo da copiare sotto, cosa fare se non si è stati noi, contatto info@dexsite.it. Solo stili in linea e tabelle, perché i programmi di posta ignorano il resto.
+  Fondo Grafite come l'app (fondo `#0f1011`, riquadro `#1d1f21`, testo chiaro, link menta), dichiarato scuro (`color-scheme: dark`). Saluto con il nome (`.Data.first_name`) se c'è, altrimenti "Ciao,"; pulsante menta, indirizzo da copiare sotto, cosa fare se non si è stati noi, contatto info@dexsite.it. Solo stili in linea e tabelle, perché i programmi di posta ignorano il resto.
 - **SMTP proprio** (Authentication › Emails › SMTP Settings): le email di conferma e password partono da Resend, mittente `Dexsite <noreply@mail.dexsite.it>`, host `smtp.resend.com` porta 465, utente `resend`, password = chiave Resend `Supabase auth` (solo invio, solo dominio `mail.dexsite.it`).
 
 ## Come si prova

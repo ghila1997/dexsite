@@ -889,3 +889,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: è la prima cosa che un artigiano riceve da Dexsite; il testo di base di Supabase è in inglese e senza marchio. L'avviso di password cambiata è una protezione in più a costo zero.
 - **Scartato**: modelli dentro Resend inviati dal codice (servirebbe rifare l'invio delle mail di accesso, che oggi fa Supabase); `config push` della CLI di Supabase per caricarli (riscriverebbe tutte le impostazioni Auth dal file locale); logo in SVG (molti programmi di posta non lo mostrano: si usa l'icona PNG dell'app).
 - **Attenzioni**: il logo arriva da `cantiere-fawn.vercel.app/icon`; con un dominio nuovo del sito va cambiato nei modelli e reincollato.
+
+## 2026-12-10 — Mail di accesso su fondo Grafite
+
+- **Cosa**: i modelli delle mail di accesso passano dal fondo bianco al fondo Grafite dell'app (riquadro scuro, testo chiaro, pulsante e link menta). Aggiorna l'aspetto di [Mail di accesso in italiano con il marchio](#2026-12-10--mail-di-accesso-in-italiano-con-il-marchio).
+- **Perché**: scelta dell'utente: la mail deve sembrare Dexsite, come l'app che l'artigiano ha appena aperto.
+- **Attenzioni**: qualche programma di posta in modalità chiara può schiarire o invertire i colori; testo e fondo hanno contrasto alto, quindi la mail resta leggibile.
