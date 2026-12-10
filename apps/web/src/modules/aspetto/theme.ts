@@ -179,6 +179,6 @@ export const PDF_COLORS = {
   faint: "#a19c92",
   rule: "#d8d4cc",
   line: "#ece8e1",
-  // Fondo dei riquadri Azienda e Cliente.
+  // Fondo del riquadro con il totale, in cima al PDF.
   tint: "#f6f4f0",
 } as const;

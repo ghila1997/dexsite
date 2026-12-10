@@ -10,6 +10,7 @@ import { titleIfMissing } from "@/modules/stato/title-job";
 
 // Le rotte girano gia' su Node (Buffer, zlib per il PDF): con cacheComponents "runtime" non si dichiara.
 export const maxDuration = 30;
+const TITLE_WAIT_MS = 10_000;
 
 async function start(context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -47,16 +48,19 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
   // Con i permessi dell'utente: un preventivo di un altro non esiste e il numero non si assegna.
   const number = await reserveNumber(s.supabase, s.id);
   if (!number) return Response.json({ error: "not_found" }, { status: 404 });
+  // Un sopralluogo mai chiuso non ha ancora il titolo del lavoro: lo si chiede ora, prima del PDF, perche' e' l'oggetto
+  // del preventivo. Solo la prima volta (poi c'e'); il pannello mostra "Generazione del PDF…" intanto. Si aspetta al
+  // massimo TITLE_WAIT_MS: oltre, il PDF esce senza oggetto e il titolo si salva lo stesso dopo la risposta.
+  const title = (async () => {
+    try {
+      await titleIfMissing(s.supabase, getServerEnv(), s.id);
+    } catch {
+      // Senza chiavi o senza rete il PDF esce senza oggetto, e lo si scrive dal pannello.
+    }
+  })();
+  const inTime = await Promise.race([title.then(() => true), new Promise<false>((r) => setTimeout(() => r(false), TITLE_WAIT_MS))]);
+  if (!inTime) after(title);
   const loaded = await loadQuoteForPdf(s.supabase, s.id, new Date());
   if (!loaded) return Response.json({ error: "not_found" }, { status: 404 });
-  // Un sopralluogo mai chiuso non ha ancora il titolo del lavoro: lo si chiede ora, dopo la risposta.
-  const supabase = s.supabase;
-  after(async () => {
-    try {
-      await titleIfMissing(supabase, getServerEnv(), s.id);
-    } catch {
-      // Senza chiavi o senza rete resta il titolo provvisorio.
-    }
-  });
   return pdfResponse(await renderQuotePdf(loaded.current, await loadLogo(s.supabase, loaded.logoPath)), loaded.current);
 }

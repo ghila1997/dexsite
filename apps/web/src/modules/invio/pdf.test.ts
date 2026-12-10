@@ -5,7 +5,7 @@ import type { DocItem } from "@/modules/documento/types";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
 import { buildPdfData, imageFormat } from "./data";
-import { quantityText, renderQuotePdf } from "./pdf";
+import { PAGE, calcText, quantityText, renderQuotePdf } from "./pdf";
 
 // PNG 1x1 valido.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -156,23 +156,65 @@ function sample(n: number) {
     workAddress: "Via Roma 1, Seriate",
     number: "2026-007",
     now: new Date("2026-12-07T10:00:00Z"),
+    subject: "Ristrutturazione appartamento",
   });
 }
 
 describe("renderQuotePdf", () => {
   it("un preventivo corto sta in una pagina, anche con il logo", async () => {
-    const pdf = await renderQuotePdf({ ...sample(3), conditions: null }, { data: PNG, format: "png" });
+    const items = [
+      item({ title: "Punto luce", detail: "sul soffitto", room: "Cucina", quantity: 2, unit: "pz", unitPrice: 70 }),
+      item({ title: "Tinteggio pareti", room: "Cucina", quantity: 25, unit: "mq", unitPrice: 9, materialIncluded: true }),
+      item({ title: "Sostituzione rubinetto", room: "Bagno", quantity: 1, unit: "pz", unitPrice: 120 }),
+    ];
+    const settings = { ...DEFAULT_SETTINGS, groupMode: "room" as const, conditions: "Validità 30 giorni." };
+    const d = sample(1);
+    const short = { ...d, quote: buildClientQuote(items, settings), excludedNotes: null, conditions: settings.conditions };
+    const pdf = await renderQuotePdf(short, { data: PNG, format: "png" });
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT.replace(".pdf", "-corto.pdf"), pdf);
     expect(pages(pdf)).toBe(1);
+  });
+
+  it("pagina larga come un telefono, alta come un A4", async () => {
+    const box = (await renderQuotePdf(sample(1), null)).toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+    expect(Number(box?.[1])).toBe(PAGE.width);
+    expect(Number(box?.[2])).toBeCloseTo(841.89, 1);
+  });
+
+  it("intestazione: oggetto, impresa e cliente con i dati completi, luogo dei lavori, poi il totale", async () => {
+    const out = text(await renderQuotePdf(sample(3), null));
+    expect(out).toMatch(
+      /^Rossi Imbiancature di Niccolò RossiPreventivo n\. 2026-0077 dicembre 2026OGGETTORistrutturazione appartamentoIMPRESARossi Imbiancature di Niccolò RossiVia Garibaldi 12, BergamoP\.IVA IT01234567890333 1234567info@rossi\.itCLIENTEFamiglia D'AngeloVia Verdi 3, BergamoC\.F\. DNGMRA70A01A794XLavori: Via Roma 1, SeriateTotale IVA inclusa/,
+    );
+    expect(out).toContain("NOTEMuffa sul soffitto: angolo nord.");
+    expect(out).toContain("1 pz × 12,50\u00a0€12,50\u00a0€");
+  });
+
+  it("senza oggetto (lavoro senza titolo, copie vecchie) l'intestazione non lo nomina", async () => {
+    const { subject: _drop, ...old } = sample(1);
+    void _drop;
+    for (const d of [old, { ...sample(1), subject: null }]) {
+      const out = text(await renderQuotePdf(d, null));
+      expect(out).not.toContain("OGGETTO");
+      expect(out).toContain("7 dicembre 2026IMPRESARossi");
+    }
+  });
+
+  it("i dati che mancano non lasciano righe vuote", async () => {
+    const d = sample(1);
+    const out = text(await renderQuotePdf({ ...d, business: { ...d.business, vatNumber: null, email: "  " }, client: { name: "Anna", address: null } }, null));
+    expect(out).toContain("IMPRESARossi Imbiancature di Niccolò RossiVia Garibaldi 12, Bergamo333 1234567CLIENTEAnnaLavori: Via Roma 1, Seriate");
+    expect(out).not.toContain("P.IVA");
+    expect(out).not.toContain("C.F.");
   });
 
   it("60 righe vanno su piu' pagine; accenti, € e caratteri strani non lo rompono", async () => {
     const pdf = await renderQuotePdf(sample(60), null);
     expect(pages(pdf)).toBeGreaterThan(1);
     expect(text(pdf)).toContain("Pagina 2 di");
-    expect(text(pdf)).toContain("LUOGO DEI LAVORIVia Roma 1, Seriate");
-    expect(text(pdf)).toContain("C.F.DNGMRA70A01A794X");
+    expect(text(pdf)).toContain("Lavori: Via Roma 1, Seriate");
+    expect(text(pdf)).toContain("C.F. DNGMRA70A01A794X");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
   }, 20_000);
 
@@ -212,16 +254,51 @@ describe("renderQuotePdf", () => {
   it("il totale non resta mai da solo in cima a una pagina", async () => {
     for (let n = 14; n <= 40; n += 2) {
       const pdf = await renderQuotePdf({ ...sample(n), conditions: null, excludedNotes: null }, null);
-      const withTotal = pageTexts(pdf).find((p) => p.includes("Totale IVA inclusa"))!;
+      // Il totale c'e' anche in cima alla prima pagina: conta l'ultimo, quello dei conti.
+      const withTotal = pageTexts(pdf).filter((p) => p.includes("Totale IVA inclusa")).at(-1)!;
       // Sulla stessa pagina del totale c'e' almeno una riga del preventivo.
       expect(withTotal, `${n} righe`).toMatch(/\d pz/);
     }
   }, 60_000);
 
   it("bozza senza numero e senza impresa", async () => {
-    const d = { ...sample(1), number: null, business: { name: null, vatNumber: null, phone: null, email: null, address: null } };
+    const d = { ...sample(1), conditions: null, number: null, business: { name: null, vatNumber: null, phone: null, email: null, address: null } };
     const pdf = await renderQuotePdf(d, null);
-    expect(pages(pdf)).toBe(1);
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    // Senza nessun dato dell'impresa il blocco non c'e'.
+    expect(text(pdf)).not.toContain("IMPRESA");
+  });
+
+  it("la firma non resta mai da sola su una pagina", async () => {
+    for (let n = 1; n <= 16; n++) {
+      const pdf = await renderQuotePdf(sample(n), null);
+      const withSign = pageTexts(pdf).find((p) => p.includes("Firma per accettazione"))!;
+      expect(withSign, `${n} righe`).toContain("CONDIZIONI");
+      // Senza sezioni di testo va con i conti.
+      const bare = await renderQuotePdf({ ...sample(n), conditions: null, excludedNotes: null, quote: { ...sample(n).quote, notIncluded: [] } }, null);
+      expect(pageTexts(bare).find((p) => p.includes("Firma per accettazione")), `${n} righe, senza note`).toContain("IVA 22%");
+    }
+  }, 120_000);
+
+  it("luogo dei lavori a parte solo se diverso dall'indirizzo del cliente", async () => {
+    const d = sample(1);
+    expect(text(await renderQuotePdf({ ...d, workAddress: " via verdi 3,  Bergamo" }, null))).not.toContain("Lavori:");
+    expect(text(await renderQuotePdf({ ...d, workAddress: null }, null))).not.toContain("Lavori:");
+    expect(text(await renderQuotePdf({ ...d, client: { name: "Anna", address: null } }, null))).toContain("CLIENTEAnnaLavori: Via Roma 1, Seriate");
+    // Senza nessun dato del cliente il luogo dei lavori ha la sua colonna.
+    expect(text(await renderQuotePdf({ ...d, client: { name: null, address: null } }, null))).toContain("LUOGO DEI LAVORIVia Roma 1, Seriate");
+  });
+});
+
+describe("calcText", () => {
+  const l = { quantity: 3, unit: "pz", unitPrice: 55, showPrice: true };
+  it("quantita' per prezzo, o solo la quantita' se il prezzo non si mostra", () => {
+    expect(calcText(l, true)).toBe("3 pz × 55,00\u00a0€");
+    expect(calcText({ ...l, quantity: 1, unit: "giornate", unitPrice: 1250 }, true)).toBe("1 giornata × 1.250,00\u00a0€");
+    expect(calcText({ ...l, showPrice: false }, true)).toBe("3 pz");
+    expect(calcText(l, false)).toBe("3 pz");
+    expect(calcText({ ...l, unitPrice: null }, true)).toBe("3 pz");
+    expect(calcText({ ...l, quantity: null }, true)).toBe("55,00\u00a0€");
   });
 });
 

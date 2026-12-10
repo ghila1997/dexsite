@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { QuoteOptions, type QuoteOptionsProps } from "@/modules/preventivo/quote-options";
 import type { SendBlocker } from "@/modules/preventivo/summary";
+import { cleanTitle, TITLE_MAX } from "@/modules/stato/title";
 
 type Props = {
   quoteId: string;
@@ -50,7 +52,14 @@ export function SendQuote({ quoteId, warnings, missingBusiness, options, variant
         (blockers.length > 0 ? (
           <BlockedSheet blockers={blockers} inspectionId={inspectionId} onClose={() => setOpen(false)} />
         ) : (
-          <SendSheet quoteId={quoteId} warnings={warnings} missingBusiness={missingBusiness} options={options} onClose={() => setOpen(false)} />
+          <SendSheet
+            quoteId={quoteId}
+            inspectionId={inspectionId}
+            warnings={warnings}
+            missingBusiness={missingBusiness}
+            options={options}
+            onClose={() => setOpen(false)}
+          />
         ))}
     </>
   );
@@ -85,9 +94,11 @@ function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlock
   );
 }
 
-function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Props & { onClose: () => void }) {
+function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, onClose }: Props & { inspectionId?: string; onClose: () => void }) {
   const router = useRouter();
   const [ready, setReady] = useState<Ready | null>(null);
+  // L'oggetto scritto nel PDF ("" se il lavoro non ha ancora un titolo); resta visibile mentre il PDF si rifa'.
+  const [subject, setSubject] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   // Prova o abbonamento scaduto: il server non prepara il PDF da inviare.
   const [needsSub, setNeedsSub] = useState(false);
@@ -109,12 +120,14 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
         const name = decodeURIComponent(res.headers.get("X-File-Name") ?? "") || "Preventivo.pdf";
+        const subject = decodeURIComponent(res.headers.get("X-Subject") ?? "");
         const file = new File([blob], name, { type: "application/pdf" });
         const url = URL.createObjectURL(file);
         if (!alive) return URL.revokeObjectURL(url);
         urlRef.current = url;
         const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
         setReady({ file, url, canShare });
+        setSubject(subject);
         // Il numero appena assegnato si vede anche nella pagina.
         router.refresh();
       } catch {
@@ -165,6 +178,20 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
           <p className="warn-text">
             Nel PDF manca la ragione sociale. <Link href="/app/tu/impresa">Aggiungila</Link>
           </p>
+        )}
+
+        {subject !== null && inspectionId && (
+          <SubjectRow
+            inspectionId={inspectionId}
+            subject={subject}
+            onSaved={() => {
+              // L'oggetto e' scritto nel PDF: si rifa'.
+              router.refresh();
+              setReady(null);
+              setFailed(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
         )}
 
         {options && (
@@ -247,5 +274,65 @@ function SendSheet({ quoteId, warnings, missingBusiness, options, onClose }: Pro
         )}
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * L'oggetto del preventivo (il titolo del lavoro, proposto dall'AI): si guarda e si corregge prima di inviare.
+ * Scritto qui vale anche in cima alla scheda e negli elenchi, e l'AI non lo cambia piu'.
+ */
+function SubjectRow({ inspectionId, subject, onSaved }: { inspectionId: string; subject: string; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const next = cleanTitle(String(new FormData(e.currentTarget).get("subject") ?? ""));
+    if (!next) return setError("Scrivi l'oggetto, ad esempio «Rifacimento bagno».");
+    if (next === subject) return setEditing(false);
+    setError(null);
+    setBusy(true);
+    const { data, error: err } = await createClient().rpc("set_inspection_title", { p_id: inspectionId, p_title: next, p_source: "user" });
+    setBusy(false);
+    if (err || data !== true) return setError("Impossibile salvare. Riprova.");
+    setEditing(false);
+    onSaved();
+  }
+
+  return (
+    <div className="quote-options">
+      <ul className="settings-rows">
+        <li>
+          <button type="button" className="settings-row" onClick={() => setEditing(true)}>
+            <span className="settings-t">
+              <b>Oggetto</b>
+              <span className="muted">{subject || "Da scrivere"}</span>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+        </li>
+      </ul>
+      {editing && (
+        <Sheet title="Oggetto" onClose={() => setEditing(false)}>
+          <form className="form" onSubmit={(e) => void submit(e)} noValidate>
+            <h2>Oggetto</h2>
+            <label>
+              Oggetto del preventivo
+              <input name="subject" defaultValue={subject} maxLength={TITLE_MAX} placeholder="es. Rifacimento bagno" autoFocus onChange={() => setError(null)} />
+            </label>
+            <p className="small-note">Compare in cima al PDF. Vale anche come nome del lavoro nell&apos;app.</p>
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn" disabled={busy}>
+              {busy ? "Salvataggio…" : "Salva"}
+            </button>
+          </form>
+        </Sheet>
+      )}
+    </div>
   );
 }

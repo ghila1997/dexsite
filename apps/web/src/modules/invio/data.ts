@@ -12,6 +12,11 @@ export type QuotePdfData = {
   number: string | null;
   /** Giorno del preventivo, "2026-12-07". */
   date: string;
+  /**
+   * Oggetto del preventivo: il titolo del lavoro ("Rifacimento bagno"), proposto dall'AI e correggibile. Manca nelle
+   * fotografie salvate prima del 2026-12-10 e quando il lavoro non ha ancora un titolo: il PDF dice solo "Preventivo".
+   */
+  subject?: string | null;
   business: {
     name: string | null;
     vatNumber: string | null;
@@ -86,6 +91,8 @@ export function buildPdfData(input: {
   workAddress: string | null;
   number: string | null;
   now: Date;
+  /** Il titolo del lavoro, se c'e' (non quello provvisorio). */
+  subject?: string | null;
 }): QuotePdfData {
   // Gli avvisi restano fuori: possono contenere titoli di voci interne.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -95,6 +102,7 @@ export function buildPdfData(input: {
     v: 1,
     number: input.number,
     date: romeDay(input.now),
+    subject: input.subject?.trim() || null,
     business: {
       name: b?.business_name ?? null,
       vatNumber: b?.vat_number ?? null,
@@ -133,8 +141,9 @@ function stableJson(v: unknown): string {
 }
 
 /**
- * Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data e dati dell'impresa non contano, e del
+ * Il contenuto per il cliente e' cambiato dall'ultimo invio? Numero, data, oggetto e dati dell'impresa non contano, e del
  * cliente solo nome e luogo dei lavori (indirizzo e dati fiscali si correggono in anagrafica, non nel preventivo).
+ * L'oggetto e' il nome del lavoro, non il suo contenuto: rinominarlo non chiede un nuovo invio.
  */
 export function changedSince(current: QuotePdfData, sent: QuotePdfData | null): boolean {
   if (!sent) return false;

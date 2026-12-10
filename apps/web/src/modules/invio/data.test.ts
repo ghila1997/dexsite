@@ -82,6 +82,13 @@ describe("buildPdfData: nel PDF solo quello che vede il cliente", () => {
     expect(d.workAddress).toBe("Via Roma 1");
     expect(d.date).toBe("2026-12-07");
   });
+
+  it("oggetto: il titolo del lavoro ripulito; vuoto o mancante = nessun oggetto", () => {
+    const base = { quote: buildClientQuote([], DEFAULT_SETTINGS), settings: DEFAULT_SETTINGS, business: null, client: { name: null, address: null }, workAddress: null, number: null, now: NOW };
+    expect(buildPdfData({ ...base, subject: "  Rifacimento bagno " }).subject).toBe("Rifacimento bagno");
+    expect(buildPdfData({ ...base, subject: "   " }).subject).toBeNull();
+    expect(buildPdfData(base).subject).toBeNull();
+  });
 });
 
 describe("changedSince", () => {
@@ -93,9 +100,9 @@ describe("changedSince", () => {
     const now = data([item({ id: "a", title: "Presa", unitPrice: 60 })]);
     expect(changedSince(now, sent)).toBe(true);
   });
-  it("cambiano solo data, numero o dati dell'impresa: non modificato", () => {
+  it("cambiano solo data, numero, oggetto o dati dell'impresa: non modificato", () => {
     const sent = data([item({ id: "a", title: "Presa", unitPrice: 50 })]);
-    const now = { ...sent, date: "2027-01-02", number: "2027-004", business: { ...sent.business, phone: "333" } };
+    const now = { ...sent, date: "2027-01-02", number: "2027-004", subject: "Rifacimento bagno", business: { ...sent.business, phone: "333" } };
     expect(changedSince(now, sent)).toBe(false);
   });
   it("cambia il luogo dei lavori: modificato; cambiano solo indirizzo o dati fiscali del cliente: no", () => {

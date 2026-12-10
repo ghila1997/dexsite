@@ -8,6 +8,8 @@ export function pdfResponse(pdf: Buffer, data: QuotePdfData): Response {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="${name.replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
       "X-File-Name": encodeURIComponent(name),
+      // L'oggetto scritto nel PDF: il pannello di invio lo mostra e lo fa correggere.
+      "X-Subject": encodeURIComponent(data.subject ?? ""),
       "Cache-Control": "private, no-store",
     },
   });
