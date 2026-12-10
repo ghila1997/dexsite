@@ -73,53 +73,63 @@
 - Al primo accesso il primo preventivo guidato sui tasti veri (registra, Fine, voce, Salva, Anteprima), poi "Per iniziare" in Home; "Rivedi la guida" in Impostazioni ([docs/guida](docs/guida/README.md)).
 - **Finito quando**: un account nuovo arriva al primo preventivo senza spiegazioni da fuori. Provata in locale, tranne la registrazione vera (da provare sul telefono).
 
-## Tappa 9 — App negli store (da fare)
-
-Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android e iPhone) con Capacitor". Dopo la prova di Stripe in sandbox e prima del lancio; il nome (Dexsite) serve per la 9b-9d: identificativo dell'app negli store in [notes/rebrand-dexsite.md](notes/rebrand-dexsite.md).
-
-- **9a Prova di fattibilità.** App minima su telefono vero, Android e iPhone (si annota il modello e la versione di iOS): apre Dexsite, registra più vocali con schermo bloccato e cambio di app, lavora in modalità aereo, gesti come sul sito. Criteri scritti nella decisione. Sblocca la scelta tra "l'app contiene i file" e "apre il sito online". Non serve ancora: pagamenti, schede store.
-  - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
-- **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac).
-  - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
-- **9c Pagamento negli store.** Acquisto nell'app con Apple e Google tramite RevenueCat, Stripe resta sul sito (decisione "Pagamento negli store" in [DECISIONS.md](DECISIONS.md)); `billing` sa da dove arriva il pagamento; schermata Abbonamento che per chi paga dagli store porta alle impostazioni del telefono. Prima di costruire si verificano commissioni e contratti ufficiali.
-  - **Finito quando**: dall'app compro l'abbonamento e l'accesso si attiva.
-- **9d Pubblicazione.** Account sviluppatore, schede degli store, privacy, test chiuso su Google, TestFlight su Apple, revisione.
-  - **Finito quando**: l'app è scaricabile dagli store.
-
 ## Ordine da qui in avanti
 
-Decisione: [DECISIONS.md](DECISIONS.md), voce "Prova gratuita prima della partita IVA, poi forfettario". Prima la prova gratuita con artigiani veri (tappa 10), poi i pagamenti veri (tappa 11), poi la pubblicazione negli store (9c-9d). La prova di fattibilità e il guscio dell'app (9a-9b) si possono fare durante la tappa 10.
+Decisione: [DECISIONS.md](DECISIONS.md), voce "Partenza dagli store: prova con TestFlight e test chiuso, lancio pubblico con i pagamenti". I tester installano l'app dagli store fin dalla prova gratuita, con i canali di prova di Apple e Google; la pubblicazione per tutti arriva insieme ai pagamenti veri. Ordine: 9a → 9b → 9t → 10 → 11 → 12 → 13. Gli account sviluppatore sono intestati all'utente come persona fisica.
+
+## Tappa 9 — App negli store (in corso)
+
+Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android e iPhone) con Capacitor". Identificativo dell'app negli store in [notes/rebrand-dexsite.md](notes/rebrand-dexsite.md).
+
+- **9a Prova di fattibilità.** App minima su telefono vero, Android e iPhone (si annota il modello e la versione di iOS): apre Dexsite, registra più vocali con schermo bloccato e cambio di app, lavora in modalità aereo, gesti come sul sito. Criteri scritti nella decisione. Sblocca la scelta tra "l'app contiene i file" e "apre il sito online". Il progetto di prova c'è già in `apps/mobile` (fuori dal repo). Non serve ancora: pagamenti, schede store.
+  - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
+- **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac). Dentro: i componenti nativi dei Pareri (segnalazione dopo uno screenshot, voto dello store, vedi [docs/pareri](docs/pareri/README.md)).
+  - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
+- **9t Canali di prova.** Account sviluppatore Apple (99 $/anno) e Google (25 $), a nome dell'utente come persona fisica; TestFlight con link pubblico su iPhone, test chiuso di Google Play su Android (per gli account personali nuovi Google chiede circa 12 tester per 14 giorni prima di pubblicare: da verificare sul testo ufficiale); schede minime, privacy e pagina di supporto (`/supporto`) già pronte. TestFlight dice presto se Apple accetta l'app che apre il sito (linea guida sulle funzioni minime).
+  - **Finito quando**: un tester installa l'app da TestFlight e da Google Play con un link e si registra.
 
 ## Tappa 10 — Prova gratuita con i primi artigiani (in corso)
 
 - Abbonamento spento online (`BILLING_ENABLED` assente): nessun banner, nessun blocco; Impostazioni › Abbonamento dice "Versione di prova · gratuita, tutto incluso" e che prima di far pagare si avvisa con largo anticipo.
-- Prima di invitare: email di conferma e "password dimenticata" col nostro mittente e senza il limite orario di Supabase (dominio + SMTP), privacy e condizioni minime per una prova gratuita, un modo semplice per mandare un parere (fatto il 2026-12-10: modulo Pareri, [docs/pareri](docs/pareri/README.md); mancano le variabili della mail su Vercel).
+- Pronto per invitare: email di conferma e "password dimenticata" in italiano con il marchio, mittente `noreply@mail.dexsite.it` via Resend ([docs/auth](docs/auth/README.md)); privacy e condizioni per la prova; Pareri con la mail a info@dexsite.it ([docs/pareri](docs/pareri/README.md)).
+- I tester installano l'app dai canali di prova della 9t (il sito resta per chi non può).
+- **Invita un collega, fase 1** (modulo Inviti): link personale da condividere dal telefono, in Impostazioni e una sola volta dopo il primo preventivo inviato; il link apre una pagina del sito che tiene il codice e porta a registrazione e download; si salva chi ha invitato chi. Nessun premio. Serve anche a trovare i tester che Google chiede.
 - 5–10 artigiani veri usano l'app sui loro sopralluoghi; si annota cosa usano, dove si bloccano e se pagherebbero.
 - **Finito quando**: almeno 3 artigiani hanno fatto preventivi veri con l'app per qualche settimana e almeno uno dice che pagherebbe.
 
-## Tappa 11 — Pagamenti veri (forfettario)
+## Tappa 11 — Pagamenti veri (forfettario, sito e store)
 
 - **Dal commercialista**: apertura della partita IVA in regime forfettario, codice ATECO e contributi INPS (gestione commercianti con minimi fissi o gestione separata in percentuale), conferma di Fatture in Cloud per la fattura elettronica (vedi [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)), vendita anche ai privati.
 - **Già costruito (spento)**: dati di fatturazione chiesti nell'app prima di pagare (azienda o privato, controllati), riepilogo, Stripe solo per la carta, "Dati di fatturazione" e "Pagamenti e fatture", prezzi senza IVA, fattura elettronica con Fatture in Cloud a ogni pagamento (vedi [docs/abbonamento/README.md](docs/abbonamento/README.md)).
+- **Acquisto nell'app (ex 9c)**: abbonamento con Apple e Google tramite RevenueCat, Stripe resta sul sito (decisione "Pagamento negli store" in [DECISIONS.md](DECISIONS.md)); `billing` sa da dove arriva il pagamento; per chi paga dagli store la schermata Abbonamento porta alle impostazioni del telefono. Prima di costruire si verificano commissioni e contratti ufficiali ([notes/regole-store.md](notes/regole-store.md)). Da chiarire col commercialista: come si fattura quello che incassano Apple e Google.
 - **Fatture in Cloud**: account con fattura elettronica e accesso per i programmi, azienda in forfettario; mettere `FIC_ACCESS_TOKEN`, `FIC_COMPANY_ID`, `FIC_VAT_ID` e provare la prima fattura vera (campi, aliquota 0%, marca da bollo) con il commercialista.
 - **Condizioni di vendita** con il recesso di 14 giorni per i privati.
-- **Prezzi nuovi: 29 € al mese e 290 € all'anno** (deciso il 2026-12-10: in forfettario senza IVA resta lo stesso incasso di 35 € IVA inclusa). Su Stripe vanno creati due prezzi nuovi e messi in `STRIPE_PRICE_ID` e `STRIPE_PRICE_ID_ANNUAL`; poi testi, test e una voce in DECISIONS.md.
-- **Account Stripe vero** con i dati fiscali, prezzi reali, webhook, pagina di presentazione; nome e marchio definitivi.
+- **Prezzi nuovi: 29 € al mese e 290 € all'anno** (deciso il 2026-12-10: in forfettario senza IVA resta lo stesso incasso di 35 € IVA inclusa). Su Stripe vanno creati due prezzi nuovi e messi in `STRIPE_PRICE_ID` e `STRIPE_PRICE_ID_ANNUAL`, e gli stessi prezzi negli store; poi testi, test e una voce in DECISIONS.md.
+- **Account Stripe vero** con i dati fiscali, prezzi reali, webhook, pagina di presentazione.
 - **Passaggio dei tester**: avviso in app e per email almeno 2 settimane prima; la data di fine prova di chi ha provato si sposta (30 giorni dal lancio) o si offre un prezzo da fondatore; poi `BILLING_ENABLED=true`.
-- **Finito quando**: il primo artigiano paga con la sua carta, riceve la fattura elettronica e lo stato si riflette nell'app.
+- **Finito quando**: il primo artigiano paga dall'app (Apple o Google) o dal sito, riceve la fattura elettronica e lo stato si riflette nell'app.
+
+## Tappa 12 — Lancio pubblico negli store (ex 9d)
+
+- Schede complete degli store (testi, immagini, categoria), revisione completa di Apple e Google, pubblicazione per tutti; i tester passano dalla versione di prova a quella pubblica.
+- **Finito quando**: l'app è scaricabile da tutti dagli store e si può abbonare.
+
+## Tappa 13 — Invita un collega, fase 2 (con i primi abbonati)
+
+- "Un mese gratis a te e al tuo collega" quando il collega paga il primo mese; il mese si dà con i permessi in regalo di RevenueCat, che valgono qualunque sia il pagamento (Apple, Google, Stripe); al massimo 12 mesi accumulati; niente premio tra account con la stessa carta o lo stesso telefono. Valgono anche gli inviti fatti nella fase 1.
+- **Finito quando**: un collega invitato paga e tutti e due vedono il mese gratis nell'app.
 
 ## Esplicitamente rimandato
 
 - Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario
-- Team, inviti e ruoli (utente singolo per ora)
+- Team e ruoli, cioè più persone nello stesso account (utente singolo per ora). Gli inviti tra colleghi sono un'altra cosa: modulo Inviti, tappe 10 e 13
 - Admin/back-office, API pubblica, analytics
 - Billing a consumo
 
 ## Da chiudere prima del lancio
 
 - Ambiente di prova separato dalla produzione, codice e database: ogni modifica su un branch con il suo indirizzo di prova e un database di prova, agli utenti solo dopo il via ([notes/ambiente-di-prova.md](notes/ambiente-di-prova.md))
-- Dominio proprio + SMTP personalizzato (es. Resend, piano gratuito): email di conferma e "password dimenticata" in italiano e col nostro mittente, senza il limite di poche email all'ora di Supabase (pagine e flusso ci sono già: [docs/auth](docs/auth/README.md))
-- Privacy e condizioni: completare le parti tra [ ] e farle verificare a un professionista
+- Privacy e condizioni: testo completo (2026-12-10), da far verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
-- Intestatario degli account Apple e Google e forma legale con cui pubblicare e incassare (vedi tappa 9)
-- Nome e marchio scelti: **Dexsite** (decisione "Nome Dexsite e marchio" in [DECISIONS.md](DECISIONS.md)), già nell'app. Restano: comprare dexsite.it e dexsite.app, deposito del marchio, e gli altri posti dove c'è ancora il vecchio nome ([notes/rebrand-dexsite.md](notes/rebrand-dexsite.md)). Pagina di presentazione per Stripe e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)
+- Intestatario degli account Apple e Google: l'utente come persona fisica (deciso 2026-12-10); forma legale con cui incassare alla tappa 11
+- Nome e marchio scelti: **Dexsite** (decisione "Nome Dexsite e marchio" in [DECISIONS.md](DECISIONS.md)), già nell'app. Restano: comprare dexsite.app (dexsite.it c'è, con info@dexsite.it e mail.dexsite.it su Resend), deposito del marchio, e gli altri posti dove c'è ancora il vecchio nome ([notes/rebrand-dexsite.md](notes/rebrand-dexsite.md)). Pagina di presentazione per Stripe e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)
