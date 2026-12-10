@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { getBillingEnv, loadCurrentPlan, type CurrentPlan } from "@/lib/stripe";
+import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
-import { Icon, type IconName } from "@/modules/aspetto/icons";
+import { Icon } from "@/modules/aspetto/icons";
+import { PortalLink, PortalRow } from "@/modules/abbonamento/portal-row";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
@@ -42,6 +43,7 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
   // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
   const waiting = esito === "ok" && (access.kind === "trial" || access.kind === "expired");
   const plan = paying && row?.stripe_subscription_id ? await currentPlan(row.stripe_subscription_id) : null;
+  const yearPrice = plan && plan.interval !== "year" ? await annualPrice() : null;
 
   const errors = (
     <>
@@ -75,7 +77,7 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     );
   if (access.kind === "trial") return <Trial access={access} now={now} errors={errors} />;
   if (access.kind === "expired") return <Expired lapsed={!!access.lapsed} errors={errors} />;
-  return <Active access={access} plan={plan} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
+  return <Active access={access} plan={plan} yearPrice={yearPrice} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
 }
 
 /** In prova: quanti giorni restano e cosa succede alla fine. I piani stanno nella pagina dopo. */
@@ -178,7 +180,7 @@ function Expired({ lapsed, errors }: { lapsed: boolean; errors: ReactNode }) {
 }
 
 /** Abbonato: piano, prossimo addebito, carta e le scorciatoie verso Stripe. */
-function Active({ access, plan, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; now: Date; canManage: boolean; errors: ReactNode }) {
+function Active({ access, plan, yearPrice, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; yearPrice: number | null; now: Date; canManage: boolean; errors: ReactNode }) {
   const year = plan?.interval === "year";
   const state = access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : "Attivo";
   return (
@@ -212,7 +214,16 @@ function Active({ access, plan, now, canManage, errors }: { access: Access; plan
         <ul className="tile group rows">
           {access.kind === "past_due" && <PortalRow flow="card" icon="card" title="Aggiorna la carta" sub="Il pagamento non è riuscito" />}
           {plan && !year && access.kind !== "ending" && (
-            <PortalRow flow="plan" icon="refresh" title="Passa all'annuale" sub="2 mesi gratis: paghi solo la differenza" />
+            <PortalRow
+              flow="plan"
+              icon="refresh"
+              title="Passa all'annuale"
+              sub={
+                yearPrice && plan
+                  ? `${euro(yearPrice)} all'anno invece di ${euro(plan.amount * 12)}: due mesi gratis`
+                  : "Un anno intero con due mesi gratis"
+              }
+            />
           )}
           {year && access.kind !== "ending" && <PortalRow flow="plan" icon="refresh" title="Cambia piano" sub="Mensile o annuale" />}
           <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />
@@ -231,34 +242,11 @@ function Active({ access, plan, now, canManage, errors }: { access: Access; plan
       </section>
 
       {canManage && access.kind !== "ending" && (
-        <form action="/api/billing/portal" method="post" className="sub-cancel">
-          <input type="hidden" name="flow" value="cancel" />
-          <button type="submit" className="link">
-            Disdici abbonamento
-          </button>
-        </form>
+        <PortalLink flow="cancel" className="sub-cancel">
+          Disdici abbonamento
+        </PortalLink>
       )}
     </>
-  );
-}
-
-function PortalRow({ flow, icon, title, sub }: { flow: string; icon: IconName; title: string; sub: string }) {
-  return (
-    <li>
-      <form action="/api/billing/portal" method="post">
-        <input type="hidden" name="flow" value={flow} />
-        <button type="submit" className="row-open">
-          <span className="set-ico" aria-hidden="true">
-            <Icon name={icon} size={18} />
-          </span>
-          <span className="row-text">
-            <span className="row-title">{title}</span>
-            <span className="row-sub">{sub}</span>
-          </span>
-          <Icon name="next" />
-        </button>
-      </form>
-    </li>
   );
 }
 
@@ -272,6 +260,14 @@ function Check({ icon, children }: { icon: "check" | "lock"; children: ReactNode
 }
 
 const brand = (b: string) => (b === "amex" ? "Amex" : b === "mastercard" ? "Mastercard" : b.charAt(0).toUpperCase() + b.slice(1));
+
+async function annualPrice() {
+  try {
+    return (await loadPlanPrices(getBillingEnv()))?.year ?? null;
+  } catch {
+    return null;
+  }
+}
 
 async function currentPlan(subscriptionId: string) {
   try {
