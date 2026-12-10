@@ -31,6 +31,8 @@ type TriggerProps = Props & {
   /** "slot": a destra nella barra in basso del sopralluogo, icona con la scritta sotto. */
   variant: "slot";
   label?: string;
+  /** Tasto acceso dalla guida al primo accesso (`data-guide`): solo quello della scheda del sopralluogo. */
+  guide?: boolean;
   /** Se c'e', il pulsante e' spento e dice perche'. */
   disabledReason?: string;
   /** Righe che impediscono l'invio (costo d'acquisto mancante o prezzo sotto il costo): il pannello le elenca e basta. */
@@ -39,12 +41,12 @@ type TriggerProps = Props & {
   inspectionId?: string;
 };
 
-export function SendQuote({ quoteId, warnings, missingBusiness, options, variant, label = "Invia al cliente", disabledReason, blockers = [], inspectionId }: TriggerProps) {
+export function SendQuote({ quoteId, warnings, missingBusiness, options, variant, label = "Invia al cliente", guide = false, disabledReason, blockers = [], inspectionId }: TriggerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {variant === "slot" && (
-        <button type="button" className="dock-slot acc" aria-label={label} title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)}>
+        <button type="button" className="dock-slot acc" aria-label={label} title={disabledReason} disabled={!!disabledReason} onClick={() => setOpen(true)} data-guide={guide ? "send" : undefined}>
           <Icon name="share" />
           Invia
         </button>
@@ -70,7 +72,7 @@ export function SendQuote({ quoteId, warnings, missingBusiness, options, variant
 function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlocker[]; inspectionId?: string; onClose: () => void }) {
   return (
     <Sheet title="Invia al cliente" onClose={onClose}>
-      <div className="stack send-sheet">
+      <div className="stack send-sheet" data-guide="send-stop">
         <h2>Prima di inviare</h2>
         <p>Indica i costi mancanti: sono la soglia minima del prezzo.</p>
         <ul className="warn-list">
@@ -167,7 +169,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
 
   return (
     <Sheet title="Invia al cliente" onClose={onClose}>
-      <div className="stack send-sheet">
+      <div className="stack send-sheet" data-guide="send-sheet">
         <h2>Invia al cliente</h2>
 
         {warnings > 0 && (
@@ -210,7 +212,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
 
         {needsSub && (
           <>
-            <p role="alert" className="error">
+            <p role="alert" className="error" data-guide="send-stop">
               Abbonamento non attivo: per inviare il preventivo abbonati. Puoi sempre guardarlo con Anteprima.
             </p>
             <a className="btn" href="/app/tu/abbonamento">
@@ -225,7 +227,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
         )}
         {failed && (
           <>
-            <p role="alert" className="error">
+            <p role="alert" className="error" data-guide="send-stop">
               Impossibile preparare il PDF.
             </p>
             <button
@@ -250,12 +252,12 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
               <Icon name="eye" size={20} /> Vedi PDF
             </a>
             {ready.canShare ? (
-              <button type="button" className="btn" onClick={() => void share()} disabled={busy}>
+              <button type="button" className="btn" onClick={() => void share()} disabled={busy} data-guide="share">
                 <Icon name="share" size={20} /> {busy ? "Attendere…" : "Condividi"}
               </button>
             ) : (
               <>
-                <a className="btn" href={ready.url} download={ready.file.name} onClick={() => setDownloaded(true)}>
+                <a className="btn" href={ready.url} download={ready.file.name} onClick={() => setDownloaded(true)} data-guide="share" data-kind="download">
                   <Icon name="down" size={20} /> Scarica PDF
                 </a>
                 {downloaded && (

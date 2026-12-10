@@ -5,7 +5,7 @@ import { getBillingEnv, loadReceipts, type Receipt } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
-import { accessOf, day } from "@/modules/abbonamento/access";
+import { day } from "@/modules/abbonamento/access";
 import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
 import { euro } from "@/modules/abbonamento/plan";
 import { SubHeader } from "@/modules/tu/sub-header";
@@ -45,7 +45,6 @@ async function Receipts({ searchParams }: { searchParams: Search }) {
       </p>
     );
   const d = data.details;
-  const until = accessOf(row, now).until;
   const years = groupByYear(data.receipts);
   return (
     <>
@@ -77,7 +76,10 @@ async function Receipts({ searchParams }: { searchParams: Search }) {
       </section>
 
       {years.length === 0 ? (
-        <p className="muted center">{until ? `La prima ricevuta arriverà il ${day(until, now)}.` : "Nessuna ricevuta, per ora."}</p>
+        <section className="tile stack-xs center">
+          <b>Nessuna ricevuta</b>
+          <span className="muted">Le ricevute dei pagamenti compariranno qui.</span>
+        </section>
       ) : (
         years.map(([year, list]) => (
           <section key={year} className="stack-xs">

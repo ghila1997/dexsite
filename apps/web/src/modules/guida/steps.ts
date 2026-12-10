@@ -3,15 +3,15 @@
  * Ogni passo accende un tasto vero dell'app (attributo `data-guide`); toccandolo si fa la cosa e si va avanti.
  */
 
-export const GUIDE_STEPS = ["welcome", "record", "stop", "item", "save", "preview", "done", "finished"] as const;
+export const GUIDE_STEPS = ["welcome", "record", "stop", "item", "save", "more", "preview", "send", "done", "finished"] as const;
 export type GuideStep = (typeof GUIDE_STEPS)[number];
 
 export function toGuideStep(v: unknown): GuideStep {
   return (GUIDE_STEPS as readonly unknown[]).includes(v) ? (v as GuideStep) : "finished";
 }
 
-/** I passi con un tasto da toccare, in ordine (numerati "Passo 1 di 5"). */
-export const TAP_STEPS = ["record", "stop", "item", "save", "preview"] as const;
+/** I passi con un tasto da toccare, in ordine. */
+export const TAP_STEPS = ["record", "stop", "item", "save", "more", "preview", "send"] as const;
 export type TapStep = (typeof TAP_STEPS)[number];
 
 /** Dopo il tocco sul tasto acceso del passo. */
@@ -24,12 +24,12 @@ export type Hint = { title: string; text: string };
 
 /**
  * Accesi senza far andare avanti (il passo salvato resta): riprova, lettura del vocale, cliente e luogo dei lavori
- * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva.
+ * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva, Invia prima di Condividi.
  */
-export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price";
+export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price" | "sendOpen";
 type Lit = TapStep | AsideStep;
 
-export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken", Hint> = {
+export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken" | "download" | "sendWait" | "sendStop", Hint> = {
   record: { title: "Tocca qui e racconta un lavoro", text: "Come lo spiegheresti a un collega: cliente, via, cosa c'è da fare e le misure." },
   stop: {
     title: "Sto registrando: parla adesso",
@@ -62,7 +62,19 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNe
   clientKnown: { title: "Conferma il cliente", text: "L'ho riconosciuto dal vocale: tocca Conferma. Se non è lui, tocca il nome e scegline un altro." },
   placeSpoken: { title: "Il luogo dei lavori", text: "È quello che hai detto: tocca Conferma, o toccalo per correggerlo." },
   saveOnly: { title: "Tocca Salva", text: "La voce è aggiornata e il totale si ricalcola da solo." },
-  preview: { title: "Tocca Anteprima", text: "Vedi il preventivo in PDF come lo riceverà il cliente. Da Invia lo mandi su WhatsApp o per email." },
+  more: {
+    title: "Altro da aggiungere? Registra un altro vocale",
+    text: "Le voci nuove si aggiungono a queste, anche tra qualche giorno quando riapri il sopralluogo. Se per ora hai finito, tocca Avanti.",
+  },
+  preview: { title: "Tocca Anteprima", text: "Vedi il preventivo in PDF come lo riceverà il cliente. Poi torna qui." },
+  sendOpen: { title: "Tocca Invia", text: "Da qui il preventivo parte per il cliente. Prima controlli l'oggetto e come vede i prezzi." },
+  send: {
+    title: "Tocca Condividi e scegli l'app",
+    text: "WhatsApp, email o un'altra app: si apre il menu del telefono con il PDF già allegato. Per provare, mandalo a te stesso.",
+  },
+  download: { title: "Tocca Scarica PDF", text: "Poi allegalo a un'email o a WhatsApp. Per provare, mandalo a te stesso." },
+  sendWait: { title: "Preparo il PDF", text: "Pochi secondi, poi tocca Condividi." },
+  sendStop: { title: "Prima di inviare", text: "Leggi cosa chiede il pannello e sistemalo, poi torna su Invia." },
   noMic: {
     title: "Serve il microfono",
     text: "Se il telefono lo chiede, tocca Consenti. Se l'hai negato: su iPhone Impostazioni › Safari › Microfono; su Android tocca il lucchetto accanto all'indirizzo › Autorizzazioni.",
@@ -78,6 +90,8 @@ const SELECTORS: Partial<Record<Lit, string>> = {
   newClient: '[data-guide="new-client"]',
   clientSave: '[data-guide="client-save"]',
   addressSave: '[data-guide="address"] [type="submit"]',
+  sendOpen: '[data-guide="send"]',
+  send: '[data-guide="share"]',
 };
 const sel = (s: Lit) => SELECTORS[s] ?? `[data-guide="${s}"]`;
 const kindIs = (s: Lit, kind: string) => `${sel(s)}[data-kind="${kind}"]`;
@@ -139,16 +153,30 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
       // Salva sta in fondo: il fumetto sopra; «Ricorda nel listino» e' sotto il nome, in alto, e resta in vista.
       if (has(sel("save"))) return { kind: "tap", step: "save", selector: sel("save"), hint: has(`[data-guide="catalog"]`) ? HINTS.save : HINTS.saveOnly };
       return has(sel("item")) ? tap("item") : null;
+    case "more":
+      if (!onInspection) return null;
+      if (has(sel("stop"))) return tap("stop");
+      // Il microfono della scheda, con Avanti nel fumetto: registrare un altro vocale e' facoltativo.
+      return has(sel("again")) ? tap("more") : null;
     case "preview":
+      // Registra un altro vocale (dal passo prima): si accende Fine, senza andare avanti.
+      if (has(sel("stop"))) return tap("stop");
       return has(sel("preview")) ? tap("preview") : null;
+    case "send":
+      if (has(sel("stop"))) return tap("stop");
+      // Nel pannello di Invia: Condividi (o Scarica PDF dove il telefono non condivide file) fa andare avanti.
+      if (has(sel("send"))) return { ...tap("send"), ...(has(kindIs("send", "download")) ? { hint: HINTS.download } : {}) } as View;
+      // Il pannello chiede qualcosa (costi mancanti, abbonamento, PDF non riuscito) o sta preparando il PDF.
+      if (has(`[data-guide="send-stop"]`)) return { kind: "info", hint: HINTS.sendStop, number: 9 };
+      if (has(`[data-guide="send-sheet"]`)) return { kind: "info", hint: HINTS.sendWait, number: 9 };
+      return has(sel("sendOpen")) ? tap("sendOpen") : null;
     default:
       return null;
   }
 }
 
-/** Numero del passo nel fumetto ("Passo 3 di 5"). */
-/** Numero nel fumetto, su 7: registra, Fine, cliente, luogo, voce, Salva, Anteprima. */
-export const STEP_COUNT = 7;
+/** Numero nel fumetto, su 9: registra, Fine, cliente, luogo, voce, Salva, altri vocali, Anteprima, Invia. */
+export const STEP_COUNT = 9;
 const NUMBER: Record<Lit, number> = {
   record: 1,
   stop: 2,
@@ -162,7 +190,10 @@ const NUMBER: Record<Lit, number> = {
   item: 5,
   price: 6,
   save: 6,
-  preview: 7,
+  more: 7,
+  preview: 8,
+  sendOpen: 9,
+  send: 9,
 };
 export const stepNumber = (s: Lit) => NUMBER[s];
 

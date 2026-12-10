@@ -142,7 +142,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
               </button>
             )}
           </span>
-          <SendQuote {...sendProps} variant="slot" label={quote.sent ? "Invia di nuovo al cliente" : "Invia al cliente"} disabledReason={waitReason} />
+          <SendQuote {...sendProps} variant="slot" guide label={quote.sent ? "Invia di nuovo al cliente" : "Invia al cliente"} disabledReason={waitReason} />
         </nav>
       </div>
 

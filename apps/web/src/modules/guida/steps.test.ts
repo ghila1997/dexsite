@@ -12,8 +12,10 @@ describe("guida", () => {
 
   it("i passi in ordine, poi la fine", () => {
     expect(nextStep("record")).toBe("stop");
-    expect(nextStep("save")).toBe("preview");
-    expect(nextStep("preview")).toBe("done");
+    expect(nextStep("save")).toBe("more");
+    expect(nextStep("more")).toBe("preview");
+    expect(nextStep("preview")).toBe("send");
+    expect(nextStep("send")).toBe("done");
   });
 
   it("accende il tasto del passo se c'e'", () => {
@@ -73,6 +75,31 @@ describe("guida", () => {
     expect(viewOf("item", scr(sel(`${g("address")} [type="submit"]`, g("place")), true))).toMatchObject({ step: "addressSave" });
     expect(viewOf("item", scr(sel(g("item")), true))).toMatchObject({ step: "item" });
     expect(stepNumber("place")).toBe(4);
+  });
+
+  it("dopo Salva: si puo' registrare un altro vocale, con Avanti", () => {
+    const v = viewOf("more", scr(on("again", "preview"), true));
+    expect(v).toMatchObject({ kind: "tap", step: "more" });
+    expect(advancesOn("more", v)).toBe("more");
+    expect(viewOf("more", scr(on("again"), false))).toBeNull();
+    // Registra davvero: si accende Fine, anche al passo dopo, senza andare avanti.
+    expect(viewOf("preview", scr(on("stop", "preview"), true))).toMatchObject({ step: "stop" });
+    expect(advancesOn("preview", viewOf("preview", scr(on("stop", "preview"), true)))).toBeNull();
+  });
+
+  it("Invia apre il pannello, Condividi fa andare avanti", () => {
+    const open = viewOf("send", scr(on("send"), true));
+    expect(open).toMatchObject({ kind: "tap", step: "sendOpen", hint: { title: "Tocca Invia" } });
+    expect(advancesOn("send", open)).toBeNull();
+    const share = viewOf("send", scr(on("send", "share"), true));
+    expect(share).toMatchObject({ kind: "tap", step: "send" });
+    expect(advancesOn("send", share)).toBe("send");
+    const g = (n: string) => `[data-guide="${n}"]`;
+    const sel = (...p: string[]) => (s: string) => p.includes(s);
+    expect(viewOf("send", scr(sel(g("share"), `${g("share")}[data-kind="download"]`), true))).toMatchObject({ hint: { title: "Tocca Scarica PDF" } });
+    expect(viewOf("send", scr(on("send", "send-sheet"), true))).toMatchObject({ kind: "info", hint: { title: "Preparo il PDF" } });
+    expect(viewOf("send", scr(on("send", "send-sheet", "send-stop"), true))).toMatchObject({ kind: "info", hint: { title: "Prima di inviare" } });
+    expect(stepNumber("send")).toBe(9);
   });
 
   it("mentre registra il fumetto sta in alto", () => {

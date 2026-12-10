@@ -73,7 +73,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
       const r = el?.getBoundingClientRect();
       const box = r && r.width > 0 ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) } : null;
       // Dentro un pannello (<dialog> modale) il fumetto va nel pannello, se no resterebbe sotto e non toccabile.
-      const host = el?.closest("dialog[open]") ?? document.body;
+      // Anche un fumetto senza tasto (es. "Preparo il PDF" nel pannello di Invia).
+      const host = (el ?? (view?.kind === "info" ? shownEl("dialog[open]") : null))?.closest("dialog[open]") ?? document.body;
       setShown((old) =>
         old.view === view || (JSON.stringify(old.view) === JSON.stringify(view) && JSON.stringify(old.box) === JSON.stringify(box) && old.host === host)
           ? old
@@ -168,6 +169,12 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
             Avanti
           </button>
         )}
+        {/* Registrare un altro vocale e' facoltativo: Avanti passa ad Anteprima. */}
+        {view.kind === "tap" && view.step === "more" && (
+          <button type="button" className="btn small guide-next" onClick={() => void go(nextStep("more"))}>
+            Avanti
+          </button>
+        )}
       </div>
     </div>,
     host,
@@ -186,7 +193,7 @@ function Welcome({ onStart, onLater }: { onStart: () => void; onLater: () => voi
         <Icon name="mic" size={40} />
       </span>
       <h1 id="guide-welcome-title">Il tuo primo preventivo, parlando</h1>
-      <p className="muted">Te lo faccio fare adesso, in 2 minuti. Puoi usare un lavoro vero o inventarlo.</p>
+      <p className="muted">Te lo faccio fare adesso, in pochi minuti. Puoi usare un lavoro vero o inventarlo.</p>
       <ol className="tile guide-list">
         <li>
           <b>Racconti il lavoro</b>
@@ -197,8 +204,8 @@ function Welcome({ onStart, onLater }: { onStart: () => void; onLater: () => voi
           <span className="muted">Misure, quantità, dove</span>
         </li>
         <li>
-          <b>Metti i prezzi e guardi il PDF</b>
-          <span className="muted">Come lo vedrà il cliente</span>
+          <b>Metti i prezzi e lo invii</b>
+          <span className="muted">In PDF, su WhatsApp o per email</span>
         </li>
       </ol>
       <button type="button" className="btn wide guide-go" onClick={onStart}>
@@ -236,7 +243,7 @@ function Done({ inspectionId, onKeep }: { inspectionId: string; onKeep: () => vo
           <Icon name="check" size={28} />
         </span>
         <h2 id="guide-done-title">Fatto: il tuo primo preventivo</h2>
-        <p className="muted">Prima di mandarne uno a un cliente vero, aggiungi i dati della tua impresa e il logo: vanno in testa al PDF.</p>
+        <p className="muted">Ogni volta è così: racconti, metti i prezzi, invii. Prima di mandarne uno a un cliente vero, aggiungi i dati della tua impresa e il logo: vanno in testa al PDF.</p>
         <button type="button" className="btn wide" onClick={onKeep} disabled={busy}>
           Tienilo
         </button>
