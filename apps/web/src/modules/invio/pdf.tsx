@@ -53,6 +53,9 @@ const C = PDF_COLORS;
 export const PAGE = { width: 360, height: 841.89 };
 const PAD_X = 22;
 const NUM_W = 16;
+// Colonne della riga: quantita' e importo (con il prezzo unitario sotto).
+const QTY_W = 58;
+const AMOUNT_W = 80;
 
 const s = StyleSheet.create({
   page: {
@@ -80,33 +83,21 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-start",
   },
-  logo: { width: 150, height: 40, objectFit: "contain", objectPositionX: 0 },
+  // Il logo comanda l'intestazione: fino a 56 pt di altezza, allineato a sinistra.
+  logo: { width: 180, height: 56, objectFit: "contain", objectPositionX: 0, objectPositionY: 0 },
   biz: { fontFamily: "Serif", fontWeight: 600, fontSize: 15, lineHeight: 1.2 },
   docBox: { alignItems: "flex-end" },
   docNum: { fontSize: 10.5, fontWeight: 500, color: C.body },
   head: { marginTop: 16, paddingTop: 12, borderTopWidth: 1.2, borderTopColor: C.ink },
-  subject: { fontFamily: "Serif", fontSize: 20, lineHeight: 1.2, marginBottom: 12 },
+  subjectBox: { marginTop: 14, paddingVertical: 9, paddingHorizontal: 12, backgroundColor: C.tint },
+  subject: { fontFamily: "Serif", fontSize: 15, lineHeight: 1.25 },
   headRow: { flexDirection: "row" },
   headCol: { flex: 1, paddingRight: 10 },
-  // Il totale subito in alto: e' la prima cosa che il cliente cerca.
-  totalBox: {
-    marginTop: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    backgroundColor: C.tint,
-  },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-  },
-  totalBig: { fontFamily: "Serif", fontSize: 24, lineHeight: 1.1 },
-  totalSub: { fontSize: 9.5, color: C.soft, textAlign: "right", marginTop: 4 },
   intro: { marginTop: 16 },
   // Le note per il cliente, una per riga: osservazioni, avvertenze, cose da decidere insieme.
   noteLine: { fontSize: 11, lineHeight: 1.45, color: C.body, marginBottom: 3 },
   firstRule: {
-    marginTop: 16,
+    marginTop: 3,
     borderBottomWidth: 1.2,
     borderBottomColor: C.ink,
   },
@@ -139,12 +130,13 @@ const s = StyleSheet.create({
   lineBody: { flex: 1 },
   lineTitle: { fontSize: 12.5, fontWeight: 500, lineHeight: 1.3 },
   lineSub: { fontSize: 10.5, color: C.soft, marginTop: 1.5, lineHeight: 1.35 },
-  calc: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    marginTop: 4,
-  },
+  qty: { width: QTY_W, fontSize: 12, fontWeight: 600, lineHeight: 1.3, textAlign: "right", paddingLeft: 4 },
+  amountCol: { width: AMOUNT_W, alignItems: "flex-end" },
+  amount: { fontSize: 12, lineHeight: 1.3, textAlign: "right" },
+  unitPrice: { fontSize: 9, color: C.soft, marginTop: 2, textAlign: "right" },
+  colsHead: { flexDirection: "row", marginTop: 16 },
+  colsDesc: { flex: 1, paddingLeft: NUM_W, marginBottom: 0 },
+  colsQty: { fontSize: 8.5, fontWeight: 500, marginBottom: 0 },
   sums: { marginTop: 10 },
   sumRow: {
     flexDirection: "row",
@@ -233,13 +225,14 @@ const plain = (n: number) =>
     useGrouping: "always",
   }).format(n);
 
-/** "42 mq × 12,00 €"; solo la quantita' se il prezzo non si mostra o manca. */
-export function calcText(l: Pick<ClientLine, "quantity" | "unit" | "unitPrice" | "showPrice">, prices: boolean): string {
-  const q = quantityText(l.quantity, l.unit);
-  if (!prices || !l.showPrice || l.unitPrice === null) return q;
+/** Il prezzo unitario sotto l'importo: "12,00 €/mq", "35,00 €/ora"; vuoto se il prezzo non si mostra o manca. */
+export function unitPriceText(l: Pick<ClientLine, "unit" | "unitPrice" | "showPrice">, prices: boolean): string {
+  if (!prices || !l.showPrice || l.unitPrice === null) return "";
+  const labor = laborUnitOf(l.unit);
+  const per = labor ? (labor === "hour" ? "ora" : "giornata") : l.unit?.trim();
   // Spazio indivisibile prima di € (come negli importi): l'euro non va mai a capo da solo.
   const price = `${plain(l.unitPrice)}\u00a0€`;
-  return q ? `${q} × ${price}` : price;
+  return per && !/\s/.test(per) ? `${price}/${per}` : price;
 }
 
 function longDate(iso: string): string {
@@ -262,9 +255,10 @@ function noteText(n: ClientNote): string {
 }
 
 
+/** Una riga in colonne: descrizione, quantita' in grassetto, importo con il prezzo unitario sotto. */
 function Line({ l, n, prices }: { l: ClientLine; n: number | undefined; prices: boolean }) {
-  const calc = calcText(l, prices);
   const amount = prices && l.showPrice && l.amount !== null ? formatEuro(l.amount) : "";
+  const unit = unitPriceText(l, prices);
   return (
     <View style={s.line} wrap={false}>
       <Text style={s.num}>{n ?? ""}</Text>
@@ -274,22 +268,35 @@ function Line({ l, n, prices }: { l: ClientLine; n: number | undefined; prices: 
         {l.includedMaterial !== undefined && (
           <Text style={s.lineSub}>{l.includedMaterial ? `Materiale compreso: ${t(l.includedMaterial)}` : "Materiale compreso"}</Text>
         )}
-        {(calc || amount) && (
-          <View style={s.calc}>
-            <Text style={s.small}>{t(calc)}</Text>
-            <Text>{amount}</Text>
-          </View>
-        )}
       </View>
+      <Text style={s.qty}>{quantityText(l.quantity, l.unit)}</Text>
+      {prices && (
+        <View style={s.amountCol}>
+          <Text style={s.amount}>{amount}</Text>
+          {unit && <Text style={s.unitPrice}>{unit}</Text>}
+        </View>
+      )}
     </View>
   );
 }
 
-function GroupHead({ g }: { g: ClientGroup }) {
+/** Le intestazioni delle colonne, una volta sola sopra le righe. */
+function ColumnsHead({ prices }: { prices: boolean }) {
+  return (
+    <View style={s.colsHead} minPresenceAhead={60}>
+      <Text style={[s.kick, s.colsDesc]}>Descrizione</Text>
+      <Text style={[s.kick, s.qty, s.colsQty]}>Q.tà</Text>
+      {prices && <Text style={[s.kick, s.amountCol, { textAlign: "right" }]}>Importo</Text>}
+    </View>
+  );
+}
+
+function GroupHead({ g, first }: { g: ClientGroup; first?: boolean }) {
   if (!g.label) return null;
   return (
     <View>
-      <View style={s.group}>
+      {/* Il primo gruppo sta subito sotto le intestazioni delle colonne. */}
+      <View style={first ? [s.group, { marginTop: 6 }] : s.group}>
         <Text style={s.groupName}>{cap(t(g.label))}</Text>
         {g.showTotal && <Text style={s.groupTotal}>{formatEuro(g.total)}</Text>}
       </View>
@@ -418,7 +425,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
     <Document title={title} author={b.name ?? undefined} creator="Cantiere" producer="Cantiere" language="it">
       <Page size={PAGE} style={s.page}>
         <View style={s.top}>
-          <View style={{ width: 190 }}>
+          <View style={{ width: 190, minHeight: 56 }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- Image del PDF, non un'immagine HTML */}
             {logo ? <Image style={s.logo} src={{ data: logo.data, format: logo.format }} /> : <Text style={s.biz}>{b.name ? t(b.name) : " "}</Text>}
           </View>
@@ -430,12 +437,6 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
 
         {/* Come nell'intestazione di un preventivo su carta: l'oggetto, poi chi lo fa e per chi, con i dati completi. */}
         <View style={s.head}>
-          {data.subject && (
-            <>
-              <Text style={s.kick}>Oggetto</Text>
-              <Text style={s.subject}>{t(data.subject)}</Text>
-            </>
-          )}
           {(hasBusiness || hasClient) && (
             <View style={s.headRow}>
               <View style={s.headCol}>
@@ -474,15 +475,13 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
           )}
         </View>
 
-        <View style={s.totalBox} wrap={false}>
-          <View style={s.totalRow}>
-            <Text>Totale IVA inclusa</Text>
-            <Text style={s.totalBig}>{formatEuro(q.total)}</Text>
+        {/* L'oggetto dopo chi e per chi, nel riquadro: dice di che lavoro si parla prima delle righe. */}
+        {data.subject && (
+          <View style={s.subjectBox} wrap={false}>
+            <Text style={s.kick}>Oggetto</Text>
+            <Text style={s.subject}>{t(data.subject)}</Text>
           </View>
-          <Text style={s.totalSub}>
-            Imponibile {formatEuro(q.taxable)} + IVA {q.vatRate}%
-          </Text>
-        </View>
+        )}
 
         {q.intro.length > 0 && (
           <View style={s.intro}>
@@ -495,6 +494,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
           </View>
         )}
 
+        {groups.length > 0 && <ColumnsHead prices={prices} />}
         {groups.length > 0 && !groups[0].label && <View style={s.firstRule} />}
 
         {groups.map((g) => {
@@ -506,7 +506,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
             <View key={g.key}>
               {/* Il titolo del gruppo va a capo con la sua prima riga: mai da solo in fondo alla pagina. */}
               <View wrap={false}>
-                <GroupHead g={g} />
+                <GroupHead g={g} first={g === groups[0]} />
                 {first && <Line l={first} n={numbers[first.id]} prices={prices} />}
               </View>
               {rest.map((l) => (
@@ -518,7 +518,7 @@ export function QuotePdf({ data, logo }: { data: QuotePdfData; logo: PdfLogo | n
 
         {/* L'ultima riga e i totali vanno a capo insieme: i totali non restano mai da soli in cima a una pagina. */}
         <View wrap={false}>
-          {lastGroup && lastGroup.lines.length === 1 && <GroupHead g={lastGroup} />}
+          {lastGroup && lastGroup.lines.length === 1 && <GroupHead g={lastGroup} first={lastGroup === groups[0]} />}
           {lastLine && <Line l={lastLine} n={numbers[lastLine.id]} prices={prices} />}
           <Sums data={data} />
           {/* Senza sezioni di testo la firma va con i conti. */}

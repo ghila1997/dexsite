@@ -5,7 +5,7 @@ import type { DocItem } from "@/modules/documento/types";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
 import { buildPdfData, imageFormat } from "./data";
-import { PAGE, calcText, quantityText, renderQuotePdf } from "./pdf";
+import { PAGE, quantityText, renderQuotePdf, unitPriceText } from "./pdf";
 
 // PNG 1x1 valido.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -182,13 +182,16 @@ describe("renderQuotePdf", () => {
     expect(Number(box?.[2])).toBeCloseTo(841.89, 1);
   });
 
-  it("intestazione: oggetto, impresa e cliente con i dati completi, luogo dei lavori, poi il totale", async () => {
+  it("intestazione: impresa e cliente con i dati completi, luogo dei lavori, oggetto, poi le colonne; il totale solo in fondo", async () => {
     const out = text(await renderQuotePdf(sample(3), null));
     expect(out).toMatch(
-      /^Rossi Imbiancature di Niccolò RossiPreventivo n\. 2026-0077 dicembre 2026OGGETTORistrutturazione appartamentoIMPRESARossi Imbiancature di Niccolò RossiVia Garibaldi 12, BergamoP\.IVA IT01234567890333 1234567info@rossi\.itCLIENTEFamiglia D'AngeloVia Verdi 3, BergamoC\.F\. DNGMRA70A01A794XLavori: Via Roma 1, SeriateTotale IVA inclusa/,
+      /^Rossi Imbiancature di Niccolò RossiPreventivo n\. 2026-0077 dicembre 2026IMPRESARossi Imbiancature di Niccolò RossiVia Garibaldi 12, BergamoP\.IVA IT01234567890333 1234567info@rossi\.itCLIENTEFamiglia D'AngeloVia Verdi 3, BergamoC\.F\. DNGMRA70A01A794XLavori: Via Roma 1, SeriateOGGETTORistrutturazione appartamentoNOTE/,
     );
+    expect(out).toContain("DESCRIZIONEQ.TÀIMPORTO");
+    expect(out.match(/Totale IVA inclusa/g)).toHaveLength(1);
     expect(out).toContain("NOTEMuffa sul soffitto: angolo nord.");
-    expect(out).toContain("1 pz × 12,50\u00a0€12,50\u00a0€");
+    // Descrizione, quantita', importo e sotto il prezzo unitario.
+    expect(out).toMatch(/1 pz12,50\u00a0€12,50\u00a0€\/pz/);
   });
 
   it("senza oggetto (lavoro senza titolo, copie vecchie) l'intestazione non lo nomina", async () => {
@@ -280,6 +283,15 @@ describe("renderQuotePdf", () => {
     }
   }, 120_000);
 
+  it("lo sconto compare solo se c'e'", async () => {
+    const d = sample(2);
+    expect(text(await renderQuotePdf(d, null))).toContain("Totale lavori39,50\u00a0€Sconto- 39,50\u00a0€Imponibile");
+    const settings = { ...DEFAULT_SETTINGS, discount: 0 };
+    const none = text(await renderQuotePdf({ ...d, quote: buildClientQuote([item({ title: "Punto luce", quantity: 1, unit: "pz", unitPrice: 70 })], settings) }, null));
+    expect(none).not.toContain("Sconto");
+    expect(none).not.toContain("Totale lavori");
+  });
+
   it("luogo dei lavori a parte solo se diverso dall'indirizzo del cliente", async () => {
     const d = sample(1);
     expect(text(await renderQuotePdf({ ...d, workAddress: " via verdi 3,  Bergamo" }, null))).not.toContain("Lavori:");
@@ -290,15 +302,17 @@ describe("renderQuotePdf", () => {
   });
 });
 
-describe("calcText", () => {
-  const l = { quantity: 3, unit: "pz", unitPrice: 55, showPrice: true };
-  it("quantita' per prezzo, o solo la quantita' se il prezzo non si mostra", () => {
-    expect(calcText(l, true)).toBe("3 pz × 55,00\u00a0€");
-    expect(calcText({ ...l, quantity: 1, unit: "giornate", unitPrice: 1250 }, true)).toBe("1 giornata × 1.250,00\u00a0€");
-    expect(calcText({ ...l, showPrice: false }, true)).toBe("3 pz");
-    expect(calcText(l, false)).toBe("3 pz");
-    expect(calcText({ ...l, unitPrice: null }, true)).toBe("3 pz");
-    expect(calcText({ ...l, quantity: null }, true)).toBe("55,00\u00a0€");
+describe("unitPriceText", () => {
+  it("prezzo unitario con l'unita', vuoto se il prezzo non si mostra", () => {
+    const l = { unit: "pz", unitPrice: 55, showPrice: true };
+    expect(unitPriceText(l, true)).toBe("55,00\u00a0€/pz");
+    expect(unitPriceText({ ...l, unit: "giornate", unitPrice: 1250 }, true)).toBe("1.250,00\u00a0€/giornata");
+    expect(unitPriceText({ ...l, unit: "ore" }, true)).toBe("55,00\u00a0€/ora");
+    expect(unitPriceText({ ...l, unit: "a corpo" }, true)).toBe("55,00\u00a0€");
+    expect(unitPriceText({ ...l, unit: null }, true)).toBe("55,00\u00a0€");
+    expect(unitPriceText({ ...l, showPrice: false }, true)).toBe("");
+    expect(unitPriceText(l, false)).toBe("");
+    expect(unitPriceText({ ...l, unitPrice: null }, true)).toBe("");
   });
 });
 

@@ -86,6 +86,8 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
               Togli
             </button>
           )}
+          {/* Nel PDF il logo sta in alto a sinistra, al massimo 180×56: una foto quadrata viene piccola. */}
+          <span className="small-note">Meglio orizzontale, su fondo bianco o trasparente (PNG).</span>
         </span>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden onChange={(e) => void upload(e.target.files?.[0])} />
       </section>
