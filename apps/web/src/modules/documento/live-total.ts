@@ -20,6 +20,10 @@ export type LiveTotal = {
   missing: boolean;
   /** Cosa mostrare nel prezzo unitario vuoto: la tariffa o il prezzo calcolato. */
   placeholder: string | null;
+  /** Il totale della riga, se si arriva a calcolarlo. */
+  amount: number | null;
+  /** Il conto senza il totale ("8 ore × 40,00 €/ora"), per quando il totale si mostra a parte. */
+  formula: string;
 };
 
 const num = (n: number) => String(n).replace(".", ",");
@@ -30,7 +34,8 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const unitPrice = parseDecimal(d.unitPrice);
   const cost = holdsMaterial(d.kind) ? null : parseDecimal(d.materialCost);
   if (quantity === undefined || unitPrice === undefined || cost === undefined) {
-    return { text: "Scrivi solo numeri (es. 12,50).", missing: true, placeholder: null };
+    const text = "Scrivi solo numeri (es. 12,50).";
+    return { text, formula: text, missing: true, placeholder: null, amount: null };
   }
   const unit = d.unit.trim() || null;
   const f = rowFigures({ kind: d.kind, quantity, unit, unitPrice, materialCost: cost }, pricing);
@@ -42,23 +47,25 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   if (timed) {
     if (f.price === null) {
       const rate = rateFor(timed, pricing);
-      return {
-        text: rate === null ? `Tariffa a ${LABOR_UNIT_PER[timed]} non impostata (Impostazioni › Tariffe e ricarichi): scrivi il prezzo unitario.` : "Scrivi il prezzo unitario.",
-        missing: true,
-        placeholder,
-      };
+      const text = rate === null ? `Tariffa a ${LABOR_UNIT_PER[timed]} non impostata (Impostazioni › Tariffe e ricarichi): scrivi il prezzo unitario.` : "Scrivi il prezzo unitario.";
+      return { text, formula: text, missing: true, placeholder, amount: null };
     }
-    if (quantity === null) return { text: `${each} · scrivi le ${unit}`, missing: true, placeholder };
+    if (quantity === null) {
+      const text = `${each} · scrivi le ${unit}`;
+      return { text, formula: text, missing: true, placeholder, amount: null };
+    }
     const qtyText = quantity === 1 ? `1 ${LABOR_UNIT_PER[timed]}` : `${num(quantity)} ${unit}`;
-    return { text: `${qtyText} × ${each} = ${formatEuro(f.revenue!)}`, missing: false, placeholder };
+    const formula = `${qtyText} × ${each}`;
+    return { text: `${formula} = ${formatEuro(f.revenue!)}`, formula, missing: false, placeholder, amount: f.revenue };
   }
 
   if (f.price === null) {
     const text =
       d.kind === "material" ? "Scrivi il prezzo d'acquisto o il prezzo unitario." : "Senza prezzo: scrivi il prezzo unitario.";
-    return { text, missing: true, placeholder };
+    return { text, formula: text, missing: true, placeholder, amount: null };
   }
-  if (quantity === null) return { text: `A corpo: ${formatEuro(f.price)}`, missing: false, placeholder };
+  if (quantity === null) return { text: `A corpo: ${formatEuro(f.price)}`, formula: "A corpo", missing: false, placeholder, amount: f.price };
   const qtyText = `${num(quantity)}${unit ? ` ${unit}` : ""}`;
-  return { text: `${qtyText} × ${each} = ${formatEuro(f.revenue!)}`, missing: false, placeholder };
+  const formula = `${qtyText} × ${each}`;
+  return { text: `${formula} = ${formatEuro(f.revenue!)}`, formula, missing: false, placeholder, amount: f.revenue };
 }

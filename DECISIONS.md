@@ -761,3 +761,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: richiesta dell'utente ("confusionaria, troppe cose"). Su tre proposte disegnate (il conto in vista e il resto sotto «Altro», linguette, riepilogo da toccare) ha scelto le linguette.
 - **Scartato**: «Altro» richiudibile (proposta A); riepilogo che si modifica toccando i valori (proposta C, un tocco in più per ogni campo).
 
+## 2026-12-10 — Abbinamento al listino: il titolo resta quello detto
+
+- **Cosa**: quando una riga si abbina al listino, il titolo resta quello detto dall'artigiano ("Faretti LED nel controsoffitto"); dal listino arrivano prezzi, unità, tipo e materiale. Il pannello della riga lo dice in una riga piccola sotto il nome («Dal listino · Punto luce», con Cambia e Scollega); "Aggiorna anche nel listino" compare solo se cambi i prezzi. Sostituisce "usa il nome del listino come titolo" della voce sull'abbinamento visibile al listino; le righe già fatte non cambiano.
+- **Perché**: il titolo è quello che legge il cliente, e le parole dette sono più precise del nome generico del listino. Con il nome del listino un abbinamento sbagliato (un faretto preso per un punto luce) restava nascosto dietro un titolo che sembrava giusto.
+- **Scartato**: nome del listino come titolo (preventivi più uniformi, ma meno precisi e con gli errori nascosti); riquadro del listino nella linguetta Prezzo (troppo ingombrante per un'informazione di contorno).
+

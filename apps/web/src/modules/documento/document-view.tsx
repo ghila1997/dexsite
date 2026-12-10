@@ -452,15 +452,8 @@ const KIND: Record<Zone, string> = { items: "riga", tasks: "attività", context:
 
 /** Il costo di una voce, detto come lo pensa l'artigiano per quel tipo. */
 const COST_LABEL: Record<"material" | "expense", string> = {
-  material: "Prezzo d'acquisto (€/unità)",
-  expense: "Costo (€/unità)",
-};
-
-const COST_HELP: Record<ItemKind, string> = {
-  work: "",
-  material: "Prezzo d'acquisto obbligatorio per l'invio. Se il prezzo unitario è vuoto: acquisto più ricarico (Impostazioni › Tariffe e ricarichi).",
-  labor: "Se il prezzo unitario è vuoto si applica la tariffa (Impostazioni › Tariffe e ricarichi).",
-  expense: "Se il prezzo unitario è vuoto la spesa è riaddebitata al costo.",
+  material: "Acquisto €",
+  expense: "Costo €",
 };
 
 type SheetTab = "price" | "details" | "photos";
@@ -471,7 +464,7 @@ function CatalogPick({ catalog, current, onPick, children }: { catalog: CatalogE
   return (
     <ChoicePop
       title="Prendi i prezzi dal listino"
-      className="btn small ghost"
+      className="link"
       options={catalog.map((c) => ({
         value: c.id,
         label: c.name,
@@ -497,6 +490,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState<Place | null>(null);
   const [tab, setTab] = useState<SheetTab>("price");
+  // I valori di prezzo all'apertura: "Aggiorna anche nel listino" compare solo se cambiano.
+  const [start, setStart] = useState<{ draft: RowDraft; withMaterial: boolean } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const formId = useId();
@@ -509,13 +504,15 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setDirty(false);
     setLeaving(null);
     setTab("price");
-    setDraft({
+    const first: RowDraft = {
       kind: item.kind,
       quantity: showNum(item.quantity),
       unit: item.unit ?? "",
       unitPrice: showNum(item.unitPrice),
       materialCost: holdsMaterial(item.kind) ? "" : showNum(item.materialCost),
-    });
+    };
+    setDraft(first);
+    setStart({ draft: first, withMaterial: item.materialIncluded });
     setOpen(true);
   }
 
@@ -569,7 +566,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       }
     }
     const includedMaterial = withMaterial && holdsMaterial(kind) ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
-    if (item.zone === "items" && item.catalogItemId && toCatalog) {
+    if (item.zone === "items" && item.catalogItemId && toCatalog && priceChanged) {
       const sync = catalogPatchFromRow({ kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
       if ("error" in sync) return setError(sync.error);
       const failed = await onUpdateCatalog(item.catalogItemId, sync.patch);
@@ -615,6 +612,15 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   }
 
   const kind = draft?.kind ?? item.kind;
+  // Cambiati tipo, unita', prezzo, costo o materiale compreso (non la quantita', che e' di questo lavoro).
+  const priceChanged =
+    !!draft &&
+    !!start &&
+    (draft.kind !== start.draft.kind ||
+      draft.unit.trim() !== start.draft.unit.trim() ||
+      draft.unitPrice.trim() !== start.draft.unitPrice.trim() ||
+      draft.materialCost.trim() !== start.draft.materialCost.trim() ||
+      withMaterial !== start.withMaterial);
 
   /** Tipo di riga cambiato: vale da Salva. La manodopera resta a tempo se la riga e' a ore o a giornate. */
   function chooseKind(k: ItemKind) {
@@ -800,10 +806,40 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             {number ? `${number}. ` : ""}
             {item.title}
           </strong>
+          {/* Il listino in una riga sotto il nome: da dove vengono i prezzi, o "ricordala" per la prossima volta. */}
           {isItem && (
-            <div className="tabs fill" role="tablist" aria-label="Parti della riga">
+            <div className="catalog-line">
+              {item.catalogItemId ? (
+                <>
+                  <Icon name="book" size={16} />
+                  <span className="catalog-name">
+                    Dal listino · <b>{linked?.name ?? "voce collegata"}</b>
+                  </span>
+                  <CatalogPick catalog={catalog} current={item.catalogItemId} onPick={(id) => void act(() => onLinkCatalog(id))}>
+                    Cambia
+                  </CatalogPick>
+                  <button type="button" className="link" onClick={() => void act(onUnlinkCatalog)}>
+                    Scollega
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="check" data-guide="catalog">
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ricorda nel listino
+                  </label>
+                  {catalog.length > 0 && (
+                    <CatalogPick catalog={catalog} current={null} onPick={(id) => void act(() => onLinkCatalog(id))}>
+                      Prendi dal listino
+                    </CatalogPick>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {isItem && (
+            <div className="line-tabs" role="tablist" aria-label="Parti della riga">
               {(["price", "details", "photos"] as const).map((t) => (
-                <button key={t} type="button" role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
                   {TAB_LABELS[t]}
                   {t === "photos" && photoCount > 0 && <span className="tab-n">{photoCount}</span>}
                 </button>
@@ -813,59 +849,51 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
           <form id={formId} ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
             {isItem && (
               <div className="stack" role="tabpanel" hidden={tab !== "price"}>
-                <div className="tabs fill" role="group" aria-label="Tipo di riga">
-                  {PICK_KINDS.map((k) => (
-                    <button key={k} type="button" className="tab" aria-pressed={pickKind(kind) === k} onClick={() => chooseKind(k)}>
-                      {KIND_LABEL[k]}
-                    </button>
-                  ))}
+                <div className="stack-xs">
+                  <span className="field-label">Tipo</span>
+                  <div className="seg" role="group" aria-label="Tipo di riga">
+                    {PICK_KINDS.map((k) => (
+                      <button key={k} type="button" aria-pressed={pickKind(kind) === k} onClick={() => chooseKind(k)}>
+                        {KIND_LABEL[k]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {pickKind(kind) === "work" && (
-                  // Manodopera a misura (prezzo scritto) o a tempo (tariffa del profilo): un tocco.
-                  <div className="chips-row" role="group" aria-label="Come si conta">
+                  // Manodopera a misura (prezzo scritto) o a tempo (tariffa del profilo, che si vede nel conto).
+                  <div className="chips-row count" role="group" aria-label="Come si conta">
                     <button type="button" className="chip-btn" aria-pressed={kind === "work"} onClick={() => chooseCount(null)}>
                       A misura
                     </button>
-                    {(["ore", "giornate"] as const).map((u) => {
-                      const rate = u === "ore" ? pricing.hourlyRate : pricing.dailyRate;
-                      return (
-                        <button key={u} type="button" className="chip-btn" aria-pressed={kind === "labor" && laborUnitOf(draft?.unit) === laborUnitOf(u)} onClick={() => chooseCount(u)}>
-                          {u === "ore" ? "Ore" : "Giornate"}
-                          {rate !== null ? ` · ${formatEuro(rate)}` : ""}
-                        </button>
-                      );
-                    })}
+                    {(["ore", "giornate"] as const).map((u) => (
+                      <button key={u} type="button" className="chip-btn" aria-pressed={kind === "labor" && laborUnitOf(draft?.unit) === laborUnitOf(u)} onClick={() => chooseCount(u)}>
+                        {u === "ore" ? "A ore" : "A giornate"}
+                      </button>
+                    ))}
                   </div>
                 )}
-                <div className="fields">
-                  <label>
-                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "Quante giornate?" : "Quante ore?") : "Quantità"}
+                {/* I numeri di fila: manodopera a misura su una riga (quantita', unita', prezzo), materiale e spesa su due. */}
+                <div className={kind === "work" ? "fields three" : "fields"} data-guide="price">
+                  <label key="qty">
+                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "Giornate" : "Ore") : "Quantità"}
                     <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
                   </label>
                   {kind === "labor" ? (
-                    <input type="hidden" name="unit" value={draft?.unit ?? ""} />
+                    <input key="unit-hidden" type="hidden" name="unit" value={draft?.unit ?? ""} />
                   ) : (
-                    <label>
+                    <label key={`unit-${kind}`}>
                       Unità
-                      <input key={kind} name="unit" defaultValue={draft?.unit ?? ""} placeholder="mq, ml, pz…" />
+                      <input name="unit" defaultValue={draft?.unit ?? ""} placeholder="mq, pz…" />
                     </label>
                   )}
-                </div>
-                <div className="fields" data-guide="price">
                   {!holdsMaterial(kind) && (
-                    <label>
+                    <label key={`cost-${kind}`}>
                       {COST_LABEL[kind === "material" ? "material" : "expense"]}
-                      <input
-                        key={kind}
-                        name="material_cost"
-                        inputMode="decimal"
-                        defaultValue={draft?.materialCost ?? ""}
-                        placeholder={kind === "material" ? "obbligatorio" : "facoltativo"}
-                      />
+                      <input name="material_cost" inputMode="decimal" defaultValue={draft?.materialCost ?? ""} placeholder={kind === "material" ? "obbligatorio" : "facoltativo"} />
                     </label>
                   )}
-                  <label>
-                    Prezzo unitario (€)
+                  <label key="price">
+                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "€ a giornata" : "€ all'ora") : "Prezzo €"}
                     <input
                       name="unit_price"
                       inputMode="decimal"
@@ -875,82 +903,45 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   </label>
                 </div>
                 {live && (
-                  <p className={live.missing ? "live-total missing num" : "live-total num"} aria-live="polite">
-                    {live.text}
+                  <p className={live.missing ? "conto missing num" : "conto num"}>
+                    {live.formula}
                   </p>
                 )}
-                {COST_HELP[kind] && <span className="muted">{COST_HELP[kind]}</span>}
                 {holdsMaterial(kind) && (
                   <>
-                    <label className="check">
-                      <input type="checkbox" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} /> Materiale compreso nel prezzo
+                    <label className="switch-row">
+                      Materiale compreso
+                      <input type="checkbox" className="switch" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} />
                     </label>
                     {withMaterial && (
-                      <>
+                      <div className="fields">
                         <label>
-                          Costo totale del materiale (€)
+                          Costo materiale (tutto) €
                           <input
                             name="material_cost"
                             inputMode="decimal"
                             defaultValue={holdsMaterial(item.kind) ? showNum(materialTotal(item.materialCost, item.quantity)) : ""}
-                            placeholder="obbligatorio, anche 0"
+                            placeholder="anche 0"
                           />
                         </label>
                         <label>
-                          Descrizione del materiale (facoltativa)
-                          <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="es. pittura lavabile bianca" maxLength={200} />
+                          Quale materiale
+                          <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="facoltativo" maxLength={200} />
                         </label>
-                      </>
+                      </div>
                     )}
                   </>
                 )}
-                {/* Il listino in un riquadro solo: da dove vengono i prezzi e cosa ricordare. */}
-                <div className="catalog-box">
-                  {item.catalogItemId ? (
-                    <>
-                      <span>
-                        <b>Dal listino</b> <span className="muted">· {linked?.name ?? "voce collegata"}</span>
-                      </span>
-                      {item.spokenTitle && (
-                        <span className="muted small-note">
-                          Dettato: «{item.spokenTitle}»
-                        </span>
-                      )}
-                      <label className="check">
-                        <input type="checkbox" checked={toCatalog} onChange={(e) => setToCatalog(e.target.checked)} />
-                        <span className="stack-sm">
-                          <span>Aggiorna anche nel listino</span>
-                          <span className="muted small-note">Prezzi, unità e materiale per i prossimi sopralluoghi. Nome e preventivi esistenti non cambiano.</span>
-                        </span>
-                      </label>
-                      <span className="catalog-btns">
-                        <CatalogPick catalog={catalog} current={item.catalogItemId} onPick={(id) => void act(() => onLinkCatalog(id))}>
-                          Cambia
-                        </CatalogPick>
-                        <button type="button" className="btn small ghost" onClick={() => void act(onUnlinkCatalog)}>
-                          Scollega
-                        </button>
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <label className="check" data-guide="catalog">
-                        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                        <span className="stack-sm">
-                          <span>Ricorda nel listino</span>
-                          <span className="muted small-note">La prossima volta che la detti, prezzo e unità sono già pronti.</span>
-                        </span>
-                      </label>
-                      {catalog.length > 0 && (
-                        <span className="catalog-btns">
-                          <CatalogPick catalog={catalog} current={null} onPick={(id) => void act(() => onLinkCatalog(id))}>
-                            Prendi i prezzi dal listino
-                          </CatalogPick>
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
+                {/* Prezzi cambiati su una riga del listino: si puo' aggiornare anche la voce, per le prossime volte. */}
+                {item.catalogItemId && priceChanged && (
+                  <label className="check">
+                    <input type="checkbox" checked={toCatalog} onChange={(e) => setToCatalog(e.target.checked)} />
+                    <span className="stack-sm">
+                      <span>Aggiorna anche «{linked?.name ?? "la voce"}» nel listino</span>
+                      <span className="muted small-note">Vale per i prossimi sopralluoghi; i preventivi già fatti non cambiano.</span>
+                    </span>
+                  </label>
+                )}
               </div>
             )}
 
@@ -1038,6 +1029,13 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
           )}
           <div className="sheet-foot">
             <ActionMenu title="Altre azioni" actions={moreActions} />
+            {isItem && (
+              // Il totale della riga sempre in vista, anche con la tastiera aperta: cambia mentre si scrive.
+              <span className="foot-total num" aria-live="polite">
+                <small>Totale riga</small>
+                <b className={live?.amount == null ? "warn-text" : undefined}>{live?.amount != null ? formatEuro(live.amount) : "—"}</b>
+              </span>
+            )}
             <button ref={saveRef} type="submit" form={formId} className="btn" data-guide="save">
               Salva
             </button>

@@ -275,7 +275,7 @@ function QuantityStep({
             <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="mq, ml, pz…" />
           </label>
           <label>
-            Prezzo unitario (€)
+            Prezzo (€/unità)
             <input value={priceText} onChange={(e) => setPriceText(e.target.value)} inputMode="decimal" placeholder="facoltativo" />
           </label>
         </div>

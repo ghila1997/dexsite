@@ -56,7 +56,7 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNe
   price: { title: "Scrivi il prezzo", text: "Il conto lo fa l'app. Quando hai finito tocca Avanti." },
   save: {
     title: "Ricordalo nel listino e tocca Salva",
-    text: "Spunta «Ricorda nel listino» qui sopra: la prossima volta che dici questo lavoro il prezzo c'è già.",
+    text: "Spunta «Ricorda nel listino» in alto, sotto il nome: la prossima volta che dici questo lavoro il prezzo c'è già.",
   },
   clientNew: { title: "Crea il cliente", text: "L'ho sentito nel vocale: tocca Crea, nome e indirizzo sono già scritti." },
   clientKnown: { title: "Conferma il cliente", text: "L'ho riconosciuto dal vocale: tocca Conferma. Se non è lui, tocca il nome e scegline un altro." },
@@ -136,8 +136,8 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
     case "save":
       // Prima il prezzo, con Avanti nel fumetto; poi Salva, che sta sempre in fondo al pannello.
       if (has(sel("save")) && !priceDone && has(sel("price"))) return tap("price");
-      // Il fumetto in alto, per lasciare vedere «Ricorda nel listino» che sta sopra Salva.
-      if (has(sel("save"))) return { kind: "tap", step: "save", selector: sel("save"), top: true, hint: has(`[data-guide="catalog"]`) ? HINTS.save : HINTS.saveOnly };
+      // Salva sta in fondo: il fumetto sopra; «Ricorda nel listino» e' sotto il nome, in alto, e resta in vista.
+      if (has(sel("save"))) return { kind: "tap", step: "save", selector: sel("save"), hint: has(`[data-guide="catalog"]`) ? HINTS.save : HINTS.saveOnly };
       return has(sel("item")) ? tap("item") : null;
     case "preview":
       return has(sel("preview")) ? tap("preview") : null;

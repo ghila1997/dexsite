@@ -30,12 +30,12 @@ const find = (rows: PlannedInsert[], re: RegExp) => voci(rows).find((r) => re.te
 
 const CASES: Case[] = [
   {
-    name: "parole diverse dal listino: abbinata (o proposta) e parole dette conservate",
+    name: "parole diverse dal listino: abbinata (o proposta), il titolo resta quello detto",
     transcript: "In cucina mettiamo tre prese tedesche vicino al piano di lavoro.",
     check: (rows) => {
       const r = voci(rows).find((x) => x.catalogItemId === "cat-presa" || x.catalogGuessId === "cat-presa");
       if (!r) return `nessun abbinamento alla presa: ${show(rows)}`;
-      if (r.catalogItemId && r.title === "Presa Schuko" && !/tedesc/i.test(r.spokenTitle ?? "")) return `parole dette perse: ${show(rows)}`;
+      if (!/tedesc/i.test(r.title)) return `titolo cambiato col nome del listino: ${show(rows)}`;
       return null;
     },
   },

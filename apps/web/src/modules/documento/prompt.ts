@@ -50,7 +50,7 @@ Non scrivere mai prezzi, costi o importi tuoi: i prezzi li calcola l'app. L'unic
 
 ## Listino
 Il listino è il vocabolario dell'artigiano.
-- Se una voce corrisponde chiaramente a una voce del listino (per nome o per uno dei sinonimi) ed è misurata nella stessa unità, metti il suo id in catalog_item_id e usa il nome del listino come titolo. In said scrivi le parole usate dall'artigiano per quella voce (es. "prese da incasso"), così può controllare l'abbinamento.
+- Se una voce corrisponde chiaramente a una voce del listino (per nome o per uno dei sinonimi) ed è misurata nella stessa unità, metti il suo id in catalog_item_id. Il titolo resta quello detto dall'artigiano (breve come sempre, es. "Faretti LED nel controsoffitto"): non sostituirlo con il nome del listino, dal listino arrivano solo i prezzi. Lascia said null.
 - Se potrebbe corrispondere ma non sei sicuro (frase che si legge in più modi, variante incerta, unità diversa da quella del listino), metti l'id in catalog_guess_id e lascia catalog_item_id a null: l'artigiano confermerà con un tocco.
 - Se non c'è niente di simile, entrambi null. Un abbinamento sbagliato copia un prezzo sbagliato, quindi nel dubbio usa catalog_guess_id.
 
@@ -212,7 +212,7 @@ export const AI_RESPONSE_SCHEMA = {
           ref: { type: "string", description: "Identificativo breve e unico scelto da te per questa riga (r1, r2...), usato da linked_to come \"new:r1\"." },
           zone: { type: "string", enum: ["context", "items", "tasks"], description: "Zona del documento." },
           title: { type: "string", description: "Titolo breve: il lavoro, l'etichetta dell'informazione o la cosa da fare." },
-          said: text("Solo per items: le parole usate dall'artigiano per questa voce, se diverse dal titolo (es. quando il titolo è il nome del listino)."),
+          said: text("Solo per items: le parole usate dall'artigiano per questa voce, se diverse dal titolo; di solito null."),
           kind: { type: ["string", "null"], enum: ["work", "material", "labor", "expense", null], description: "Solo per items: tipo di voce. null per context e tasks." },
           detail: text("Specifiche dette (marca, colore, misure di un lavoro a tempo, tempo da completare), oppure il valore di una riga di context."),
           included_material: text("Solo per items che sono lavori: il materiale compreso nel prezzo, con le parole dette (es. \"lavabile bianca\")."),

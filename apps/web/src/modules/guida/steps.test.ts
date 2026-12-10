@@ -57,7 +57,7 @@ describe("guida", () => {
     const v = viewOf("save", scr(on("save", "price")));
     expect(v).toMatchObject({ kind: "tap", step: "price" });
     expect(advancesOn("save", v)).toBeNull();
-    expect(viewOf("save", { ...scr(on("save", "price")), priceDone: true })).toMatchObject({ kind: "tap", step: "save", top: true });
+    expect(viewOf("save", { ...scr(on("save", "price")), priceDone: true })).toMatchObject({ kind: "tap", step: "save" });
   });
 
   it("prima delle voci il cliente e poi il luogo dei lavori, senza andare avanti", () => {

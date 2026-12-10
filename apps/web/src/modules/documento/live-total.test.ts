@@ -10,7 +10,7 @@ const e = formatEuro;
 describe("liveTotal", () => {
   it("manodopera a ore senza ore: mostra la tariffa e chiede le ore", () => {
     const t = liveTotal(draft({}), pricing);
-    expect(t).toEqual({ text: `${e(40)}/ora · scrivi le ore`, missing: true, placeholder: `${e(40)}/ora` });
+    expect(t).toMatchObject({ text: `${e(40)}/ora · scrivi le ore`, missing: true, placeholder: `${e(40)}/ora` });
   });
 
   it("manodopera a ore con le ore: il conto con la tariffa", () => {
@@ -38,7 +38,7 @@ describe("liveTotal", () => {
   });
 
   it("numero non valido", () => {
-    expect(liveTotal(draft({ quantity: "8 ore" }), pricing)).toEqual({ text: "Scrivi solo numeri (es. 12,50).", missing: true, placeholder: null });
+    expect(liveTotal(draft({ quantity: "8 ore" }), pricing)).toMatchObject({ text: "Scrivi solo numeri (es. 12,50).", missing: true, placeholder: null });
   });
 
   it("materiale: acquisto più ricarico", () => {
@@ -57,5 +57,11 @@ describe("liveTotal", () => {
 
   it("lavorazione: il costo del materiale dentro non fa il prezzo", () => {
     expect(liveTotal(draft({ kind: "work", quantity: "20", unit: "mq", materialCost: "100" }), pricing).missing).toBe(true);
+  });
+  it("totale a parte: il conto senza il totale e l'importo", () => {
+    const t = liveTotal(draft({ quantity: "8" }), pricing);
+    expect(t.amount).toBe(320);
+    expect(t.formula).not.toContain("=");
+    expect(liveTotal(draft({ quantity: "8 ore" }), pricing).amount).toBeNull();
   });
 });
