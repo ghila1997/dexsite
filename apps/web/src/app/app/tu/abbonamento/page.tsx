@@ -233,6 +233,7 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
               current={euro(plan.amount)}
               saving={!year && prices && prices.month * 12 > prices.year ? `invece di ${euro(prices.month * 12)}` : null}
               pending={next !== null}
+              trial={plan.trial}
             />
           )}
           <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />

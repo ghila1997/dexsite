@@ -79,6 +79,8 @@ export type CurrentPlan = {
   periodEnd: string | null;
   /** Cambio di piano gia' prenotato per la fine del periodo. */
   next: PendingSwitch | null;
+  /** Ancora nei giorni gratis: il periodo finisce con la prova. */
+  trial: boolean;
 };
 
 /** Cadenza, importo e carta dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
@@ -97,6 +99,7 @@ export async function loadCurrentPlan(env: BillingEnv, subscriptionId: string): 
       card,
       periodEnd: typeof end === "number" ? new Date(end * 1000).toISOString() : null,
       next,
+      trial: sub.status === "trialing",
     };
   } catch {
     return null;

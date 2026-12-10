@@ -38,8 +38,9 @@ export async function POST(request: Request) {
       return back();
     }
 
-    // Disdetto o con il pagamento rifiutato: prima si sistema quello.
-    if (sub.status !== "active" || sub.cancel_at_period_end) return back("?errore=cambio");
+    // Disdetto o con il pagamento rifiutato: prima si sistema quello. In prova si puo': il cambio parte a fine prova.
+    const trial = sub.status === "trialing";
+    if ((sub.status !== "active" && !trial) || sub.cancel_at_period_end) return back("?errore=cambio");
     const item = sub.items.data[0];
     if (!item) return back("?errore=1");
     const target = item.price.recurring?.interval === "year" ? "month" : "year";
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     await stripe.subscriptionSchedules.update(schedule.id, {
       end_behavior: "release",
       phases: switchPhases(
-        { priceId: item.price.id, quantity: item.quantity ?? 1, start, periodEnd: item.current_period_end },
+        { priceId: item.price.id, quantity: item.quantity ?? 1, start, periodEnd: item.current_period_end, trial },
         { priceId: priceIdFor(env, target), interval: target },
       ),
     });

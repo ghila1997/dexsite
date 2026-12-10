@@ -8,13 +8,17 @@
 
 export type Interval = "month" | "year";
 
-/** La fase in corso, come la legge la route da Stripe (secondi Unix). */
-export type CurrentPhase = { priceId: string; quantity: number; start: number; periodEnd: number };
+/**
+ * La fase in corso, come la legge la route da Stripe (secondi Unix). `trial`: ancora nei giorni gratis, che finiscono
+ * con il periodo: la prima fase li deve tenere, altrimenti riscrivendola Stripe farebbe pagare subito.
+ */
+export type CurrentPhase = { priceId: string; quantity: number; start: number; periodEnd: number; trial?: boolean };
 
 export type SchedulePhase = {
   items: { price: string; quantity: number }[];
   start_date?: number;
   end_date?: number;
+  trial_end?: number;
   duration?: { interval: Interval; interval_count: number };
   proration_behavior: "none";
 };
@@ -27,6 +31,7 @@ export function switchPhases(current: CurrentPhase, target: { priceId: string; i
       items: [{ price: current.priceId, quantity: current.quantity }],
       start_date: current.start,
       end_date: current.periodEnd,
+      ...(current.trial ? { trial_end: current.periodEnd } : {}),
       proration_behavior: "none",
     },
     {

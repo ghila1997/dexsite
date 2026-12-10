@@ -102,6 +102,7 @@ export function SwitchRow({
   current,
   saving,
   pending,
+  trial,
 }: {
   target: "month" | "year";
   /** Data del prossimo addebito, gia' scritta ("22 dicembre"). */
@@ -113,6 +114,8 @@ export function SwitchRow({
   /** Per l'annuale: "invece di 420 €". */
   saving: string | null;
   pending: boolean;
+  /** Ancora in prova gratuita: si finisce la prova, non un periodo pagato. */
+  trial: boolean;
 }) {
   const toYear = target === "year";
   const plan = toYear ? "annuale" : "mensile";
@@ -144,7 +147,7 @@ export function SwitchRow({
       {(close) => (
         <div className="stack">
           <p>
-            Finisci {toYear ? "il mese" : "l'anno"} che hai già pagato. Dal <b>{when}</b> paghi{" "}
+            {trial ? "Finisci la prova gratuita." : `Finisci ${toYear ? "il mese" : "l'anno"} che hai già pagato.`} Dal <b>{when}</b> paghi{" "}
             <b>
               {price ?? `il piano ${plan}`} {price ? every : ""}
             </b>

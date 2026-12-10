@@ -13,6 +13,11 @@ describe("cambio di piano a fine periodo", () => {
     ]);
   });
 
+  it("in prova: i giorni gratis restano fino alla fine, poi parte l'annuale", () => {
+    const [first] = switchPhases({ priceId: "price_m", quantity: 1, start: 900_000, periodEnd: 1_200_000, trial: true }, { priceId: "price_y", interval: "year" });
+    expect(first.trial_end).toBe(1_200_000);
+  });
+
   it("periodo senza durata: errore invece di una schedule sbagliata", () => {
     expect(() => switchPhases({ priceId: "price_m", quantity: 1, start: 5, periodEnd: 5 }, { priceId: "price_y", interval: "year" })).toThrow();
   });
