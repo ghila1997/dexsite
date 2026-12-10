@@ -1,3 +1,4 @@
+import { snapshotOf, type SubSnapshot } from "@/modules/abbonamento/webhook";
 import Stripe from "stripe";
 import { z } from "zod";
 import { pendingSwitchOf, type PendingSwitch } from "@/modules/abbonamento/switch";
@@ -81,6 +82,8 @@ export type CurrentPlan = {
   next: PendingSwitch | null;
   /** Ancora nei giorni gratis: il periodo finisce con la prova. */
   trial: boolean;
+  /** L'abbonamento com'e' adesso su Stripe, per aggiornare la riga senza aspettare l'avviso. */
+  live: SubSnapshot;
 };
 
 /** Cadenza, importo e carta dell'abbonamento in corso, letti da Stripe per la pagina Abbonamento. Null se non si riesce. */
@@ -100,6 +103,7 @@ export async function loadCurrentPlan(env: BillingEnv, subscriptionId: string): 
       periodEnd: typeof end === "number" ? new Date(end * 1000).toISOString() : null,
       next,
       trial: sub.status === "trialing",
+      live: snapshotOf(sub),
     };
   } catch {
     return null;

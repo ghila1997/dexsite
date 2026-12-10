@@ -81,7 +81,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
   - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
 - **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac).
   - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
-- **9c Pagamento negli store.** Lettura dei testi ufficiali di Apple e Google, scelta tra link esterno e acquisto nell'app, schermata Abbonamento adatta all'app.
+- **9c Pagamento negli store.** Acquisto nell'app con Apple e Google tramite RevenueCat, Stripe resta sul sito (decisione "Pagamento negli store" in [DECISIONS.md](DECISIONS.md)); `billing` sa da dove arriva il pagamento; schermata Abbonamento che per chi paga dagli store porta alle impostazioni del telefono. Prima di costruire si verificano commissioni e contratti ufficiali.
   - **Finito quando**: dall'app compro l'abbonamento e l'accesso si attiva.
 - **9d Pubblicazione.** Account sviluppatore, schede degli store, privacy, test chiuso su Google, TestFlight su Apple, revisione.
   - **Finito quando**: l'app è scaricabile dagli store.

@@ -1,6 +1,6 @@
 # Regole e commissioni degli store (Apple e Google)
 
-> Raccolto il 2026-12-09 da ricerche sul web (blog e pagine di aiuto), **non** dai testi ufficiali. Le cifre vanno ricontrollate alla tappa 9c prima di costruire il pagamento. Collegato alla decisione "App negli store (Android e iPhone) con Capacitor".
+> Raccolto il 2026-12-09 da ricerche sul web (blog e pagine di aiuto), **non** dai testi ufficiali. Le cifre vanno ricontrollate alla tappa 9c prima di costruire il pagamento. Collegato alle decisioni "App negli store (Android e iPhone) con Capacitor" e "Pagamento negli store" (2026-12-10: acquisto nell'app con RevenueCat).
 
 ## Apple (App Store, vendita in Italia)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleEvent, snapshotOf, subscriptionIdOf, type SubSnapshot, type WebhookDeps } from "./webhook";
+import { handleEvent, snapshotOf, subscriptionIdOf, type SubSnapshot, type WebhookDeps, withLive } from "./webhook";
 
 const snap: SubSnapshot = {
   ownerId: "u1",
@@ -93,5 +93,22 @@ describe("snapshotOf", () => {
       cancelAt: "2027-01-09T00:00:00.000Z",
       currentPeriodEnd: "2027-01-09T00:00:00.000Z",
     });
+  });
+});
+
+describe("stato di Stripe letto dalla pagina (withLive)", () => {
+  const row = { free: false, status: "trialing", cancel_at_period_end: false, cancel_at: "2026-12-22T19:51:00.000Z", current_period_end: "2026-12-22T19:51:00Z" };
+  const snap = { ownerId: "u1", customerId: "cus_1", subscriptionId: "sub_1", status: "trialing", cancelAtPeriodEnd: false, cancelAt: null, currentPeriodEnd: "2026-12-22T19:51:00.000Z" };
+
+  it("riattivato su Stripe: la disdetta sparisce subito", () => {
+    const r = withLive(row, snap);
+    expect(r.changed).toBe(true);
+    expect(r.row.cancel_at).toBeNull();
+    expect(r.row.free).toBe(false);
+  });
+
+  it("stessa data scritta in modo diverso: nessun cambio", () => {
+    const r = withLive({ ...row, cancel_at: null }, snap);
+    expect(r.changed).toBe(false);
   });
 });

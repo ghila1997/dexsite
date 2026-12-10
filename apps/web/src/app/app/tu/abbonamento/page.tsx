@@ -4,7 +4,10 @@ import { Suspense, type ReactNode } from "react";
 import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PortalLink, PortalRow } from "@/modules/abbonamento/portal-row";
+import { PortalLink, PortalRow, RefreshOnReturn } from "@/modules/abbonamento/portal-row";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { saveSnapshot } from "@/modules/abbonamento/server";
+import { withLive, type SubSnapshot } from "@/modules/abbonamento/webhook";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
@@ -20,6 +23,7 @@ export default function SubscriptionPage({ searchParams }: { searchParams: Searc
   return (
     <main className="page">
       <SubHeader title="Abbonamento" />
+      <RefreshOnReturn />
       <Suspense fallback={<PageSkeleton hero rows={2} />}>
         <Subscription searchParams={searchParams} />
       </Suspense>
@@ -34,15 +38,25 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     {
       data: { user },
     },
-    { data: row },
+    { data: saved },
   ] = await Promise.all([sessionUser(supabase), supabase.from("billing").select(BILLING_COLUMNS).maybeSingle()]);
   if (!user) redirect("/login");
   const now = new Date();
-  const access = withSwitch(accessOf(row, now), billingOn(process.env));
+  let row = saved;
+  let access = withSwitch(accessOf(row, now), billingOn(process.env));
   const paying = access.kind === "active" || access.kind === "ending" || access.kind === "past_due";
   // Tornato da Stripe prima che arrivi l'avviso: si aspetta qualche secondo.
   const waiting = esito === "ok" && (access.kind === "trial" || access.kind === "expired");
   const plan = paying && row?.stripe_subscription_id ? await currentPlan(row.stripe_subscription_id) : null;
+  // Si mostra lo stato di Stripe di adesso: tornando dal portale l'avviso puo' arrivare qualche secondo dopo.
+  if (plan && row) {
+    const live = withLive(row, plan.live);
+    if (live.changed) {
+      row = live.row;
+      access = withSwitch(accessOf(row, now), billingOn(process.env));
+      await saveLive(plan.live);
+    }
+  }
   const prices = plan ? await planPrices() : null;
 
   const errors = (
@@ -288,6 +302,15 @@ async function planPrices() {
     return await loadPlanPrices(getBillingEnv());
   } catch {
     return null;
+  }
+}
+
+/** Salva subito lo stato letto da Stripe; se non riesce ci pensa l'avviso. */
+async function saveLive(s: SubSnapshot) {
+  try {
+    await saveSnapshot(createAdminClient(getBillingEnv().serviceRoleKey), s);
+  } catch {
+    // l'avviso di Stripe arrivera' comunque
   }
 }
 

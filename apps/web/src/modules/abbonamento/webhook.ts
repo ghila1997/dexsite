@@ -93,3 +93,20 @@ export async function handleEvent(event: WebhookEvent, deps: WebhookDeps): Promi
   await deps.markHandled(event.id, event.type);
   return saved ? "saved" : "no_owner";
 }
+
+type LiveFields = { status: string | null; cancel_at_period_end: boolean; cancel_at: string | null; current_period_end: string | null };
+
+/**
+ * La riga con lo stato letto adesso da Stripe. Serve alla pagina Abbonamento quando si torna dal portale
+ * prima che arrivi l'avviso: si mostra subito la verita' e si salva, senza aspettare il webhook.
+ */
+export function withLive<R extends LiveFields>(row: R, s: SubSnapshot): { row: R; changed: boolean } {
+  const live: LiveFields = { status: s.status, cancel_at_period_end: s.cancelAtPeriodEnd, cancel_at: s.cancelAt, current_period_end: s.currentPeriodEnd };
+  const same = (a: string | null, b: string | null) => (a && b ? new Date(a).getTime() === new Date(b).getTime() : a === b);
+  const changed =
+    row.status !== live.status ||
+    row.cancel_at_period_end !== live.cancel_at_period_end ||
+    !same(row.cancel_at, live.cancel_at) ||
+    !same(row.current_period_end, live.current_period_end);
+  return { row: changed ? { ...row, ...live } : row, changed };
+}

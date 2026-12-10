@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
 
@@ -16,6 +17,29 @@ export function usePortalBusy() {
     return () => window.removeEventListener("pageshow", back);
   }, []);
   return [busy, () => setBusy(true)] as const;
+}
+
+/**
+ * Tornando dalla pagina di Stripe con il tasto indietro il browser rimostra la pagina com'era prima
+ * (es. ancora "Disdetto" dopo aver riattivato): qui si rileggono i dati appena la pagina torna visibile.
+ */
+export function RefreshOnReturn() {
+  const router = useRouter();
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) router.refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [router]);
+  return null;
 }
 
 export function PortalRow({ flow, icon, title, sub }: { flow: string; icon: IconName; title: string; sub: string }) {

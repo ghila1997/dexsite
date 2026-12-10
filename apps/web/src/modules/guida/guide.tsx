@@ -51,9 +51,16 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         setShown((old) => (old.view ? { view: null, box: null, host: null } : old));
         return;
       }
-      const has = (s: string) => document.querySelector(s) !== null;
+      // Solo cio' che si vede: con cacheComponents la pagina lasciata (es. "Nuovo cliente" dopo Salva)
+      // resta nel DOM nascosta, e il suo tasto bloccherebbe la guida su un passo gia' fatto.
+      const shownEl = <T extends Element>(s: string) =>
+        Array.from(document.querySelectorAll<T>(s)).find((e) => e.getClientRects().length > 0) ?? null;
+      const has = (s: string) => shownEl(s) !== null;
       if (!has('[data-guide="price"]')) priceDone.current = false;
-      const idle = document.querySelector<HTMLElement>('[data-guide="notes-idle"]');
+      // Il segnale e' un <span hidden>: conta se si vede la pagina che lo contiene.
+      const idle = Array.from(document.querySelectorAll<HTMLElement>('[data-guide="notes-idle"]')).find(
+        (e) => (e.parentElement?.getClientRects().length ?? 0) > 0,
+      );
       const view = viewOf(step, {
         has,
         priceDone: priceDone.current,
@@ -62,7 +69,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
         notesIdle: !!idle && Number(idle.dataset.count) > retryAt.current,
       });
       viewRef.current = view;
-      const el = view?.kind === "tap" ? document.querySelector(view.selector) : null;
+      const el = view?.kind === "tap" ? shownEl(view.selector) : null;
       const r = el?.getBoundingClientRect();
       const box = r && r.width > 0 ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) } : null;
       // Dentro un pannello (<dialog> modale) il fumetto va nel pannello, se no resterebbe sotto e non toccabile.
