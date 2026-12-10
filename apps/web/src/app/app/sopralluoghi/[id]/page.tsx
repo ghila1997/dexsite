@@ -150,7 +150,8 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
     <>
       <header className="topbar job-bar">
         <BackButton fallback={backHref} />
-        <div className="ttl">
+        {/* data-guide: la guida dice che cliente e indirizzo li ha presi dal vocale (niente da completare). */}
+        <div className="ttl" data-guide={client && inspection.address ? "heard" : undefined}>
           <span>{client ? client.name : "Da assegnare"}</span>
           <TitleEdit key={job.text ?? ""} inspectionId={inspection.id} title={job.text} provisional={job.provisional} />
           <small>

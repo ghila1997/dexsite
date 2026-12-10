@@ -26,7 +26,7 @@ export type Hint = { title: string; text: string };
  * Accesi senza far andare avanti (il passo salvato resta): riprova, lettura del vocale, cliente e luogo dei lavori
  * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva.
  */
-export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price";
+export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "heard" | "price";
 type Lit = TapStep | AsideStep;
 
 export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken", Hint> = {
@@ -52,6 +52,10 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNe
     text: "Se sei sul posto tocca Sono qui e l'indirizzo lo trova il telefono; se no tocca Scrivi e inseriscilo a mano.",
   },
   addressSave: { title: "Controlla l'indirizzo e tocca Salva", text: "Via e numero finiscono nel preventivo; dal sopralluogo lo apri sulla mappa." },
+  heard: {
+    title: "Cliente e indirizzo li ho presi dal vocale",
+    text: "Erano già tra i tuoi clienti: non devi scriverli. Se uno è sbagliato lo cambi da ⋯, in alto a destra.",
+  },
   item: { title: "Ecco i lavori che hai detto, divisi in voci", text: "Tocca una voce: si apre il suo pannello, dove la correggi e metti il prezzo." },
   price: {
     title: "Scrivi il prezzo per unità",
@@ -101,6 +105,8 @@ export type Screen = {
   has: (selector: string) => boolean;
   /** Toccato Avanti nel fumetto del prezzo (finche' il pannello resta aperto). */
   priceDone?: boolean;
+  /** Il fumetto "presi dal vocale" non serve piu': Avanti toccato, o cliente e luogo li ha completati l'artigiano. */
+  heardDone?: boolean;
   onInspection: boolean;
   micError: boolean;
   notesIdle: boolean;
@@ -111,7 +117,7 @@ export type Screen = {
  * Se il tasto del passo non c'e', si ripiega su quello che lo precede (es. pannello della voce chiuso senza Salva:
  * si torna ad accendere le voci), senza cambiare il passo salvato.
  */
-export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, micError, notesIdle }: Screen): View {
+export function viewOf(step: GuideStep, { has, priceDone = false, heardDone = false, onInspection, micError, notesIdle }: Screen): View {
   // Mentre registra il fumetto sta in alto: sotto c'e' il riquadro con il tempo che scorre, deve restare visibile.
   const tap = (s: Lit): View => ({ kind: "tap", step: s, hint: HINTS[s], selector: sel(s), ...(s === "stop" ? { top: true } : {}) });
   switch (step) {
@@ -140,6 +146,8 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
         return { kind: "tap", step: "client", selector: sel("client"), hint };
       }
       if (has(sel("place"))) return { kind: "tap", step: "place", selector: sel("place"), hint: has(kindIs("place", "spoken")) ? HINTS.placeSpoken : HINTS.place };
+      // Niente da completare perche' l'app li ha collegati da sola (cliente gia' salvato): lo dice, con Avanti.
+      if (!heardDone && has(sel("heard"))) return tap("heard");
       if (has(sel("item"))) return tap("item");
       // Vocali elaborati ma nessuna voce (detto poco o niente di lavori): si riprova dal microfono della scheda.
       if (notesIdle && has(sel("again"))) return tap("again");
@@ -182,6 +190,7 @@ const NUMBER: Record<Lit, number> = {
   clientSave: 3,
   place: 4,
   addressSave: 4,
+  heard: 4,
   item: 5,
   price: 6,
   save: 6,

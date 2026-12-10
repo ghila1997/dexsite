@@ -62,6 +62,17 @@ describe("guida", () => {
     expect(viewOf("item", scr((s) => s === g("context") || s === `${g("address")} [type="submit"]`, true))).toMatchObject({ step: "addressSave" });
   });
 
+  it("cliente e indirizzo presi dal vocale: lo dice con Avanti, poi le voci", () => {
+    const v = viewOf("item", scr(on("heard", "item"), true));
+    expect(v).toMatchObject({ kind: "tap", step: "heard" });
+    expect(advancesOn("item", v)).toBeNull();
+    expect(viewOf("item", { ...scr(on("heard", "item"), true), heardDone: true })).toMatchObject({ step: "item" });
+    // Mentre legge il vocale, o con qualcosa da completare, prima quello.
+    expect(viewOf("item", scr(on("heard", "context"), true))).toMatchObject({ step: "context" });
+    expect(viewOf("item", scr(on("heard", "place"), true))).toMatchObject({ step: "place" });
+    expect(stepNumber("heard")).toBe(4);
+  });
+
   it("prima il prezzo, poi Avanti accende Salva", () => {
     const v = viewOf("save", scr(on("save", "price")));
     expect(v).toMatchObject({ kind: "tap", step: "price" });

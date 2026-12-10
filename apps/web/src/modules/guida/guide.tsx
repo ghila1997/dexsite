@@ -32,6 +32,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   const retryAt = useRef(-1);
   // Avanti toccato nel fumetto del prezzo: vale finche' il pannello della voce resta aperto.
   const priceDone = useRef(false);
+  // "Presi dal vocale" non serve: Avanti toccato, o cliente e luogo li ha completati l'artigiano (non li ha presi l'app).
+  const heardDone = useRef(false);
   useEffect(() => {
     stepRef.current = step;
   }, [step]);
@@ -68,11 +70,13 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
       const view = viewOf(step, {
         has,
         priceDone: priceDone.current,
+        heardDone: heardDone.current,
         onInspection: inspectionId !== null,
         micError: has('[data-guide="mic-error"]'),
         notesIdle: !!idle && Number(idle.dataset.count) > retryAt.current,
       });
       viewRef.current = view;
+      if (view?.kind === "tap" && ["client", "newClient", "clientSave", "place", "addressSave"].includes(view.step)) heardDone.current = true;
       const el = view?.kind === "tap" ? shownEl(view.selector) : null;
       const r = el?.getBoundingClientRect();
       const box = r && r.width > 0 ? { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) } : null;
@@ -168,6 +172,17 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
             Salta la guida
           </button>
         </span>
+        {view.kind === "tap" && view.step === "heard" && (
+          <button
+            type="button"
+            className="btn small guide-next"
+            onClick={() => {
+              heardDone.current = true;
+            }}
+          >
+            Avanti
+          </button>
+        )}
         {view.kind === "tap" && view.step === "price" && (
           <button type="button" className="btn small guide-next" onClick={toSave}>
             Avanti
