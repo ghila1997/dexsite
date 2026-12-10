@@ -35,6 +35,7 @@ Registrazione, conferma dell'email, accesso, password dimenticata e uscita con *
 - **Site URL**: `https://cantiere-fawn.vercel.app`.
 - **Redirect URLs**: `https://cantiere-fawn.vercel.app/**` e, per le prove in locale, `http://localhost:3200/**`. Un indirizzo non in lista fa tornare il link al Site URL.
 - "Confirm email" attivo (Sign In / Providers › Email).
+- **SMTP proprio** (Authentication › Emails › SMTP Settings): le email di conferma e password partono da Resend, mittente `Dexsite <noreply@mail.dexsite.it>`, host `smtp.resend.com` porta 465, utente `resend`, password = chiave Resend `Supabase auth` (solo invio, solo dominio `mail.dexsite.it`).
 
 ## Come si prova
 
@@ -53,7 +54,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Auth: email e password al posto del co
 - Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server.
 - Il link si usa una volta sola: i controlli antivirus della posta a volte lo aprono prima dell'utente. In quel caso l'email è confermata e l'utente vede l'avviso "già usato": accede con la sua password.
 - Lo scambio del codice funziona solo nel browser dove è partita la richiesta: sull'iPhone la PWA installata e Safari sono due browser diversi. Per la conferma non è un problema (l'email resta confermata), per la nuova password sì (va richiesta di nuovo dal browser giusto).
-- Le email partono dal servizio di prova di Supabase: mittente Supabase, testo in inglese, poche all'ora ("Troppi tentativi"). Prima del lancio serve un SMTP proprio con i testi in italiano.
+- I testi delle email (conferma, password dimenticata) sono ancora quelli di base di Supabase, in inglese: vanno riscritti in italiano con il marchio (Authentication › Emails › Templates).
 - Privacy e condizioni sono complete (titolare Riccardo Ghilardotti, contatto info@dexsite.it, chiusura dell'account su richiesta via mail entro 30 giorni, avviso di versione di prova) ma non ancora verificate da un professionista. La casella info@dexsite.it va creata prima di pubblicarle.
 - `NEXT_PUBLIC_*` viene incorporato al momento della build.
 - Test: `access.test.ts`, `callback.test.ts`, `schema.test.ts`, `messages.test.ts`. Il trigger si prova in SQL dentro una transazione annullata. Il flusso con le email vere è coperto solo dalla prova manuale.

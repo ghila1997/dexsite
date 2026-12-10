@@ -875,3 +875,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: la registrazione chiede nome e cognome (obbligatori, affiancati) prima del nome dell'impresa; finiscono nel profilo (`first_name`, `last_name`) e si cambiano in Dati dell'impresa. Sostituisce la parte "Scartato: nome chiesto in registrazione" di [Saluto in Home con il nome dell'artigiano](#2026-12-10--saluto-in-home-con-il-nome-dellartigiano). Il saluto in Home usa solo il nome.
 - **Perché**: scelta dell'utente: sapere chi c'è dietro ogni account (assistenza, fatture, rapporto con i tester) vale un campo in più all'ingresso.
 - **Attenzioni**: gli account creati prima non hanno nome: vedono solo "Buongiorno" finché non lo scrivono in Dati dell'impresa.
+
+## 2026-12-10 — Mail con Resend dal sottodominio mail.dexsite.it
+
+- **Cosa**: tutte le mail automatiche (segnalazioni dei Pareri, conferma dell'account, password dimenticata) partono da Resend con mittente `Dexsite <noreply@mail.dexsite.it>`, regione UE. Il dominio è verificato con quattro righe DNS su Aruba (DKIM e SPF TXT, CNAME, MX su `send.mail` aggiunto da "Record MX › Aggiungi su sottodominio", senza toccare l'MX di Aruba di `@`). Due chiavi solo-invio limitate al dominio: una su Vercel per l'app, una nell'SMTP di Supabase Auth. Segnalazioni e contatto pubblico vanno a `info@dexsite.it`, l'unica casella vera.
+- **Perché**: un sottodominio separa la reputazione delle mail automatiche da quella della posta di info@; chiavi limitate all'invio riducono il danno se una finisce fuori; le mail di accesso con mittente Dexsite al posto del servizio di prova di Supabase (mittente generico, pochi invii all'ora).
+- **Scartato**: mittente su `dexsite.it` diretto; caselle dedicate (segnalazioni@, supporto@); "Sostituisci record" MX di Aruba (avrebbe spento la posta di info@).
+- **Attenzioni**: i testi delle mail di Supabase sono ancora quelli di base in inglese.
