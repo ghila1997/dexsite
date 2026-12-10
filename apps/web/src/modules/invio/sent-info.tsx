@@ -1,4 +1,5 @@
 import { Icon } from "@/modules/aspetto/icons";
+import { PdfLink } from "./pdf-link";
 
 const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", timeZone: "Europe/Rome" });
 
@@ -11,9 +12,9 @@ export function SentInfo({ quoteId, number, sentAt, changed }: { quoteId: string
         {number && <span className="muted"> · n. {number}</span>}
       </p>
       {changed && <p className="warn-text">Modificato dopo l&apos;invio: il cliente ha la versione precedente.</p>}
-      <a className="link-btn" href={`/api/quotes/${quoteId}/pdf?quale=inviato`} target="_blank" rel="noopener">
+      <PdfLink className="link-btn" href={`/api/quotes/${quoteId}/pdf?quale=inviato`}>
         <Icon name="eye" size={18} /> Vedi la versione inviata
-      </a>
+      </PdfLink>
     </div>
   );
 }

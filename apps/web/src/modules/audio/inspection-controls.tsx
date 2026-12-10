@@ -9,6 +9,7 @@ import { pendingCount, syncNotes } from "./sync";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import { Icon } from "@/modules/aspetto/icons";
 import { reopenConfirm } from "@/modules/stato/inspection-menu";
+import { PdfLink } from "@/modules/invio/pdf-link";
 import { SendQuote } from "@/modules/invio/send-quote";
 import type { QuoteOptionsProps } from "@/modules/preventivo/quote-options";
 import type { SendBlocker } from "@/modules/preventivo/summary";
@@ -121,10 +122,10 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
         {notice}
         <nav className="dock-bar" aria-label="Azioni del sopralluogo">
           {/* GET: il PDF com'e' adesso, senza numero e senza invio. */}
-          <a href={`/api/quotes/${quote.id}/pdf`} target="_blank" rel="noopener" className="dock-slot" aria-label="Anteprima del PDF" data-guide="preview">
+          <PdfLink href={`/api/quotes/${quote.id}/pdf`} className="dock-slot" aria-label="Anteprima del PDF" data-guide="preview">
             <Icon name="doc" />
             Anteprima
-          </a>
+          </PdfLink>
           <span className="dock-mid">
             {closed ? (
               <ConfirmButton

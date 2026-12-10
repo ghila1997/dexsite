@@ -5,6 +5,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { BottomNav } from "@/modules/aspetto/bottom-nav";
 import { Icon } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { PdfLink } from "@/modules/invio/pdf-link";
 import { formatEuro } from "@/modules/prezzi/format";
 import { computeStats, type Job } from "@/modules/stato/overview";
 import { ProfileLink } from "@/modules/aspetto/profile-button";
@@ -218,15 +219,13 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
       </Link>
       {!pdfHref && <span className="job-pdf" aria-hidden="true" />}
       {pdfHref && (
-        <a
+        <PdfLink
           href={pdfHref}
-          target="_blank"
-          rel="noopener"
           className="cb job-pdf"
           aria-label={job.status !== "draft" && job.hasSentCopy ? `PDF inviato a ${job.clientName}` : `Anteprima PDF di ${job.clientName}`}
         >
           <Icon name="doc" size={18} />
-        </a>
+        </PdfLink>
       )}
     </>
   );
