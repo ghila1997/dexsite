@@ -93,12 +93,16 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
       </section>
 
       <form className="form tile" onSubmit={save} noValidate>
-        <label>
-          <span>
-            Il tuo nome <span className="opt">· facoltativo, per il saluto in Home</span>
-          </span>
-          <input name="first_name" defaultValue={initial.first_name ?? ""} maxLength={40} autoComplete="given-name" placeholder="Es. Marco" />
-        </label>
+        <div className="fields">
+          <label>
+            Nome
+            <input name="first_name" defaultValue={initial.first_name ?? ""} maxLength={40} autoComplete="given-name" placeholder="Marco" />
+          </label>
+          <label>
+            Cognome
+            <input name="last_name" defaultValue={initial.last_name ?? ""} maxLength={60} autoComplete="family-name" placeholder="Rossi" />
+          </label>
+        </div>
         <label>
           Nome dell&apos;impresa
           <input name="business_name" defaultValue={initial.business_name ?? ""} maxLength={100} autoComplete="organization" />

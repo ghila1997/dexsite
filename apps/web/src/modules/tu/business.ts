@@ -13,6 +13,7 @@ function first(w: string): string {
 
 export type BusinessFields = {
   first_name: string | null;
+  last_name: string | null;
   business_name: string | null;
   vat_number: string | null;
   phone: string | null;
@@ -20,7 +21,7 @@ export type BusinessFields = {
   address: string | null;
 };
 
-const LIMITS = { first_name: 40, business_name: 100, vat_number: 20, phone: 40, contact_email: 120, address: 200 } as const;
+const LIMITS = { first_name: 40, last_name: 60, business_name: 100, vat_number: 20, phone: 40, contact_email: 120, address: 200 } as const;
 
 /** Ripulisce il modulo "La tua impresa": spazi tolti, vuoto = null, lunghezze e email controllate. */
 export function parseBusiness(input: Record<string, string>): { ok: true; value: BusinessFields } | { ok: false; error: string } {

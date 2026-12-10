@@ -22,9 +22,11 @@ describe("passwordSchema", () => {
 });
 
 describe("signupSchema", () => {
-  const ok = { businessName: " Rossi Tinteggiature ", phone: "", email: "A@B.it", password: "12345678", terms: true };
+  const ok = { firstName: " Marco ", lastName: "Rossi", businessName: " Rossi Tinteggiature ", phone: "", email: "A@B.it", password: "12345678", terms: true };
   it("accetta e pulisce i dati", () => {
     expect(signupSchema.parse(ok)).toEqual({
+      firstName: "Marco",
+      lastName: "Rossi",
       businessName: "Rossi Tinteggiature",
       phone: null,
       email: "a@b.it",
@@ -34,6 +36,8 @@ describe("signupSchema", () => {
   });
   it("il nome dell'impresa e' obbligatorio", () => {
     expect(signupError({ ...ok, businessName: "   " })).toBe("Scrivi il nome dell'impresa.");
+    expect(signupError({ ...ok, firstName: " " })).toBe("Scrivi il tuo nome.");
+    expect(signupError({ ...ok, lastName: "" })).toBe("Scrivi il tuo cognome.");
   });
   it("senza consenso non si procede", () => {
     expect(signupError({ ...ok, terms: false })).toBe("Per continuare accetta privacy e condizioni d'uso.");

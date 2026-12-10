@@ -571,6 +571,7 @@ export type Database = {
           pdf_signature: boolean;
           guide_step: string;
           first_name: string | null;
+          last_name: string | null;
           start_hidden: boolean;
           default_vat_rate: number;
           hourly_cost: number | null;
@@ -601,6 +602,7 @@ export type Database = {
           pdf_signature?: boolean;
           guide_step?: string;
           first_name?: string | null;
+          last_name?: string | null;
           start_hidden?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;
@@ -630,6 +632,7 @@ export type Database = {
           pdf_signature?: boolean;
           guide_step?: string;
           first_name?: string | null;
+          last_name?: string | null;
           start_hidden?: boolean;
           default_vat_rate?: number;
           hourly_cost?: number | null;

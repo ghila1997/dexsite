@@ -869,3 +869,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: campo facoltativo "Il tuo nome" in Dati dell'impresa (`profiles.first_name`); in Home il saluto diventa "Buongiorno, Marco", e sotto resta in grande il nome dell'impresa con il suo logo. Senza nome resta "Buongiorno".
 - **Perché**: il saluto è rivolto a una persona, non a una ragione sociale; il nome dell'impresa resta il titolo perché dice in quale account si è ed è quello che va sui preventivi.
 - **Scartato**: nome chiesto in registrazione (un campo in più all'ingresso fa perdere qualcuno); nome al posto del nome dell'impresa; nome e cognome ("Buongiorno, Rossi" suona da ufficio).
+
+## 2026-12-10 — Nome e cognome chiesti in registrazione
+
+- **Cosa**: la registrazione chiede nome e cognome (obbligatori, affiancati) prima del nome dell'impresa; finiscono nel profilo (`first_name`, `last_name`) e si cambiano in Dati dell'impresa. Sostituisce la parte "Scartato: nome chiesto in registrazione" di [Saluto in Home con il nome dell'artigiano](#2026-12-10--saluto-in-home-con-il-nome-dellartigiano). Il saluto in Home usa solo il nome.
+- **Perché**: scelta dell'utente: sapere chi c'è dietro ogni account (assistenza, fatture, rapporto con i tester) vale un campo in più all'ingresso.
+- **Attenzioni**: gli account creati prima non hanno nome: vedono solo "Buongiorno" finché non lo scrivono in Dati dell'impresa.

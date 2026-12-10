@@ -10,6 +10,8 @@ import { signupError, signupSchema } from "./schema";
 
 export function SignupForm() {
   const router = useRouter();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -22,7 +24,7 @@ export function SignupForm() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const input = { businessName, phone, email, password, terms };
+    const input = { firstName, lastName, businessName, phone, email, password, terms };
     const invalid = signupError(input);
     if (invalid) return setError(invalid);
     const data = signupSchema.parse(input);
@@ -34,7 +36,13 @@ export function SignupForm() {
       options: {
         emailRedirectTo: callbackUrl(),
         // Il trigger handle_new_user li copia nei dati dell'impresa.
-        data: { business_name: data.businessName, phone: data.phone, terms_accepted: "true" },
+        data: {
+          first_name: data.firstName,
+          last_name: data.lastName,
+          business_name: data.businessName,
+          phone: data.phone,
+          terms_accepted: "true",
+        },
       },
     });
     setBusy(false);
@@ -71,6 +79,32 @@ export function SignupForm() {
   return (
     <>
       <form className="form auth-card" onSubmit={submit} noValidate>
+        <div className="fields">
+          <label htmlFor="first-name">
+            Nome
+            <input
+              id="first-name"
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="Marco"
+              maxLength={40}
+              required
+            />
+          </label>
+          <label htmlFor="last-name">
+            Cognome
+            <input
+              id="last-name"
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="Rossi"
+              maxLength={60}
+              required
+            />
+          </label>
+        </div>
         <label htmlFor="business">
           Nome dell&apos;impresa
           <input

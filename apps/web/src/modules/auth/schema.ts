@@ -5,8 +5,10 @@ export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 /** Almeno 8 caratteri. Nessuna trasformazione: la password non si tocca. */
 export const passwordSchema = z.string().min(8);
 
-/** Registrazione: i dati dell'impresa finiscono nel profilo (trigger handle_new_user). */
+/** Registrazione: nome, cognome e dati dell'impresa finiscono nel profilo (trigger handle_new_user). */
 export const signupSchema = z.object({
+  firstName: z.string().trim().min(1, "Scrivi il tuo nome.").max(40, "Nome troppo lungo (max 40 caratteri)."),
+  lastName: z.string().trim().min(1, "Scrivi il tuo cognome.").max(60, "Cognome troppo lungo (max 60 caratteri)."),
   businessName: z.string().trim().min(1, "Scrivi il nome dell'impresa.").max(100, "Nome troppo lungo (max 100 caratteri)."),
   phone: z
     .string()
