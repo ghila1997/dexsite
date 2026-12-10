@@ -24,6 +24,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   const pathname = usePathname();
   const [step, setStep] = useState<GuideStep>(initial);
   const [shown, setShown] = useState<Shown>({ view: null, box: null, host: null });
+  // Un pannello aperto (es. quello di Invia mentre si condivide): la fine aspetta che si chiuda.
+  const [panelOpen, setPanelOpen] = useState(false);
   const stepRef = useRef(step);
   const viewRef = useRef<View>(null);
   // Quanti vocali c'erano al "riprova": il messaggio torna solo se anche il vocale nuovo non ha voci.
@@ -46,6 +48,8 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   // Cosa c'e' sullo schermo adesso.
   useEffect(() => {
     const look = () => {
+      const open = Array.from(document.querySelectorAll("dialog[open]")).some((d) => d.getClientRects().length > 0);
+      setPanelOpen((o) => (o === open ? o : open));
       if (!(TAP_STEPS as readonly string[]).includes(step)) {
         viewRef.current = null;
         setShown((old) => (old.view ? { view: null, box: null, host: null } : old));
@@ -115,7 +119,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   };
 
   if (step === "welcome" && pathname === "/app") return <Welcome onStart={() => void go("record")} onLater={skip} />;
-  if (step === "done" && inspectionId) return <Done inspectionId={inspectionId} onKeep={() => void go("finished").then(() => router.push("/app"))} />;
+  if (step === "done" && inspectionId && !panelOpen) return <Done inspectionId={inspectionId} onKeep={() => void go("finished").then(() => router.push("/app"))} />;
   if (!shown.view || !shown.host) return null;
 
   const { view, box, host } = shown;
@@ -169,10 +173,10 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
             Avanti
           </button>
         )}
-        {/* Registrare un altro vocale e' facoltativo: Avanti passa ad Anteprima. */}
-        {view.kind === "tap" && view.step === "more" && (
-          <button type="button" className="btn small guide-next" onClick={() => void go(nextStep("more"))}>
-            Avanti
+        {/* Registrare un altro vocale e' facoltativo: Avanti passa ad Anteprima. Invia e' solo spiegato: Fatto chiude. */}
+        {view.kind === "tap" && (view.step === "more" || view.step === "send") && (
+          <button type="button" className="btn small guide-next" onClick={() => void go(nextStep(view.step as "more" | "send"))}>
+            {view.step === "send" ? "Fatto" : "Avanti"}
           </button>
         )}
       </div>

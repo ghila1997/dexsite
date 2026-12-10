@@ -10,7 +10,8 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
 import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { CatalogPicker, entryHint } from "./catalog-picker";
-import { sameUnit } from "@/modules/listino/units";
+import { normalizeUnit, perUnit, priceLabel, sameUnit } from "@/modules/listino/units";
+import { UnitSelect } from "@/modules/listino/unit-select";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
@@ -643,7 +644,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     const first: RowDraft = {
       kind: item.kind,
       quantity: showNum(item.quantity),
-      unit: item.unit ?? "",
+      unit: normalizeUnit(item.unit) ?? "",
       unitPrice: showNum(item.unitPrice),
       materialCost: holdsMaterial(item.kind) ? "" : showNum(item.materialCost),
     };
@@ -683,7 +684,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     if ([quantity, unitPrice, typedCost].includes(undefined)) {
       return setError("Quantità, prezzo e costo non validi (es. 12,50).");
     }
-    const unit = String(f.get("unit") ?? "").trim() || null;
+    const unit = normalizeUnit(String(f.get("unit") ?? ""));
     const kind = draft?.kind ?? item.kind;
     // Manodopera: il materiale si scrive in totale e si salva per unita'; senza "Con materiale" niente costo.
     let materialCost = typedCost ?? null;
@@ -769,6 +770,16 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setDirty(true);
   }
 
+  /** Unita' scelta dal menu. "A corpo" e' senza quantita': il prezzo e' il totale della riga. */
+  function chooseUnit(u: string) {
+    if (!u) {
+      const q = formRef.current?.elements.namedItem("quantity");
+      if (q instanceof HTMLInputElement) q.value = "";
+    }
+    setDraft((d) => (d ? { ...d, unit: u, ...(u ? {} : { quantity: "" }) } : d));
+    setDirty(true);
+  }
+
   /** Manodopera a misura (prezzo scritto) o a tempo (ore, giornate: tariffa del profilo). */
   function chooseCount(u: "ore" | "giornate" | null) {
     setDraft((d) => (d ? { ...d, kind: u ? "labor" : "work", unit: u ?? (laborUnitOf(d.unit) ? "" : d.unit) } : d));
@@ -784,11 +795,11 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   // Riga di sintesi sotto il titolo: quantita', prezzo unitario o tariffa, ambiente.
   const facts: string[] = [];
   if (isItem) facts.push(kindText(item.kind, item.materialIncluded));
-  // Quantita' x prezzo unitario, come nella riga del preventivo: "3 pz × 55,00 €", "6 h × 40,00 €/h".
+  // Quantita' x prezzo unitario, come nella riga del preventivo: "3 pz × 55,00 €/pz", "6 ore × 40,00 €/ora".
   const qty = item.quantity !== null ? `${String(item.quantity).replace(".", ",")} ${item.unit ?? ""}`.trim() : null;
   const each =
     isItem && figures.price !== null
-      ? `${formatEuro(figures.price)}${figures.source === "rate" ? `/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}` : ""}`
+      ? `${formatEuro(figures.price)}${perUnit(item.unit) || (figures.source === "rate" ? `/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}` : "")}`
       : null;
   if (qty && each) facts.push(`${qty} × ${each}`);
   else if (qty) facts.push(qty);
@@ -1024,7 +1035,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   ) : (
                     <label key={`unit-${kind}`}>
                       Unità
-                      <input name="unit" defaultValue={draft?.unit ?? ""} placeholder="mq, pz…" />
+                      <UnitSelect name="unit" value={draft?.unit ?? ""} onChange={chooseUnit} />
                     </label>
                   )}
                   {!holdsMaterial(kind) && (
@@ -1034,7 +1045,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     </label>
                   )}
                   <label key="price">
-                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "€ a giornata" : "€ all'ora") : "Prezzo €"}
+                    {/* Il prezzo e' per unita': "€ / mq" dice cosa scrivere (non il totale). */}
+                    {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "€ a giornata" : "€ all'ora") : priceLabel(draft?.unit)}
                     <input
                       name="unit_price"
                       inputMode="decimal"

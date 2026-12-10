@@ -1,4 +1,5 @@
 import type { CatalogEntry } from "@/modules/listino/types";
+import { UNITS } from "@/modules/listino/units";
 import { roomsOf } from "./group";
 import { ZONE_LABELS, type DocItem } from "./types";
 
@@ -31,7 +32,7 @@ Crea una voce per ogni combinazione distinta di lavoro, variante e ambiente, con
 Il titolo è breve e descrive il lavoro ("Tinteggiatura soffitto"), senza numeri. Marca, colore, modello e note di posa vanno nel campo detail: non perdere nessun dettaglio detto.
 
 ## Quantità e unità
-Ogni voce ha una sola quantità: un numero (30, non "trenta") con l'unità a parte (mq, ml, pz, l, kg, ore, giornate). "Circa tre ore" vale 3, "un paio d'ore" vale 2, "un'ora e mezza" vale 1.5, "due giornate e mezza" vale 2.5.
+Ogni voce ha una sola quantità: un numero (30, non "trenta") con l'unità a parte, solo una di queste: mq, ml, mc, pz, kg, l, ore, giornate. Tutto ciò che si conta (sacchi, rotoli, punti luce, confezioni, porte) è "pz"; i metri di una lunghezza sono "ml". Un lavoro a corpo, senza misura, ha quantity e unit null. "Circa tre ore" vale 3, "un paio d'ore" vale 2, "un'ora e mezza" vale 1.5, "due giornate e mezza" vale 2.5.
 La quantità è solo un numero detto così com'è ("quaranta metri quadri" vale 40 mq). Non fare mai conti: se l'artigiano dice delle misure da moltiplicare o sommare ("una parete di 5 metri per 2,70", "la stanza è 4 per 5"), lascia quantity a null e scrivi le misure nel detail così come dette, in forma breve ("5 × 2,70 m"). La quantità la scrive l'artigiano.
 Una quantità detta in un'altra unità non appartiene a quella voce: i litri di pittura, i sacchi di stucco o i pezzi di un materiale non sono la quantità di una tinteggiatura a mq. Non metterli mai nella quantità di un'altra voce: se è un materiale con la sua quantità, è una voce material a parte.
 
@@ -195,6 +196,8 @@ export function buildMessages(transcript: string, items: DocItem[], catalog: Cat
  */
 const text = (description: string) => ({ type: ["string", "null"], description }) as const;
 const num = (description: string) => ({ type: ["number", "null"], description }) as const;
+// L'unita' solo dalla lista dell'app (`UNITS`): mai scritta libera.
+const unitField = (description: string) => ({ type: ["string", "null"], enum: [...UNITS, null], description }) as const;
 
 export const AI_RESPONSE_SCHEMA = {
   type: "object",
@@ -218,7 +221,7 @@ export const AI_RESPONSE_SCHEMA = {
           included_material: text("Solo per items che sono lavori: il materiale compreso nel prezzo, con le parole dette (es. \"lavabile bianca\")."),
           room: text("Ambiente, solo se detto."),
           quantity: num("Numero della quantità, solo se detto o ricavabile senza fare conti."),
-          unit: text("Unità della quantità: mq, ml, pz, l, kg, ore, giornate..."),
+          unit: unitField("Unità della quantità, solo dalla lista; null a corpo o se non detta."),
           visibility: { type: "string", enum: ["pdf", "internal"], description: "pdf se può comparire nel preventivo per il cliente, internal se è una nota per il solo artigiano." },
           blocks_price: { type: "boolean", description: "Solo per tasks collegate: true se l'attività blocca il prezzo della voce collegata." },
           linked_to: text("Solo per tasks: id della voce esistente, o \"new:<ref>\" di una voce aggiunta in questa risposta."),
@@ -242,7 +245,7 @@ export const AI_RESPONSE_SCHEMA = {
           included_material: text("Materiale compreso nel prezzo, se detto ora."),
           room: text("Nuovo ambiente."),
           quantity: num("Nuova quantità."),
-          unit: text("Nuova unità."),
+          unit: unitField("Nuova unità, solo dalla lista."),
           spoken_price: num("Prezzo in euro detto esplicitamente."),
         },
       },

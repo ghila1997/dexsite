@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
-import { sameUnit } from "@/modules/listino/units";
+import { normalizeUnit, sameUnit } from "@/modules/listino/units";
 import { KINDS, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { canonicalRoom, knownRooms } from "./group";
@@ -201,7 +201,8 @@ export function planMerge(
     // Suggerimento incerto: solo se non c'e' gia' un abbinamento certo e la voce esiste.
     const guess =
       !entry && a.zone === "items" ? (found ?? (a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined)) : undefined;
-    const unit = a.unit?.trim() || entry?.unit || null;
+    // Solo unita' della lista (anche se l'AI scrivesse "sacchi" o "Mq"); sconosciuta = nessuna.
+    const unit = normalizeUnit(a.unit) ?? normalizeUnit(entry?.unit) ?? null;
     const said = a.said?.trim().slice(0, 200) || null;
     const kind: ItemKind | null = a.zone !== "items" ? null : (entry?.kind ?? (laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
     const material = materialOf(kind, a.included_material, entry);
@@ -255,7 +256,8 @@ export function planMerge(
     const otherUnit = !!(u.unit?.trim() && row.unit && !sameUnit(u.unit, row.unit));
     if (!otherUnit) {
       if (u.quantity !== null) patch.quantity = u.quantity;
-      if (u.unit && u.unit.trim()) patch.unit = u.unit.trim();
+      const unit = normalizeUnit(u.unit);
+      if (unit) patch.unit = unit;
     }
     if (u.spoken_price !== null) patch.spokenPrice = u.spoken_price;
     if (Object.keys(patch).length > 0) updates.push({ id: u.id, patch });

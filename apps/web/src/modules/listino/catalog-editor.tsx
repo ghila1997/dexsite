@@ -11,6 +11,8 @@ import { searchCatalog } from "@/modules/documento/add-search";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { KIND_ICON, KIND_LABEL, KIND_PLURAL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "./kind";
 import type { CatalogEntry } from "./types";
+import { UnitSelect } from "./unit-select";
+import { normalizeUnit, perUnit } from "./units";
 
 type Values = {
   name: string;
@@ -92,7 +94,7 @@ function readForm(form: HTMLFormElement, kind: ItemKind, withMaterial: boolean):
     .slice(0, 20);
   const material = holdsMaterial(kind) && withMaterial;
   const included = material ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
-  return { name, kind, unit: String(f.get("unit") ?? "").trim() || null, ...values, included_material: included, material_included: material, synonyms };
+  return { name, kind, unit: normalizeUnit(String(f.get("unit") ?? "")), ...values, included_material: included, material_included: material, synonyms };
 }
 
 function messageFor(code: string | undefined): string {
@@ -103,7 +105,7 @@ const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", 
 
 /** Il prezzo di una voce come lo legge l'artigiano, secondo il tipo. */
 export function entryPriceText(e: CatalogEntry): { text: string; missing: boolean } {
-  const per = e.unit ? ` / ${e.unit}` : "";
+  const per = perUnit(e.unit);
   switch (e.kind) {
     case "material":
       if (e.materialCost !== null)
@@ -127,6 +129,7 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [withMaterial, setWithMaterial] = useState(entry?.materialIncluded ?? false);
+  const [unit, setUnit] = useState<string>(normalizeUnit(entry?.unit) ?? "");
   const spec = FIELDS[kind];
   const valueOf = (field: "price" | "material_cost" | null) =>
     !entry || !field ? "" : showNum(field === "price" ? entry.price : entry.materialCost);
@@ -178,7 +181,7 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
         </label>
         <label>
           Unità
-          <input name="unit" defaultValue={entry?.unit ?? ""} placeholder={kind === "expense" ? "viaggio, giorno…" : "pz, mq, ml…"} />
+          <UnitSelect name="unit" value={unit} onChange={setUnit} withTime />
         </label>
       </div>
       {spec.second && (

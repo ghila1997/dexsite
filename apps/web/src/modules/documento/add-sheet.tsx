@@ -8,6 +8,8 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, inferKind, KIND_ICON, kindText, type ItemKind } from "@/modules/listino/kind";
+import { UnitSelect } from "@/modules/listino/unit-select";
+import { normalizeUnit, perUnit, priceLabel } from "@/modules/listino/units";
 import { searchCatalog, stepQuantity } from "./add-search";
 import { ZONE_LABELS, type Zone } from "./types";
 
@@ -165,7 +167,7 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
 }
 
 function catalogPriceText(c: CatalogEntry, pricing: PricingContext): string {
-  const per = c.unit ? ` / ${c.unit}` : "";
+  const per = perUnit(c.unit);
   if (c.price !== null) return `${formatEuro(c.price)}${per}`;
   if (c.materialCost !== null) return `acquisto ${formatEuro(c.materialCost)}${pricing.markup ? ` + ${showNum(pricing.markup)}%` : ""}${per}`;
   return "senza prezzo";
@@ -207,7 +209,7 @@ function QuantityStep({
   const free = pick.kind === "free";
   const qty = parseDecimal(qtyText);
   const price = free ? parseDecimal(priceText) : base.unitPrice;
-  const finalUnit = (free ? unit.trim() : base.unit) || null;
+  const finalUnit = free ? normalizeUnit(unit) : base.unit || null;
   const figures = rowFigures({ quantity: qty ?? null, unit: finalUnit, unitPrice: price ?? null, materialCost: base.materialCost }, pricing);
   const labor = laborUnitOf(finalUnit);
   const unitWord = finalUnit ?? "";
@@ -272,10 +274,10 @@ function QuantityStep({
         <div className="fields">
           <label>
             Unità
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="mq, ml, pz…" />
+            <UnitSelect value={unit} onChange={setUnit} />
           </label>
           <label>
-            Prezzo (€/unità)
+            Prezzo {priceLabel(finalUnit)}
             <input value={priceText} onChange={(e) => setPriceText(e.target.value)} inputMode="decimal" placeholder="facoltativo" />
           </label>
         </div>

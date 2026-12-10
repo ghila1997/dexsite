@@ -25,9 +25,9 @@ describe("liveTotal", () => {
     expect(liveTotal(draft({ quantity: "1", unit: "giornate" }), pricing).text).toBe(`1 giorno × ${e(250)}/giorno = ${e(250)}`);
   });
 
-  it("prezzo scritto: vince sulla tariffa e non dice /ora", () => {
+  it("prezzo scritto: vince sulla tariffa, sempre per unità (€/ora)", () => {
     const t = liveTotal(draft({ quantity: "8", unitPrice: "35" }), pricing);
-    expect(t.text).toBe(`8 ore × ${e(35)} = ${e(280)}`);
+    expect(t.text).toBe(`8 ore × ${e(35)}/ora = ${e(280)}`);
     expect(t.placeholder).toBeNull();
   });
 
@@ -43,7 +43,7 @@ describe("liveTotal", () => {
 
   it("materiale: acquisto più ricarico", () => {
     const t = liveTotal(draft({ kind: "material", quantity: "3", unit: "pz", materialCost: "50" }), pricing);
-    expect(t.text).toBe(`3 pz × ${e(60)} = ${e(180)}`);
+    expect(t.text).toBe(`3 pz × ${e(60)}/pz = ${e(180)}`);
     expect(t.placeholder).toBe(e(60));
   });
 

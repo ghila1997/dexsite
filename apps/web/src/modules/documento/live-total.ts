@@ -2,6 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
+import { perUnit } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
 export type RowDraft = {
@@ -40,9 +41,11 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const unit = d.unit.trim() || null;
   const f = rowFigures({ kind: d.kind, quantity, unit, unitPrice, materialCost: cost }, pricing);
   const timed = laborUnitOf(unit);
-  const per = timed && f.source === "rate" ? `/${LABOR_UNIT_PER[timed]}` : "";
+  // Nel conto il prezzo dice l'unita': "9,00 €/mq", "40,00 €/ora". Nel campo vuoto no: l'unita' la dice l'etichetta.
+  const ratePer = timed && f.source === "rate" ? `/${LABOR_UNIT_PER[timed]}` : "";
+  const per = perUnit(unit) || ratePer;
   const each = f.price !== null ? `${formatEuro(f.price)}${per}` : null;
-  const placeholder = unitPrice === null && each !== null ? each : null;
+  const placeholder = unitPrice === null && f.price !== null ? `${formatEuro(f.price)}${ratePer}` : null;
 
   if (timed) {
     if (f.price === null) {

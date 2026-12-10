@@ -55,6 +55,13 @@ describe("guida", () => {
     expect(advancesOn("item", v)).toBeNull();
   });
 
+  it("mentre legge il vocale non accende voci ne' cliente: niente salti avanti e indietro", () => {
+    expect(viewOf("item", scr(on("context", "item", "client", "place"), true))).toMatchObject({ step: "context" });
+    // Un pannello aperto da completare (es. indirizzo) resta acceso anche mentre legge.
+    const g = (n: string) => `[data-guide="${n}"]`;
+    expect(viewOf("item", scr((s) => s === g("context") || s === `${g("address")} [type="submit"]`, true))).toMatchObject({ step: "addressSave" });
+  });
+
   it("prima il prezzo, poi Avanti accende Salva", () => {
     const v = viewOf("save", scr(on("save", "price")));
     expect(v).toMatchObject({ kind: "tap", step: "price" });
@@ -87,18 +94,11 @@ describe("guida", () => {
     expect(advancesOn("preview", viewOf("preview", scr(on("stop", "preview"), true)))).toBeNull();
   });
 
-  it("Invia apre il pannello, Condividi fa andare avanti", () => {
-    const open = viewOf("send", scr(on("send"), true));
-    expect(open).toMatchObject({ kind: "tap", step: "sendOpen", hint: { title: "Tocca Invia" } });
-    expect(advancesOn("send", open)).toBeNull();
-    const share = viewOf("send", scr(on("send", "share"), true));
-    expect(share).toMatchObject({ kind: "tap", step: "send" });
-    expect(advancesOn("send", share)).toBe("send");
-    const g = (n: string) => `[data-guide="${n}"]`;
-    const sel = (...p: string[]) => (s: string) => p.includes(s);
-    expect(viewOf("send", scr(sel(g("share"), `${g("share")}[data-kind="download"]`), true))).toMatchObject({ hint: { title: "Tocca Scarica PDF" } });
-    expect(viewOf("send", scr(on("send", "send-sheet"), true))).toMatchObject({ kind: "info", hint: { title: "Preparo il PDF" } });
-    expect(viewOf("send", scr(on("send", "send-sheet", "send-stop"), true))).toMatchObject({ kind: "info", hint: { title: "Prima di inviare" } });
+  it("Invia solo spiegato: Fatto nel fumetto, il tocco su Invia va avanti lo stesso", () => {
+    const v = viewOf("send", scr(on("send"), true));
+    expect(v).toMatchObject({ kind: "tap", step: "send" });
+    expect(advancesOn("send", v)).toBe("send");
+    expect(viewOf("send", scr(on("send", "stop"), true))).toMatchObject({ step: "stop" });
     expect(stepNumber("send")).toBe(9);
   });
 

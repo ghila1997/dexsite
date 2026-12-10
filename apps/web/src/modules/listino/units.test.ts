@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUnit, sameUnit } from "./units";
+import { normalizeUnit, perUnit, priceLabel, sameUnit } from "./units";
 
 describe("sameUnit", () => {
   it("riconosce le stesse unita' scritte in modi diversi", () => {
@@ -18,5 +18,20 @@ describe("sameUnit", () => {
   it("normalizeUnit", () => {
     expect(normalizeUnit(" Metri Quadri ")).toBe("mq");
     expect(normalizeUnit("")).toBeNull();
+  });
+
+  it("solo unita' della lista: quello che si conta e' pz, sconosciuta = nessuna", () => {
+    expect(normalizeUnit("Mq")).toBe("mq");
+    expect(normalizeUnit("sacchi")).toBe("pz");
+    expect(normalizeUnit("punti luce")).toBe("pz");
+    expect(normalizeUnit("m³")).toBe("mc");
+    expect(normalizeUnit("boh")).toBeNull();
+  });
+  it("il prezzo dice l'unita': €/mq, €/ora, € a corpo", () => {
+    expect(priceLabel("mq")).toBe("€/mq");
+    expect(priceLabel("pezzi")).toBe("€/pz");
+    expect(priceLabel(null)).toBe("€ a corpo");
+    expect(perUnit("ore")).toBe("/ora");
+    expect(perUnit("giornate")).toBe("/giorno");
   });
 });

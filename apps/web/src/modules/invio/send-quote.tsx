@@ -72,7 +72,7 @@ export function SendQuote({ quoteId, warnings, missingBusiness, options, variant
 function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlocker[]; inspectionId?: string; onClose: () => void }) {
   return (
     <Sheet title="Invia al cliente" onClose={onClose}>
-      <div className="stack send-sheet" data-guide="send-stop">
+      <div className="stack send-sheet">
         <h2>Prima di inviare</h2>
         <p>Indica i costi mancanti: sono la soglia minima del prezzo.</p>
         <ul className="warn-list">
@@ -169,7 +169,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
 
   return (
     <Sheet title="Invia al cliente" onClose={onClose}>
-      <div className="stack send-sheet" data-guide="send-sheet">
+      <div className="stack send-sheet">
         <h2>Invia al cliente</h2>
 
         {warnings > 0 && (
@@ -212,7 +212,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
 
         {needsSub && (
           <>
-            <p role="alert" className="error" data-guide="send-stop">
+            <p role="alert" className="error">
               Abbonamento non attivo: per inviare il preventivo abbonati. Puoi sempre guardarlo con Anteprima.
             </p>
             <a className="btn" href="/app/tu/abbonamento">
@@ -227,7 +227,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
         )}
         {failed && (
           <>
-            <p role="alert" className="error" data-guide="send-stop">
+            <p role="alert" className="error">
               Impossibile preparare il PDF.
             </p>
             <button
@@ -252,12 +252,12 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
               <Icon name="eye" size={20} /> Vedi PDF
             </a>
             {ready.canShare ? (
-              <button type="button" className="btn" onClick={() => void share()} disabled={busy} data-guide="share">
+              <button type="button" className="btn" onClick={() => void share()} disabled={busy}>
                 <Icon name="share" size={20} /> {busy ? "Attendere…" : "Condividi"}
               </button>
             ) : (
               <>
-                <a className="btn" href={ready.url} download={ready.file.name} onClick={() => setDownloaded(true)} data-guide="share" data-kind="download">
+                <a className="btn" href={ready.url} download={ready.file.name} onClick={() => setDownloaded(true)}>
                   <Icon name="down" size={20} /> Scarica PDF
                 </a>
                 {downloaded && (

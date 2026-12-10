@@ -24,12 +24,12 @@ export type Hint = { title: string; text: string };
 
 /**
  * Accesi senza far andare avanti (il passo salvato resta): riprova, lettura del vocale, cliente e luogo dei lavori
- * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva, Invia prima di Condividi.
+ * (finiscono quando il riquadro "Da completare" non li chiede piu'), prezzo prima di Salva.
  */
-export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price" | "sendOpen";
+export type AsideStep = "again" | "context" | "client" | "newClient" | "clientSave" | "place" | "addressSave" | "price";
 type Lit = TapStep | AsideStep;
 
-export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken" | "download" | "sendWait" | "sendStop", Hint> = {
+export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNew" | "clientKnown" | "placeSpoken", Hint> = {
   record: { title: "Tocca qui e racconta un lavoro", text: "Come lo spiegheresti a un collega: cliente, via, cosa c'è da fare e le misure." },
   stop: {
     title: "Sto registrando: parla adesso",
@@ -53,7 +53,10 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNe
   },
   addressSave: { title: "Controlla l'indirizzo e tocca Salva", text: "Via e numero finiscono nel preventivo; dal sopralluogo lo apri sulla mappa." },
   item: { title: "Ecco i lavori che hai detto, divisi in voci", text: "Tocca una voce: si apre il suo pannello, dove la correggi e metti il prezzo." },
-  price: { title: "Scrivi il prezzo", text: "Il conto lo fa l'app. Quando hai finito tocca Avanti." },
+  price: {
+    title: "Scrivi il prezzo per unità",
+    text: "Quanto prendi al metro quadro, al pezzo o al metro (come dice la casella), non il totale: la moltiplicazione la fa l'app. Poi tocca Avanti.",
+  },
   save: {
     title: "Ricordalo nel listino e tocca Salva",
     text: "Spunta «Ricorda nel listino» in alto, sotto il nome: la prossima volta che dici questo lavoro il prezzo c'è già.",
@@ -67,14 +70,10 @@ export const HINTS: Record<Lit | "processing" | "noMic" | "saveOnly" | "clientNe
     text: "Le voci nuove si aggiungono a queste, anche tra qualche giorno quando riapri il sopralluogo. Se per ora hai finito, tocca Avanti.",
   },
   preview: { title: "Tocca Anteprima", text: "Vedi il preventivo in PDF come lo riceverà il cliente. Poi torna qui." },
-  sendOpen: { title: "Tocca Invia", text: "Da qui il preventivo parte per il cliente. Prima controlli l'oggetto e come vede i prezzi." },
   send: {
-    title: "Tocca Condividi e scegli l'app",
-    text: "WhatsApp, email o un'altra app: si apre il menu del telefono con il PDF già allegato. Per provare, mandalo a te stesso.",
+    title: "Da Invia lo mandi al cliente",
+    text: "Quando è pronto tocca Invia: controlli l'oggetto e come vede i prezzi, poi Condividi apre WhatsApp, email o un'altra app con il PDF già allegato.",
   },
-  download: { title: "Tocca Scarica PDF", text: "Poi allegalo a un'email o a WhatsApp. Per provare, mandalo a te stesso." },
-  sendWait: { title: "Preparo il PDF", text: "Pochi secondi, poi tocca Condividi." },
-  sendStop: { title: "Prima di inviare", text: "Leggi cosa chiede il pannello e sistemalo, poi torna su Invia." },
   noMic: {
     title: "Serve il microfono",
     text: "Se il telefono lo chiede, tocca Consenti. Se l'hai negato: su iPhone Impostazioni › Safari › Microfono; su Android tocca il lucchetto accanto all'indirizzo › Autorizzazioni.",
@@ -90,8 +89,6 @@ const SELECTORS: Partial<Record<Lit, string>> = {
   newClient: '[data-guide="new-client"]',
   clientSave: '[data-guide="client-save"]',
   addressSave: '[data-guide="address"] [type="submit"]',
-  sendOpen: '[data-guide="send"]',
-  send: '[data-guide="share"]',
 };
 const sel = (s: Lit) => SELECTORS[s] ?? `[data-guide="${s}"]`;
 const kindIs = (s: Lit, kind: string) => `${sel(s)}[data-kind="${kind}"]`;
@@ -135,6 +132,9 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
       if (has(sel("newClient"))) return tap("newClient");
       // Fumetto in alto: il pannello dell'indirizzo e' basso, sopra Salva c'e' il campo da scrivere.
       if (has(sel("addressSave"))) return { ...tap("addressSave"), top: true } as View;
+      // Mentre legge il vocale si aspetta: cliente, luogo e voci arrivano in momenti diversi, e accenderli
+      // man mano farebbe saltare il fumetto avanti e indietro (es. la voce, poi di nuovo il cliente).
+      if (has(sel("context"))) return tap("context");
       if (has(sel("client"))) {
         const hint = has(kindIs("client", "new")) ? HINTS.clientNew : has(kindIs("client", "known")) ? HINTS.clientKnown : HINTS.client;
         return { kind: "tap", step: "client", selector: sel("client"), hint };
@@ -143,8 +143,6 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
       if (has(sel("item"))) return tap("item");
       // Vocali elaborati ma nessuna voce (detto poco o niente di lavori): si riprova dal microfono della scheda.
       if (notesIdle && has(sel("again"))) return tap("again");
-      // Mentre legge il vocale si accende il riquadro dove arrivano cliente e indirizzo.
-      if (has(sel("context"))) return tap("context");
       return { kind: "info", hint: HINTS.processing, number: 3 };
     }
     case "save":
@@ -163,13 +161,10 @@ export function viewOf(step: GuideStep, { has, priceDone = false, onInspection, 
       if (has(sel("stop"))) return tap("stop");
       return has(sel("preview")) ? tap("preview") : null;
     case "send":
+      // Solo spiegato, con Fatto nel fumetto: niente invio vero durante la prova (e il menu di condivisione
+      // e' del telefono, la guida non lo vede). Toccare Invia va avanti lo stesso: la fine aspetta il pannello chiuso.
       if (has(sel("stop"))) return tap("stop");
-      // Nel pannello di Invia: Condividi (o Scarica PDF dove il telefono non condivide file) fa andare avanti.
-      if (has(sel("send"))) return { ...tap("send"), ...(has(kindIs("send", "download")) ? { hint: HINTS.download } : {}) } as View;
-      // Il pannello chiede qualcosa (costi mancanti, abbonamento, PDF non riuscito) o sta preparando il PDF.
-      if (has(`[data-guide="send-stop"]`)) return { kind: "info", hint: HINTS.sendStop, number: 9 };
-      if (has(`[data-guide="send-sheet"]`)) return { kind: "info", hint: HINTS.sendWait, number: 9 };
-      return has(sel("sendOpen")) ? tap("sendOpen") : null;
+      return has(sel("send")) ? tap("send") : null;
     default:
       return null;
   }
@@ -192,7 +187,6 @@ const NUMBER: Record<Lit, number> = {
   save: 6,
   more: 7,
   preview: 8,
-  sendOpen: 9,
   send: 9,
 };
 export const stepNumber = (s: Lit) => NUMBER[s];
