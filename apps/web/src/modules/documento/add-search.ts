@@ -26,6 +26,31 @@ export function searchCatalog(catalog: CatalogEntry[], query: string, limit = 8)
     .map((s) => s.entry);
 }
 
+/** Parole che non dicono il lavoro: non contano per la somiglianza. */
+const FILLER = new Set(["della", "delle", "dello", "degli", "nella", "nelle", "nello", "sulla", "sulle", "dalla", "dalle", "fornitura", "posa"]);
+
+/**
+ * Voci del listino simili al titolo di una riga: quelle che hanno (nel nome o in un sinonimo) parole con lo stesso inizio
+ * delle parole del titolo ("Prese tedesche" trova "Presa Schuko"). Prima chi ne ha di piu', poi in ordine di nome.
+ */
+export function similarEntries(catalog: CatalogEntry[], title: string, limit = 3): CatalogEntry[] {
+  const stems = normalizeName(title)
+    .split(" ")
+    .filter((w) => w.length >= 4 && !FILLER.has(w))
+    .map((w) => w.slice(0, 4));
+  if (stems.length === 0) return [];
+  const scored: { entry: CatalogEntry; score: number }[] = [];
+  for (const entry of catalog) {
+    const words = [entry.name, ...entry.synonyms].flatMap((n) => normalizeName(n).split(" "));
+    const score = stems.filter((st) => words.some((w) => w.startsWith(st))).length;
+    if (score > 0) scored.push({ entry, score });
+  }
+  return scored
+    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, "it"))
+    .slice(0, limit)
+    .map((s) => s.entry);
+}
+
 /** Passo della quantita' con − e +: 1, o mezza unita' sotto l'uno. */
 export function stepQuantity(current: number | null, dir: 1 | -1): number {
   const q = current ?? 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogEntry } from "@/modules/listino/types";
-import { searchCatalog, stepQuantity } from "./add-search";
+import { searchCatalog, similarEntries, stepQuantity } from "./add-search";
 
 const entry = (name: string, synonyms: string[] = []): CatalogEntry => ({ id: name, name, kind: "material", unit: "l", price: 10, materialCost: null, includedMaterial: null, materialIncluded: false, synonyms });
 
@@ -42,5 +42,17 @@ describe("quantita' con − e +", () => {
     expect(stepQuantity(2.5, -1)).toBe(2);
     expect(stepQuantity(1, -1)).toBe(0.5);
     expect(stepQuantity(0, -1)).toBe(0);
+  });
+});
+
+describe("voci simili al titolo della riga", () => {
+  const listino = [entry("Presa Schuko", ["presa tedesca"]), entry("Punto luce"), entry("Pittura lavabile"), entry("Presa USB doppia")];
+
+  it("parole con lo stesso inizio, prima chi ne ha di piu'", () => {
+    expect(similarEntries(listino, "Prese tedesche in cucina").map((e) => e.name)).toEqual(["Presa Schuko", "Presa USB doppia"]);
+  });
+
+  it("parole corte o di riempimento non contano", () => {
+    expect(similarEntries(listino, "Posa di un led")).toEqual([]);
   });
 });

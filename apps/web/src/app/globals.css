@@ -4411,19 +4411,150 @@ input[type="checkbox"].tick:checked::after {
   color: var(--acc);
 }
 
-.catalog-cur {
+/* Menu della voce del listino: corto, niente da scorrere */
+.cat-menu {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cat-cur {
+  display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  margin-bottom: 6px;
+  border-radius: 14px;
   background: var(--hero);
+}
+
+.cat-cur-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+
+.cat-cur-name .muted {
+  font-size: 0.78rem;
+}
+
+.cat-cur button.link {
+  min-height: 36px;
+  font-weight: 700;
+}
+
+.catalog-unlink .choice-label {
+  color: var(--ink2);
 }
 
 .catalog-new .choice-label {
   color: var(--acc);
   font-weight: 700;
+}
+
+/* Scelta di una voce del listino, a tutta altezza */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 70dvh;
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -6px;
+}
+
+.picker-head strong {
+  font-size: 1.05rem;
+}
+
+.picker-search {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--ink2);
+}
+
+.picker-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  color: var(--ink);
+}
+
+.picker-search input:focus {
+  outline: none;
+}
+
+.picker-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--acc-fill);
+}
+
+.picker-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pick-row {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pick-row[aria-current="true"] {
+  background: var(--tile);
+}
+
+.pick-kind {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--tile2);
+  color: var(--ink2);
+}
+
+.pick-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-name mark {
+  background: none;
+  color: var(--acc);
+  font-weight: 700;
+}
+
+.pick-price {
+  color: var(--ink2);
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .catalog-k {

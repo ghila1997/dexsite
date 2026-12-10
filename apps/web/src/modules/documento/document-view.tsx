@@ -8,7 +8,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
+import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
+import { CatalogPicker, entryHint } from "./catalog-picker";
 import { sameUnit } from "@/modules/listino/units";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
@@ -21,8 +22,8 @@ import { GestureBody, RowHandle, useRowGestures, type RowGesture, type SwipeActi
 import { useUndo } from "@/modules/aspetto/undo";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
-import { ChoiceList, ChoicePop } from "@/modules/aspetto/choice-pop";
 import { ActionMenu, ConfirmView, type Action } from "@/modules/aspetto/action-pop";
+import { ChoicePop } from "@/modules/aspetto/choice-pop";
 import { PopShell, usePopPlace } from "@/modules/aspetto/pop-shell";
 import { placePop, type Place } from "@/modules/aspetto/pop-place";
 import { deleteItem } from "@/modules/stato/remove";
@@ -458,23 +459,35 @@ const COST_LABEL: Record<"material" | "expense", string> = {
 
 type SheetTab = "price" | "details" | "photos";
 const TAB_LABELS: Record<SheetTab, string> = { price: "Prezzo", details: "Dettagli", photos: "Foto" };
-/** Il prezzo di una voce del listino, accanto al nome: "45,00 €/pz", "acquisto 22,00 €/pz". */
-function entryHint(c: CatalogEntry): string {
-  return (c.price !== null ? formatEuro(c.price) : c.materialCost !== null ? `acquisto ${formatEuro(c.materialCost)}` : "senza prezzo") + (c.unit ? `/${c.unit}` : "");
-}
-
-/** Scelta di una voce del listino da cui prendere i prezzi (riga non ancora collegata). */
-function CatalogPick({ catalog, current, onPick, children }: { catalog: CatalogEntry[]; current: string | null; onPick: (id: string) => void; children: ReactNode }) {
+/** Riga non collegata: «Prendi dal listino ›» apre subito la scelta della voce. */
+function CatalogTake({ catalog, rowTitle, onPick }: { catalog: CatalogEntry[]; rowTitle: string; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <ChoicePop title="Prendi i prezzi dal listino" className="link" options={catalog.map((c) => ({ value: c.id, label: c.name, hint: entryHint(c) }))} current={current} onPick={onPick}>
-      {children}
-    </ChoicePop>
+    <>
+      <button type="button" className="link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Prendi dal listino ›
+      </button>
+      {open && (
+        <CatalogPicker
+          title="Prendi i prezzi dal listino"
+          catalog={catalog}
+          rowTitle={rowTitle}
+          current={null}
+          onClose={() => setOpen(false)}
+          onPick={(id) => {
+            setOpen(false);
+            onPick(id);
+          }}
+        />
+      )}
+    </>
   );
 }
 
 /**
- * Riga collegata al listino: sotto il nome una sola riga toccabile, «Dal listino · nome ›». Il menu ha la voce di adesso
- * (Modifica nel listino, Scollega), la voce nuova dal titolo della riga (con Salva) e le altre voci, con la ricerca.
+ * Riga collegata al listino: sotto il nome una sola riga toccabile, «Dal listino · nome ›». Il menu e' corto e fisso:
+ * la voce di adesso (con Modifica), un'altra voce, la voce nuova dal titolo della riga (con Salva), Scollega.
+ * "Usa un'altra voce" apre la scelta a tutta altezza; da li' «‹» torna al menu.
  */
 function CatalogMenu({
   catalog,
@@ -500,6 +513,7 @@ function CatalogMenu({
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   const { place, open, close } = usePopPlace(btn);
+  const [picking, setPicking] = useState(false);
   const run = (f: () => void) => () => {
     close();
     f();
@@ -524,61 +538,75 @@ function CatalogMenu({
       </button>
       {place && (
         <PopShell title="Voce del listino" place={place} onClose={close}>
-          <ul className="choice-list">
+          <div className="cat-menu">
             {linked && (
-              <li className="catalog-cur">
-                <span>
-                  <b>{linked.name}</b> <span className="muted">· {entryHint(linked)}</span>
+              <div className="cat-cur">
+                <span className="pick-kind">
+                  <Icon name={KIND_ICON[linked.kind]} size={16} />
                 </span>
-                {!pending && <Icon name="check" />}
-              </li>
+                <span className="cat-cur-name">
+                  <b>{linked.name}</b>
+                  <span className="muted">
+                    {kindText(linked.kind, linked.materialIncluded)} · {entryHint(linked)}
+                  </span>
+                </span>
+                <button type="button" className="link" onClick={run(onModify)}>
+                  Modifica
+                </button>
+              </div>
             )}
-            <li>
-              <button type="button" className="choice-opt action-opt" onClick={run(onModify)}>
+            {others.length > 0 && (
+              <button type="button" className="choice-opt action-opt" onClick={run(() => setPicking(true))}>
                 <span className="action-ico">
-                  <Icon name="edit" size={18} />
-                </span>
-                <span className="choice-label">Modifica nel listino</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" className="choice-opt action-opt" onClick={run(onUnlink)}>
-                <span className="action-ico">
-                  <Icon name="link" size={18} />
+                  <Icon name="refresh" size={18} />
                 </span>
                 <span className="choice-label">
-                  Scollega
-                  <span className="muted choice-hint">toglie i prezzi presi dal listino</span>
+                  Usa un&apos;altra voce
+                  <span className="muted choice-hint">
+                    cerca tra {others.length === 1 ? "l'altra voce" : `le ${others.length} voci`} del listino
+                  </span>
                 </span>
+                <Icon name="next" size={16} />
               </button>
-            </li>
-            <li className="action-sep" aria-hidden="true" />
-            <li>
-              <button type="button" className="choice-opt action-opt catalog-new" onClick={run(pending ? onCancelNew : onNew)}>
-                <span className="action-ico">
-                  <Icon name={pending ? "close" : "plus"} size={18} />
-                </span>
-                <span className="choice-label">
-                  {pending ? "Annulla la voce nuova" : `Nuova voce «${title}»`}
-                  {!pending && <span className="muted choice-hint">con i valori di questa riga, dopo Salva</span>}
-                </span>
-              </button>
-            </li>
-          </ul>
-          {others.length > 0 && (
-            <>
-              <span className="catalog-k">Usa un&apos;altra voce</span>
-              <ChoiceList
-                options={others.map((c) => ({ value: c.id, label: c.name, hint: entryHint(c) }))}
-                search={others.length > 8}
-                onPick={(id) => {
-                  close();
-                  onPick(id);
-                }}
-              />
-            </>
-          )}
+            )}
+            <button type="button" className="choice-opt action-opt catalog-new" onClick={run(pending ? onCancelNew : onNew)}>
+              <span className="action-ico">
+                <Icon name={pending ? "close" : "plus"} size={18} />
+              </span>
+              <span className="choice-label">
+                {pending ? "Annulla la voce nuova" : `Nuova voce «${title}»`}
+                {!pending && <span className="muted choice-hint">con i valori di questa riga, dopo Salva</span>}
+              </span>
+            </button>
+            <span className="action-sep" aria-hidden="true" />
+            <button type="button" className="choice-opt action-opt catalog-unlink" onClick={run(onUnlink)}>
+              <span className="action-ico">
+                <Icon name="link" size={18} />
+              </span>
+              <span className="choice-label">
+                Scollega dal listino
+                <span className="muted choice-hint">toglie i prezzi presi dal listino</span>
+              </span>
+            </button>
+          </div>
         </PopShell>
+      )}
+      {picking && (
+        <CatalogPicker
+          title="Scegli una voce"
+          catalog={catalog}
+          rowTitle={title}
+          current={linked?.id ?? null}
+          onBack={() => {
+            setPicking(false);
+            open();
+          }}
+          onClose={() => setPicking(false)}
+          onPick={(id) => {
+            setPicking(false);
+            if (id !== linked?.id) onPick(id);
+          }}
+        />
       )}
     </>
   );
@@ -944,9 +972,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ricorda nel listino
                   </label>
                   {catalog.length > 0 && (
-                    <CatalogPick catalog={catalog} current={null} onPick={(id) => void act(() => onLinkCatalog(id))}>
-                      Prendi dal listino ›
-                    </CatalogPick>
+                    <CatalogTake catalog={catalog} rowTitle={item.title} onPick={(id) => void act(() => onLinkCatalog(id))} />
                   )}
                 </>
               )}
