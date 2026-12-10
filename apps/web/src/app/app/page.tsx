@@ -68,7 +68,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, q ? 200 : 60, found ?? undefined),
-    supabase.from("profiles").select("business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden, logo_path").maybeSingle(),
+    supabase.from("profiles").select("first_name, business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden, logo_path").maybeSingle(),
     loadAccess(supabase),
     supabase.from("quotes").select("id", { count: "exact", head: true }).neq("status", "draft"),
     supabase.from("feedback").select("id").eq("prompt", RATING_PROMPT).maybeSingle(),
@@ -111,7 +111,10 @@ async function Home({ searchParams }: { searchParams: Search }) {
           <img src={logo} alt="" className="home-logo" />
         )}
         <div className="stack-xs head-title">
-          <span className="muted">{greeting(now)}</span>
+          <span className="muted">
+            {greeting(now)}
+            {profile?.first_name ? `, ${profile.first_name}` : ""}
+          </span>
           <h1>{profile?.business_name || "Dexsite"}</h1>
         </div>
         <ProfileLink />

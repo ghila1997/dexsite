@@ -11,8 +11,8 @@ describe("initials", () => {
 
 describe("parseBusiness", () => {
   it("vuoto diventa null e gli spazi si tolgono", () => {
-    const r = parseBusiness({ business_name: "  Rossi ", vat_number: "", phone: " ", contact_email: "", address: "" });
-    expect(r).toEqual({ ok: true, value: { business_name: "Rossi", vat_number: null, phone: null, contact_email: null, address: null } });
+    const r = parseBusiness({ first_name: " Marco ", business_name: "  Rossi ", vat_number: "", phone: " ", contact_email: "", address: "" });
+    expect(r).toEqual({ ok: true, value: { first_name: "Marco", business_name: "Rossi", vat_number: null, phone: null, contact_email: null, address: null } });
   });
   it("rifiuta un'email sbagliata", () => {
     expect(parseBusiness({ contact_email: "mario" }).ok).toBe(false);

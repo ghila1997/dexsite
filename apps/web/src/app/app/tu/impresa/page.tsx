@@ -29,7 +29,7 @@ async function Business() {
     { data: p },
   ] = await Promise.all([
     sessionUser(supabase),
-    supabase.from("profiles").select("business_name, vat_number, phone, contact_email, address, logo_path").maybeSingle(),
+    supabase.from("profiles").select("first_name, business_name, vat_number, phone, contact_email, address, logo_path").maybeSingle(),
   ]);
   if (!user) redirect("/login");
   const logo = await logoUrl(supabase, p?.logo_path);
@@ -39,6 +39,7 @@ async function Business() {
       logoUrl={logo}
       initialsText={initials(p?.business_name, user.email)}
       initial={{
+        first_name: p?.first_name ?? null,
         business_name: p?.business_name ?? null,
         vat_number: p?.vat_number ?? null,
         phone: p?.phone ?? null,

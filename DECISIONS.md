@@ -863,3 +863,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: l'utente vedeva il marchio solo nell'icona. Le app fatte bene lo mostrano all'ingresso, nei momenti vuoti e nelle conferme; nelle schermate di lavoro mettono al centro l'utente: un logo su ogni pagina ruba spazio sul telefono e sembra amatoriale. In Home conta l'identità dell'artigiano (nome e logo dell'impresa), non la nostra.
 - **Scartato**: logo in alto su ogni schermata; il marchio al posto della spunta in "Ricevuto, grazie" e del triangolo nella pagina di errore (le icone di stato si capiscono meglio); frasi di marketing e punti esclamativi.
 - **Attenzioni**: "Bentornato" dipende da un segno nel telefono (`localStorage`): su un telefono nuovo o dopo aver cancellato i dati del sito torna "Accedi". Restano da fare la schermata di apertura dell'app degli store (tappa 9b) e le mail di conferma con il marchio (con il dominio).
+
+## 2026-12-10 — Saluto in Home con il nome dell'artigiano
+
+- **Cosa**: campo facoltativo "Il tuo nome" in Dati dell'impresa (`profiles.first_name`); in Home il saluto diventa "Buongiorno, Marco", e sotto resta in grande il nome dell'impresa con il suo logo. Senza nome resta "Buongiorno".
+- **Perché**: il saluto è rivolto a una persona, non a una ragione sociale; il nome dell'impresa resta il titolo perché dice in quale account si è ed è quello che va sui preventivi.
+- **Scartato**: nome chiesto in registrazione (un campo in più all'ingresso fa perdere qualcuno); nome al posto del nome dell'impresa; nome e cognome ("Buongiorno, Rossi" suona da ufficio).
