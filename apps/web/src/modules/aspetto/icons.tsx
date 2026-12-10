@@ -48,6 +48,12 @@ const PATHS = {
   camera: "M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   filter: "M4 6h16M7 12h10M10 18h4",
+  // Pareri: problema, idea, pollici, immagine allegata.
+  alert: "M12 3L2 20h20zM12 10v4M12 17h.01",
+  bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3",
+  thumbUp: "M7 10v11M7 10l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.3 7.4a2 2 0 0 1-2 1.3H7M7 21H4V10h3",
+  thumbDown: "M17 14V3M17 14l-4 7a2 2 0 0 1-3-1.7V15H5a2 2 0 0 1-2-2.3l1.3-7.4A2 2 0 0 1 6.3 4H17M17 3h3v11h-3",
+  image: "M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01",
 } as const;
 
 export type IconName = keyof typeof PATHS;

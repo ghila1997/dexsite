@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/modules/aspetto/icons";
 import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { RestartGuideRow } from "@/modules/guida/restart-row";
+import { HelpRows } from "@/modules/pareri/help-rows";
 import { initials } from "@/modules/tu/business";
 import { logoUrl } from "@/modules/tu/server";
 import { statusText } from "@/modules/abbonamento/access";
@@ -97,6 +98,9 @@ async function Settings() {
         <MenuRow href="/app/statistiche" icon="chart" title="Statistiche" sub="Preventivi e incassi" />
         <RestartGuideRow ownerId={user.id} />
       </ul>
+
+      <h2 className="group-label">Aiuto</h2>
+      <HelpRows />
 
       <h2 className="group-label">Account</h2>
       <ul className="tile group rows">

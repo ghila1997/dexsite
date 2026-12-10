@@ -9,6 +9,77 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_errors: {
+        Row: {
+          context: Json;
+          created_at: string;
+          digest: string | null;
+          id: string;
+          message: string;
+          owner_id: string;
+          page: string | null;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          context?: Json;
+          created_at?: string;
+          digest?: string | null;
+          id?: string;
+          message: string;
+          owner_id?: string;
+          page?: string | null;
+          source: string;
+        };
+        Update: {
+          context?: Json;
+          created_at?: string;
+          digest?: string | null;
+          id?: string;
+          message?: string;
+          owner_id?: string;
+          page?: string | null;
+          source?: string;
+        };
+        Relationships: [];
+      };
+      feedback: {
+        Row: {
+          body: string | null;
+          context: Json;
+          created_at: string;
+          id: string;
+          kind: string;
+          owner_id: string;
+          prompt: string | null;
+          rating: number | null;
+          screenshot_path: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          context?: Json;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          owner_id?: string;
+          prompt?: string | null;
+          rating?: number | null;
+          screenshot_path?: string | null;
+        };
+        Update: {
+          body?: string | null;
+          context?: Json;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          owner_id?: string;
+          prompt?: string | null;
+          rating?: number | null;
+          screenshot_path?: string | null;
+        };
+        Relationships: [];
+      };
       billing: {
         Row: {
           owner_id: string;

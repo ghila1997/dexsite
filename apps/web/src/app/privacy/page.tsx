@@ -19,6 +19,12 @@ export default function PrivacyPage() {
           foto, preventivi.
         </li>
         <li>La posizione del telefono, solo quando premi &quot;Usa la mia posizione&quot;.</li>
+        <li>
+          Quando segnali un problema o proponi un&apos;idea: il testo, lo screenshot se lo alleghi, le ultime schermate che
+          hai aperto nell&apos;app e il tipo di telefono. Gli errori dell&apos;app si registrano da soli, con la schermata in
+          cui sono successi, per poterli correggere.
+        </li>
+        <li>La tua risposta alla domanda &quot;Ti trovi bene con Dexsite?&quot;, se rispondi.</li>
       </ul>
       <h2>Perché</h2>
       <p>
@@ -37,6 +43,7 @@ export default function PrivacyPage() {
         <li>Deepgram: trascrizione dei vocali.</li>
         <li>OpenAI: divisione del parlato in righe e attività.</li>
         <li>Google Maps: suggerimenti degli indirizzi e posizione.</li>
+        <li>Resend: invio a noi delle tue segnalazioni per mail.</li>
       </ul>
       <p>
         Alcuni di questi servizi hanno sede negli Stati Uniti: il trasferimento avviene con le garanzie previste dal

@@ -4987,3 +4987,133 @@ input.switch:focus-visible {
   background: color-mix(in srgb, var(--warn) 14%, transparent);
   color: var(--warn);
 }
+
+/* Pareri: modulo per segnalare un problema o proporre un'idea, schermata di errore, voto in Home. */
+.fb-form {
+  gap: 14px;
+}
+.fb-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-weight: inherit;
+  justify-content: flex-start;
+}
+.fb-shot {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.fb-shot img {
+  max-height: 180px;
+  max-width: 50%;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  object-fit: contain;
+  background: var(--tile2);
+}
+.fb-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.fb-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+  text-align: center;
+}
+.fb-done h2,
+.fb-done p {
+  margin: 0;
+}
+.fb-done .btn {
+  margin-top: 8px;
+}
+.fb-done-ico,
+.app-error-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fb-done-ico {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+.app-error {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.app-error h1,
+.app-error p {
+  margin: 0;
+}
+.app-error-ico {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+.app-error-actions {
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.rating-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rating-q {
+  margin: 0;
+  font-weight: 700;
+}
+.rating-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rating-btn {
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tile2);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rating-later {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.shot-toast {
+  right: max(16px, calc((100vw - 36rem) / 2 + 12px));
+}

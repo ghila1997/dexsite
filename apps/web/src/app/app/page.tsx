@@ -20,6 +20,8 @@ import { TrialBanner } from "@/modules/abbonamento/trial-banner";
 import { showStart, startItems } from "@/modules/guida/start";
 import { StartCard } from "@/modules/guida/start-card";
 import { loadAccess } from "@/modules/abbonamento/server";
+import { RATING_PROMPT, showRating } from "@/modules/pareri/rating";
+import { RatingCard } from "@/modules/pareri/rating-card";
 
 export const metadata = { title: "Dexsite" };
 
@@ -59,11 +61,15 @@ async function Home({ searchParams }: { searchParams: Search }) {
     overview,
     { data: profile },
     access,
+    { count: sentQuotes },
+    { data: rated },
   ] = await Promise.all([
     sessionUser(supabase),
     loadOverview(supabase, q ? 200 : 60, found ?? undefined),
     supabase.from("profiles").select("business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden").maybeSingle(),
     loadAccess(supabase),
+    supabase.from("quotes").select("id", { count: "exact", head: true }).neq("status", "draft"),
+    supabase.from("feedback").select("id").eq("prompt", RATING_PROMPT).maybeSingle(),
   ]);
   if (!user) redirect("/login");
   if (!overview) return <p className="error">Impossibile caricare i sopralluoghi.</p>;
@@ -105,6 +111,7 @@ async function Home({ searchParams }: { searchParams: Search }) {
 
       <TrialBanner access={access} now={now} />
       {!q && profile && showStart(profile.guide_step === "finished", profile.start_hidden, start) && <StartCard ownerId={user.id} items={start} />}
+      {!q && showRating(sentQuotes ?? 0, Boolean(rated)) && <RatingCard />}
 
       {!q && (
         <Link href="/app/statistiche" className="tile month">
