@@ -882,3 +882,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: un sottodominio separa la reputazione delle mail automatiche da quella della posta di info@; chiavi limitate all'invio riducono il danno se una finisce fuori; le mail di accesso con mittente Dexsite al posto del servizio di prova di Supabase (mittente generico, pochi invii all'ora).
 - **Scartato**: mittente su `dexsite.it` diretto; caselle dedicate (segnalazioni@, supporto@); "Sostituisci record" MX di Aruba (avrebbe spento la posta di info@).
 - **Attenzioni**: i testi delle mail di Supabase sono ancora quelli di base in inglese.
+
+## 2026-12-10 — Mail di accesso in italiano con il marchio
+
+- **Cosa**: modelli delle email di Supabase Auth (conferma, password dimenticata, cambio email, avviso di password cambiata) scritti in italiano con il marchio Dexsite, in `supabase/templates/`, incollati a mano nel pannello di Supabase. Dettagli in [docs/auth](docs/auth/README.md). Supera la nota "testi ancora in inglese" di [Mail con Resend dal sottodominio mail.dexsite.it](#2026-12-10--mail-con-resend-dal-sottodominio-maildexsiteit).
+- **Perché**: è la prima cosa che un artigiano riceve da Dexsite; il testo di base di Supabase è in inglese e senza marchio. L'avviso di password cambiata è una protezione in più a costo zero.
+- **Scartato**: modelli dentro Resend inviati dal codice (servirebbe rifare l'invio delle mail di accesso, che oggi fa Supabase); `config push` della CLI di Supabase per caricarli (riscriverebbe tutte le impostazioni Auth dal file locale); logo in SVG (molti programmi di posta non lo mostrano: si usa l'icona PNG dell'app).
+- **Attenzioni**: il logo arriva da `cantiere-fawn.vercel.app/icon`; con un dominio nuovo del sito va cambiato nei modelli e reincollato.
