@@ -823,6 +823,13 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: chiesto dall'utente (solo sigle, senza "metri quadri" accanto). Le sigle ufficiali non si confondono: "ml" si può leggere millilitri, "l" minuscola sembra un 1 ("5 l" = "51"). Il noleggio a giornata non si poteva scrivere.
 - **Scartato**: "mq" e "ml" di cantiere (più familiari, ma ambigue davanti al cliente); "h" e "gg" per ore e giornate (brutte da leggere per il cliente).
 
+## 2026-12-10 — Dati di fatturazione nell'app e fattura elettronica con Fatture in Cloud
+
+- **Cosa**: i dati per la fattura (azienda o professionista, oppure privato) si chiedono dentro l'app prima di pagare, si controllano (partita IVA, codice fiscale, CAP, provincia, SDI) e si salvano nel nostro database (`billing_details`), con una copia sul cliente Stripe. Stripe Checkout chiede solo la carta. A ogni pagamento incassato il nostro webhook crea la fattura elettronica su Fatture in Cloud (API v2, regime forfettario) e la invia allo SDI; numero e stato si vedono in "Pagamenti e fatture". Prezzi senza "IVA inclusa".
+- **Perché**: le ricevute di Stripe non sono fatture valide in Italia; l'utente vuole Fatture in Cloud e aprirà in forfettario (vedi "Prova gratuita prima della partita IVA, poi forfettario"). Tenere i dati da noi rende la fattura indipendente dal servizio scelto e i controlli possono parlare italiano.
+- **Scartato**: indirizzo e partita IVA raccolti dal Checkout di Stripe (niente codice fiscale, SDI e PEC; controlli in inglese); un servizio intermedio tra Stripe e Fatture in Cloud (un costo e un punto di rottura in più per due chiamate).
+- **Attenzioni**: costruito e spento; il collegamento a Fatture in Cloud va provato con l'account vero alla tappa 11 (nomi dei campi, aliquota del forfettario, marca da bollo), insieme al commercialista.
+
 ## 2026-12-10 — Unità: vocabolario unico, menu diverso per tipo di voce
 
 - **Cosa**: le sigle sono le stesse per tutti, ma il menu offre per ogni tipo solo le unità sensate: manodopera a corpo, m², m, m³, pz (a tempo con i tasti "A ore" e "A giornate"); materiale a corpo, m², m, m³, pz, kg, L; spesa tutte, anche ore e giornate. Un'unità fuori dal menu del tipo resta visibile. Aggiorna la voce "Unità: solo sigle ufficiali, e ore e giornate anche per materiale e spesa" (che dava ore e giornate anche al materiale).

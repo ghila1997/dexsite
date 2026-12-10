@@ -2,11 +2,16 @@ import { getBillingEnv, priceIdFor, stripeClient, toInterval } from "@/lib/strip
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { accessOf, trialEndForCheckout } from "@/modules/abbonamento/access";
+import { ensureCustomer, syncCustomer } from "@/modules/abbonamento/customer";
+import { billingErrors, fromRow } from "@/modules/abbonamento/fiscal";
 import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
 
 const back = (origin: string, q = "") => Response.redirect(`${origin}/app/tu/abbonamento${q}`, 303);
 
-/** "Abbonati": apre la pagina di pagamento di Stripe (form POST dalla pagina Abbonamento). */
+/**
+ * "Vai al pagamento con carta" dal riepilogo: apre Stripe Checkout solo per la carta.
+ * I dati di fatturazione li ha gia' chiesti l'app (senza, si torna al modulo) e si copiano sul cliente Stripe.
+ */
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   const supabase = await createClient();
@@ -31,29 +36,27 @@ export async function POST(request: Request) {
   if (kind === "free" || kind === "active" || kind === "ending" || kind === "past_due") return back(origin);
   // In prova: il primo addebito a fine prova, cosi' abbonarsi prima non fa perdere giorni.
   const trialEnd = trialEndForCheckout(access, now);
+  const { data: saved } = await supabase.from("billing_details").select("*").maybeSingle();
+  const details = saved ? fromRow(saved) : null;
+  if (!details || Object.keys(billingErrors(details)).length > 0) return Response.redirect(`${origin}/app/tu/abbonamento/piano/dati?piano=${interval}`, 303);
 
   try {
     const stripe = stripeClient(env);
-    let customer = row.stripe_customer_id;
-    if (!customer) {
-      const created = await stripe.customers.create({ email: user.email, metadata: { owner_id: user.id } }, { idempotencyKey: `customer-${user.id}` });
-      customer = created.id;
-      const { error } = await createAdminClient(env.serviceRoleKey).from("billing").update({ stripe_customer_id: customer }).eq("owner_id", user.id);
-      if (error) return back(origin, "?errore=1");
-    }
+    const customer = await ensureCustomer(stripe, user, row.stripe_customer_id, async (id) => {
+      const { error } = await createAdminClient(env.serviceRoleKey).from("billing").update({ stripe_customer_id: id }).eq("owner_id", user.id);
+      return !error;
+    });
+    if (!customer) return back(origin, "?errore=1");
+    await syncCustomer(stripe, customer, details);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer,
       client_reference_id: user.id,
       line_items: [{ price: priceIdFor(env, interval), quantity: 1 }],
       subscription_data: { metadata: { owner_id: user.id }, ...(trialEnd ? { trial_end: trialEnd } : {}) },
-      // Dati per la fattura: partita IVA e indirizzo dell'impresa.
-      tax_id_collection: { enabled: true },
-      billing_address_collection: "required",
-      customer_update: { name: "auto", address: "auto" },
       locale: "it",
       success_url: `${origin}/app/tu/abbonamento?esito=ok`,
-      cancel_url: `${origin}/app/tu/abbonamento/piano`,
+      cancel_url: `${origin}/app/tu/abbonamento/piano/riepilogo?piano=${interval}`,
     });
     if (!session.url) return back(origin, "?errore=1");
     return Response.redirect(session.url, 303);

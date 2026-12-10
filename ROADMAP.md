@@ -99,10 +99,11 @@ Decisione: [DECISIONS.md](DECISIONS.md), voce "Prova gratuita prima della partit
 
 ## Tappa 11 — Pagamenti veri (forfettario)
 
-- **Dal commercialista**: apertura della partita IVA in regime forfettario, codice ATECO e contributi INPS (gestione commercianti con minimi fissi o gestione separata in percentuale), servizio di fattura elettronica collegato a Stripe (vedi [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)), vendita anche ai privati.
-- **Dati di fatturazione quando ci si abbona**, dentro l'app e prima di pagare: azienda o professionista (ragione sociale, partita IVA, codice fiscale, indirizzo, codice destinatario SDI o PEC) oppure privato (nome, codice fiscale, indirizzo); precompilati dai dati dell'impresa, controllati, con il riepilogo "La fattura sarà intestata a…". Su Stripe solo la carta. Modificabili poi in "Dati di fatturazione" (valgono dalla fattura successiva).
-- **Fatture elettroniche** allo SDI a ogni pagamento, e la pagina "Fatture" al posto di "Ricevute" (numero, data, cosa è, importo con i centesimi, stato, PDF di cortesia).
-- **Prezzi e scritte da forfettario**: niente "IVA inclusa"; sulle fatture la dicitura del regime forfettario. Condizioni di vendita con il recesso di 14 giorni per i privati.
+- **Dal commercialista**: apertura della partita IVA in regime forfettario, codice ATECO e contributi INPS (gestione commercianti con minimi fissi o gestione separata in percentuale), conferma di Fatture in Cloud per la fattura elettronica (vedi [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)), vendita anche ai privati.
+- **Già costruito (spento)**: dati di fatturazione chiesti nell'app prima di pagare (azienda o privato, controllati), riepilogo, Stripe solo per la carta, "Dati di fatturazione" e "Pagamenti e fatture", prezzi senza IVA, fattura elettronica con Fatture in Cloud a ogni pagamento (vedi [docs/abbonamento/README.md](docs/abbonamento/README.md)).
+- **Fatture in Cloud**: account con fattura elettronica e accesso per i programmi, azienda in forfettario; mettere `FIC_ACCESS_TOKEN`, `FIC_COMPANY_ID`, `FIC_VAT_ID` e provare la prima fattura vera (campi, aliquota 0%, marca da bollo) con il commercialista.
+- **Condizioni di vendita** con il recesso di 14 giorni per i privati.
+- **Prezzi nuovi: 29 € al mese e 290 € all'anno** (deciso il 2026-12-10: in forfettario senza IVA resta lo stesso incasso di 35 € IVA inclusa). Su Stripe vanno creati due prezzi nuovi e messi in `STRIPE_PRICE_ID` e `STRIPE_PRICE_ID_ANNUAL`; poi testi, test e una voce in DECISIONS.md.
 - **Account Stripe vero** con i dati fiscali, prezzi reali, webhook, pagina di presentazione; nome e marchio definitivi.
 - **Passaggio dei tester**: avviso in app e per email almeno 2 settimane prima; la data di fine prova di chi ha provato si sposta (30 giorni dal lancio) o si offre un prezzo da fondatore; poi `BILLING_ENABLED=true`.
 - **Finito quando**: il primo artigiano paga con la sua carta, riceve la fattura elettronica e lo stato si riflette nell'app.

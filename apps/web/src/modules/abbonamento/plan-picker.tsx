@@ -7,18 +7,20 @@ import { usePortalBusy } from "./portal-row";
 type Props = {
   /** Data del primo addebito se si e' ancora in prova (i giorni non si perdono); null se si paga subito. */
   firstCharge: string | null;
+  /** Dati di fatturazione gia' salvati: si salta al riepilogo (dove si possono cambiare). */
+  hasDetails: boolean;
   month: { price: string } | null;
   year: { price: string; perMonth: string; saving: number } | null;
 };
 
 /** I due piani affiancati, l'annuale gia' scelto; il riepilogo e il pulsante seguono la scelta. Il prezzo vero lo decide il server. */
-export function PlanPicker({ firstCharge, month, year }: Props) {
+export function PlanPicker({ firstCharge, hasDetails, month, year }: Props) {
   const [plan, setPlan] = useState<Interval>("year");
   const price = plan === "year" ? year?.price : month?.price;
 
   return (
-    <form action="/api/billing/checkout" method="post" className="plan-form">
-      <input type="hidden" name="interval" value={plan} />
+    <form action={hasDetails ? "/app/tu/abbonamento/piano/riepilogo" : "/app/tu/abbonamento/piano/dati"} method="get" className="plan-form">
+      <input type="hidden" name="piano" value={plan} />
       <div className="plan-cards" role="radiogroup" aria-label="Piano">
         <button type="button" role="radio" aria-checked={plan === "month"} className="plan-card" onClick={() => setPlan("month")}>
           <span className="plan-name">Mensile</span>
@@ -37,13 +39,22 @@ export function PlanPicker({ firstCharge, month, year }: Props) {
 
       {price && (
         <dl className="tile plan-sum">
+          {firstCharge ? (
+            <div>
+              <dt>Primo addebito</dt>
+              <dd>
+                {price} il {firstCharge}, alla fine della prova
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt>Paghi oggi</dt>
+              <dd>{price}</dd>
+            </div>
+          )}
           <div>
-            <dt>Oggi paghi</dt>
-            <dd>{firstCharge ? "0 €" : price}</dd>
-          </div>
-          <div>
-            <dt>{firstCharge ? "Primo addebito" : "Poi"}</dt>
-            <dd>{firstCharge ? `${price} il ${firstCharge}` : plan === "year" ? "si rinnova ogni anno" : "si rinnova ogni mese"}</dd>
+            <dt>Poi</dt>
+            <dd>{plan === "year" ? "Si rinnova ogni anno" : "Si rinnova ogni mese"}</dd>
           </div>
         </dl>
       )}
@@ -52,7 +63,7 @@ export function PlanPicker({ firstCharge, month, year }: Props) {
         <button type="submit" className="btn wide">
           {plan === "year" ? "Continua con l’annuale" : "Continua con il mensile"}
         </button>
-        <span className="muted small-note">IVA inclusa · disdici quando vuoi · pagamento con Stripe</span>
+        <span className="muted small-note">Disdici quando vuoi · pagamento con Stripe</span>
       </div>
     </form>
   );
@@ -173,7 +184,7 @@ export function PlanChange({
               ? `Scegli ${PLAN_NAME[other].toLowerCase()} per cambiare`
               : other === "month"
                 ? "L'anno pagato lo usi tutto · nessun rimborso a metà"
-                : `Fino al ${when} puoi annullare da qui · IVA inclusa`}
+                : `Fino al ${when} puoi annullare da qui`}
         </span>
       </div>
     </form>

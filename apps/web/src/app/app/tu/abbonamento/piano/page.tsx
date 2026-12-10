@@ -8,6 +8,7 @@ import { day, trialEndForCheckout } from "@/modules/abbonamento/access";
 import { euro, perMonth } from "@/modules/abbonamento/plan";
 import { PlanChange, PlanPicker } from "@/modules/abbonamento/plan-picker";
 import { loadAccess } from "@/modules/abbonamento/server";
+import { FlowSteps } from "@/modules/abbonamento/flow-steps";
 import { SubHeader } from "@/modules/tu/sub-header";
 
 export const metadata = { title: "Scegli il piano · Cantiere" };
@@ -43,12 +44,13 @@ async function Plan() {
   if (access.kind !== "trial" && access.kind !== "expired") redirect("/app/tu/abbonamento");
 
   const now = new Date();
-  const prices = await planPrices();
+  const [prices, { data: details }] = await Promise.all([planPrices(), supabase.from("billing_details").select("owner_id").maybeSingle()]);
   const trialEnd = trialEndForCheckout(access, now);
   const firstCharge = trialEnd ? day(new Date(trialEnd * 1000), now) : null;
 
   return (
     <>
+      <FlowSteps step={1} />
       <section className="sub-intro">
         <h1 className="sub-title big">Il preventivo parte dal cantiere</h1>
         <p className="muted">Un solo piano, tutto compreso. Scegli solo ogni quanto pagare.</p>
@@ -65,6 +67,7 @@ async function Plan() {
       </ul>
       <PlanPicker
         firstCharge={firstCharge}
+        hasDetails={!!details}
         month={prices ? { price: euro(prices.month) } : null}
         year={prices ? { price: euro(prices.year), perMonth: euro(perMonth(prices.year)), saving: annualSaving(prices) } : null}
       />

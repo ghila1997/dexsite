@@ -6,6 +6,7 @@ import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
 import { PortalRow, RefreshOnReturn } from "@/modules/abbonamento/portal-row";
 import { CancelRow, ResumeForm } from "@/modules/abbonamento/manage-ui";
+import { billingName, fromRow } from "@/modules/abbonamento/fiscal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveSnapshot } from "@/modules/abbonamento/server";
 import { withLive, type SubSnapshot } from "@/modules/abbonamento/webhook";
@@ -105,7 +106,10 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     );
   if (access.kind === "trial") return <Trial access={access} now={now} errors={errors} />;
   if (access.kind === "expired") return <Expired lapsed={!!access.lapsed} errors={errors} />;
-  return <Active access={access} plan={plan} prices={prices} now={now} canManage={!!row?.stripe_customer_id} resumed={esito === "riattivato"} errors={errors} />;
+  const { data: billRow } = await supabase.from("billing_details").select("*").maybeSingle();
+  const bill = billRow ? fromRow(billRow) : null;
+  const billTo = bill ? [billingName(bill), bill.kind === "company" ? `P.IVA ${bill.vatNumber}` : `C.F. ${bill.taxCode}`].join(" · ") : null;
+  return <Active access={access} plan={plan} prices={prices} now={now} canManage={!!row?.stripe_customer_id} resumed={esito === "riattivato"} billTo={billTo} errors={errors} />;
 }
 
 /** In prova: quanti giorni restano e cosa succede alla fine. I piani stanno nella pagina dopo. */
@@ -215,6 +219,7 @@ function Active({
   now,
   canManage,
   resumed,
+  billTo,
   errors,
 }: {
   access: Access;
@@ -223,6 +228,7 @@ function Active({
   now: Date;
   canManage: boolean;
   resumed: boolean;
+  billTo: string | null;
   errors: ReactNode;
 }) {
   const year = plan?.interval === "year";
@@ -249,7 +255,7 @@ function Active({
         </span>
         {plan && (
           <span className="sub-price">
-            <b className="num">{euro(plan.amount)}</b> {year ? "all'anno" : "al mese"}, IVA inclusa
+            <b className="num">{euro(plan.amount)}</b> {year ? "all'anno" : "al mese"}
           </span>
         )}
         <span className="sub-facts">
@@ -303,12 +309,24 @@ function Active({
             </li>
           )}
           <li>
-            <Link href="/app/tu/abbonamento/ricevute" className="row-open">
+            <Link href="/app/tu/abbonamento/pagamenti" className="row-open">
               <span className="set-ico" aria-hidden="true">
                 <Icon name="receipt" size={18} />
               </span>
               <span className="row-text">
-                <span className="row-title">Ricevute e intestazione</span>
+                <span className="row-title">Pagamenti e fatture</span>
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+          <li>
+            <Link href="/app/tu/abbonamento/dati" className="row-open">
+              <span className="set-ico" aria-hidden="true">
+                <Icon name="doc" size={18} />
+              </span>
+              <span className="row-text">
+                <span className="row-title">Dati di fatturazione</span>
+                {billTo && <span className="row-sub">{billTo}</span>}
               </span>
               <Icon name="next" />
             </Link>

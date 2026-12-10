@@ -60,7 +60,7 @@ export function priceIdFor(env: BillingEnv, interval: Interval): string {
 
 export type PlanPrices = { month: number; year: number };
 
-/** Importi (euro, IVA inclusa) dei due prezzi letti da Stripe, cosi' la pagina non si disallinea mai. Null se non si riesce a leggerli. */
+/** Importi in euro dei due prezzi letti da Stripe, cosi' la pagina non si disallinea mai. Null se non si riesce a leggerli. */
 export async function loadPlanPrices(env: BillingEnv): Promise<PlanPrices | null> {
   try {
     const stripe = stripeClient(env);
@@ -123,48 +123,31 @@ export function annualSaving(p: PlanPrices): number {
   return full > 0 ? Math.max(0, Math.round((1 - p.year / full) * 100)) : 0;
 }
 
-export type Receipt = { id: string; paidAt: string; amount: number; interval: Interval | null; pdf: string | null };
-export type ReceiptsData = {
-  details: { name: string; line1: string; postalCode: string; city: string; province: string; vat: string };
-  receipts: Receipt[];
-};
+/** Un pagamento incassato da Stripe, per la pagina Pagamenti e fatture. */
+export type StripePayment = { id: string; paidAt: string; amount: number; label: string; pdf: string | null };
 
-/** Intestazione e ricevute pagate del cliente, lette da Stripe per la pagina Ricevute. Null se non si riesce. */
-export async function loadReceipts(env: BillingEnv, customerId: string): Promise<ReceiptsData | null> {
+/**
+ * I pagamenti incassati (sopra 0 €), dal piu' recente. Il nome dice cosa era: un cambio di piano, o l'abbonamento
+ * mensile/annuale secondo il prezzo della fattura (non la durata del periodo, che in un cambio inganna).
+ */
+export async function loadPayments(env: BillingEnv, customerId: string): Promise<StripePayment[] | null> {
   try {
-    const stripe = stripeClient(env);
-    const [customer, invoices] = await Promise.all([
-      stripe.customers.retrieve(customerId, { expand: ["tax_ids"] }),
-      stripe.invoices.list({ customer: customerId, status: "paid", limit: 36 }),
-    ]);
-    if (customer.deleted) return null;
-    const a = customer.address;
-    const vat = customer.tax_ids?.data.find((t) => t.type === "eu_vat")?.value ?? "";
-    return {
-      details: {
-        name: customer.name ?? "",
-        line1: a?.line1 ?? "",
-        postalCode: a?.postal_code ?? "",
-        city: a?.city ?? "",
-        province: a?.state ?? "",
-        vat: vat.replace(/^IT/, ""),
-      },
-      receipts: invoices.data
-        .filter((i) => i.amount_paid > 0)
-        .map((i) => {
-          // Dalla durata del periodo pagato: un anno o un mese.
-          const period = i.lines.data[0]?.period;
-          const days = period ? (period.end - period.start) / 86_400 : 0;
-          return {
-            id: i.id ?? "",
-            paidAt: new Date((i.status_transitions?.paid_at ?? i.created) * 1000).toISOString(),
-            amount: i.amount_paid / 100,
-            interval: days > 300 ? "year" : days > 20 ? "month" : null,
-            pdf: i.invoice_pdf ?? null,
-          };
-        }),
-    };
+    const invoices = await stripeClient(env).invoices.list({ customer: customerId, status: "paid", limit: 36 });
+    return invoices.data.filter((i) => i.amount_paid > 0).map((i) => ({
+      id: i.id ?? "",
+      paidAt: new Date((i.status_transitions?.paid_at ?? i.created) * 1000).toISOString(),
+      amount: i.amount_paid / 100,
+      label: paymentLabel(i.billing_reason, i.lines.data.map((l) => { const p = l.pricing?.price_details?.price; return typeof p === "string" ? p : (p?.id ?? null); }), env),
+      pdf: i.invoice_pdf ?? null,
+    }));
   } catch {
     return null;
   }
+}
+
+export function paymentLabel(reason: string | null, prices: (string | null)[], env: Pick<BillingEnv, "priceId" | "annualPriceId">): string {
+  if (reason === "subscription_update") return "Cambio di piano";
+  if (prices.includes(env.annualPriceId)) return "Abbonamento annuale";
+  if (prices.includes(env.priceId)) return "Abbonamento mensile";
+  return "Abbonamento";
 }

@@ -49,6 +49,108 @@ export type Database = {
         };
         Relationships: [];
       };
+      billing_details: {
+        Row: {
+          address_line: string;
+          city: string;
+          company_name: string | null;
+          first_name: string | null;
+          kind: string;
+          last_name: string | null;
+          owner_id: string;
+          pec: string | null;
+          postal_code: string;
+          province: string;
+          sdi_code: string | null;
+          tax_code: string | null;
+          updated_at: string;
+          vat_number: string | null;
+        };
+        Insert: {
+          address_line: string;
+          city: string;
+          company_name?: string | null;
+          first_name?: string | null;
+          kind: string;
+          last_name?: string | null;
+          owner_id: string;
+          pec?: string | null;
+          postal_code: string;
+          province: string;
+          sdi_code?: string | null;
+          tax_code?: string | null;
+          updated_at?: string;
+          vat_number?: string | null;
+        };
+        Update: {
+          address_line?: string;
+          city?: string;
+          company_name?: string | null;
+          first_name?: string | null;
+          kind?: string;
+          last_name?: string | null;
+          owner_id?: string;
+          pec?: string | null;
+          postal_code?: string;
+          province?: string;
+          sdi_code?: string | null;
+          tax_code?: string | null;
+          updated_at?: string;
+          vat_number?: string | null;
+        };
+        Relationships: [];
+      };
+      billing_invoices: {
+        Row: {
+          amount_cents: number;
+          attempts: number;
+          created_at: string;
+          error: string | null;
+          fic_document_id: number | null;
+          fic_number: string | null;
+          id: string;
+          owner_id: string;
+          paid_at: string;
+          pdf_url: string | null;
+          sdi_status: string | null;
+          status: string;
+          stripe_invoice_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount_cents: number;
+          attempts?: number;
+          created_at?: string;
+          error?: string | null;
+          fic_document_id?: number | null;
+          fic_number?: string | null;
+          id?: string;
+          owner_id: string;
+          paid_at: string;
+          pdf_url?: string | null;
+          sdi_status?: string | null;
+          status?: string;
+          stripe_invoice_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          attempts?: number;
+          created_at?: string;
+          error?: string | null;
+          fic_document_id?: number | null;
+          fic_number?: string | null;
+          id?: string;
+          owner_id?: string;
+          paid_at?: string;
+          pdf_url?: string | null;
+          sdi_status?: string | null;
+          status?: string;
+          stripe_invoice_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       catalog_items: {
         Row: {
           created_at: string;
