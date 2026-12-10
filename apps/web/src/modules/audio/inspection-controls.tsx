@@ -28,7 +28,7 @@ type Props = {
     warnings: number;
     /** Righe che bloccano l'invio (costo d'acquisto mancante, prezzo sotto il costo). */
     blockers: SendBlocker[];
-    missingBusiness: boolean;
+    missingBusiness: string[];
     sent: boolean;
     options: Omit<QuoteOptionsProps, "onSaved">;
   };

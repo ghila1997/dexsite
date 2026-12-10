@@ -32,6 +32,7 @@ import { toPickClients } from "@/modules/stato/pick";
 import { coordsOf, mapsUrl } from "@/modules/stato/location";
 import { jobTitle, provisionalTitle } from "@/modules/stato/title";
 import { TitleEdit } from "@/modules/stato/title-edit";
+import { missingBusinessData } from "@/modules/invio/data";
 
 export const metadata = { title: "Sopralluogo · Cantiere" };
 
@@ -77,7 +78,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
       .order("created_at", { ascending: true }),
     supabase.from("inspection_items").select("*").eq("inspection_id", id).order("sort_order", { ascending: true }),
     supabase.from("catalog_items").select("*").order("name"),
-    supabase.from("profiles").select(`${PROFILE_PRICING}, ${PROFILE_QUOTE_DEFAULTS}, business_name`).maybeSingle(),
+    supabase.from("profiles").select(`${PROFILE_PRICING}, ${PROFILE_QUOTE_DEFAULTS}, business_name, address, vat_number, phone`).maybeSingle(),
     supabase.from("quotes").select("*").eq("inspection_id", id).maybeSingle(),
     supabase.from("inspection_photos").select("id, item_id, storage_path, created_at").eq("inspection_id", id).order("created_at", { ascending: true }),
   ]);
@@ -276,7 +277,7 @@ async function InspectionDetail({ params }: { params: Promise<{ id: string }> })
           id: quoteRow.id,
           warnings: countWarnings(quote.warnings),
           blockers: sendBlockers(quote.warnings),
-          missingBusiness: !profile?.business_name?.trim(),
+          missingBusiness: missingBusinessData(profile),
           sent: !!sent,
           options: {
             quoteId: quoteRow.id,

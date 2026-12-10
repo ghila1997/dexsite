@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocItem } from "@/modules/documento/types";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { DEFAULT_SETTINGS } from "@/modules/preventivo/types";
-import { buildPdfData, changedSince, formatQuoteNumber, parseSnapshot, pdfFileName, pdfText, romeDay } from "./data";
+import { buildPdfData, changedSince, formatQuoteNumber, missingBusinessData, parseSnapshot, pdfFileName, pdfText, romeDay } from "./data";
 
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
@@ -193,5 +193,13 @@ describe("changedSince e copia salvata nel database", () => {
     const stored = reorder(JSON.parse(JSON.stringify(sent))) as typeof sent;
     expect(JSON.stringify(stored)).not.toBe(JSON.stringify(sent));
     expect(changedSince(data([item({ id: "a", title: "Pittura lavabile", unit: "litri", quantity: 1, unitPrice: 10 })]), stored)).toBe(false);
+  });
+});
+
+describe("missingBusinessData", () => {
+  it("elenca i dati essenziali che mancano, l'email non serve", () => {
+    expect(missingBusinessData({ business_name: "SitePilot", address: " ", vat_number: null })).toEqual(["l'indirizzo", "la partita IVA", "il telefono"]);
+    expect(missingBusinessData({ business_name: "Rossi", address: "Via Roma 1", vat_number: "IT01234567890", phone: "333 1234567" })).toEqual([]);
+    expect(missingBusinessData(null)).toHaveLength(4);
   });
 });

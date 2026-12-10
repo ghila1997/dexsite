@@ -177,10 +177,11 @@ const s = StyleSheet.create({
   party: { fontSize: 12, fontWeight: 500, marginBottom: 2 },
   field: { fontSize: 10.5, lineHeight: 1.4, color: C.body, marginTop: 1 },
   fieldLabel: { fontSize: 9.5, color: C.soft },
+  // Lo spazio sopra le righe serve per firmare a penna.
   sign: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 20,
+    marginTop: 48,
   },
   signBox: {
     width: 148,

@@ -14,7 +14,8 @@ type Props = {
   quoteId: string;
   /** Quante cose "Da controllare": non bloccano l'invio, si ricordano. */
   warnings: number;
-  missingBusiness: boolean;
+  /** Dati essenziali dell'impresa che mancano nel PDF ("l'indirizzo", "la partita IVA"…). */
+  missingBusiness: string[];
   /** Come vede i prezzi, compreso e condizioni: si guardano qui, prima di condividere. */
   options?: Omit<QuoteOptionsProps, "onSaved">;
 };
@@ -174,9 +175,10 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
             {warnings === 1 ? "1 punto da verificare" : `${warnings} punti da verificare`} nel preventivo. L&apos;invio è comunque possibile.
           </p>
         )}
-        {missingBusiness && (
+        {missingBusiness.length > 0 && (
           <p className="warn-text">
-            Nel PDF manca la ragione sociale. <Link href="/app/tu/impresa">Aggiungila</Link>
+            Nel PDF {missingBusiness.length === 1 ? "manca" : "mancano"} {listText(missingBusiness)} dell&apos;impresa.{" "}
+            <Link href="/app/tu/impresa">Completa i dati</Link>
           </p>
         )}
 
@@ -335,4 +337,9 @@ function SubjectRow({ inspectionId, subject, onSaved }: { inspectionId: string; 
       )}
     </div>
   );
+}
+
+/** "a", "a e b", "a, b e c". */
+function listText(xs: string[]): string {
+  return xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`;
 }

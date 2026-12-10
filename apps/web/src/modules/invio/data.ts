@@ -72,6 +72,20 @@ export type BusinessRow = {
   pdf_signature?: boolean | null;
 };
 
+/**
+ * I dati dell'impresa che un preventivo professionale deve avere e che mancano: si avvisa prima di inviare,
+ * senza bloccare. L'email no: basta il telefono per farsi trovare.
+ */
+export function missingBusinessData(b: BusinessRow | null | undefined): string[] {
+  const has = (x: string | null | undefined) => !!x?.trim();
+  const out: string[] = [];
+  if (!has(b?.business_name)) out.push("la ragione sociale");
+  if (!has(b?.address)) out.push("l'indirizzo");
+  if (!has(b?.vat_number)) out.push("la partita IVA");
+  if (!has(b?.phone)) out.push("il telefono");
+  return out;
+}
+
 export function formatQuoteNumber(year: number | null | undefined, n: number | null | undefined): string | null {
   if (!year || !n) return null;
   return `${year}-${String(n).padStart(3, "0")}`;
