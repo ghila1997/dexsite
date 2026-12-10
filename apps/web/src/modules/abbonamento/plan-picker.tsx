@@ -92,7 +92,8 @@ export function PlanChange({
   const [busy, start] = usePortalBusy();
   const priceOf = (i: Interval) => (i === "year" ? year?.price : month?.price) ?? "—";
   const shortWhen = when.replace(/^(\d+) (\p{L}{3})\p{L}*/u, "$1 $2");
-  const untilNow = trial ? "prova gratuita, come ora" : current === "year" ? "annuale, già pagato" : "mensile, già pagato";
+  // Sempre il piano per nome: "prova gratuita" da sola sembrava un piano diverso dal mensile segnato «Attivo».
+  const untilNow = `${PLAN_NAME[current]}, ${trial ? "ancora nei giorni gratis" : "già pagato"}`;
 
   const card = (i: Interval) => (
     <button
@@ -116,18 +117,18 @@ export function PlanChange({
   const rows: [string, string, boolean?][] = pending
     ? [
         ["Cambio prenotato", `${PLAN_NAME[other]} dal ${when}`, true],
-        ["Fino ad allora", trial ? "prova gratuita" : "come ora"],
-        [`Dal ${when}`, `${priceOf(other)} ${EVERY[other]}`],
+        [`Fino al ${when}`, untilNow],
+        [`Dal ${when}`, `${PLAN_NAME[other]}, ${priceOf(other)} ${EVERY[other]}`],
       ]
     : plan === current
       ? [
           ["Il tuo piano", `${PLAN_NAME[current]}, ${priceOf(current)} ${EVERY[current]}`],
-          [trial ? "Primo addebito" : "Prossimo addebito", when],
+          [trial ? "Giorni gratis fino al" : "Prossimo addebito", when],
         ]
       : [
           ["Oggi paghi", "0 €"],
           [`Fino al ${when}`, untilNow],
-          [`Dal ${when}`, `${priceOf(other)} ${EVERY[other]}`, true],
+          [`Dal ${when}`, `${PLAN_NAME[other]}, ${priceOf(other)} ${EVERY[other]}`, true],
           ...(other === "year" && yearSaving ? ([["Risparmi", `${yearSaving} all'anno`]] as [string, string][]) : []),
         ];
 
@@ -167,7 +168,7 @@ export function PlanChange({
           {pending
             ? trial
               ? `Nessun addebito prima del ${when}`
-              : `Fino al ${when} resta tutto com'è`
+              : `Fino al ${when} resti sul ${PLAN_NAME[current].toLowerCase()}`
             : plan === current
               ? `Scegli ${PLAN_NAME[other].toLowerCase()} per cambiare`
               : other === "month"

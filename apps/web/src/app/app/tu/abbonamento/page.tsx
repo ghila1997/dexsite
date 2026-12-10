@@ -189,7 +189,8 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
   const year = plan?.interval === "year";
   const periodEnd = plan?.periodEnd ? new Date(plan.periodEnd) : null;
   const next = plan?.next ?? null;
-  const state = access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : "Attivo";
+  const state =
+    access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : plan?.trial ? "Attivo · giorni gratis" : "Attivo";
   return (
     <>
       <section className="tile hero stack sub-hero">
@@ -205,7 +206,7 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
         )}
         <span className="sub-facts">
           <span className="sub-fact">
-            <span className="muted">{access.kind === "ending" ? "Attivo fino al" : "Prossimo addebito"}</span>
+            <span className="muted">{access.kind === "ending" ? "Attivo fino al" : plan?.trial ? "Primo addebito" : "Prossimo addebito"}</span>
             <b>{access.until ? day(access.until, now) : "—"}</b>
           </span>
           <span className="sub-fact">
