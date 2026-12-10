@@ -122,3 +122,49 @@ export function annualSaving(p: PlanPrices): number {
   const full = p.month * 12;
   return full > 0 ? Math.max(0, Math.round((1 - p.year / full) * 100)) : 0;
 }
+
+export type Receipt = { id: string; paidAt: string; amount: number; interval: Interval | null; pdf: string | null };
+export type ReceiptsData = {
+  details: { name: string; line1: string; postalCode: string; city: string; province: string; vat: string };
+  receipts: Receipt[];
+};
+
+/** Intestazione e ricevute pagate del cliente, lette da Stripe per la pagina Ricevute. Null se non si riesce. */
+export async function loadReceipts(env: BillingEnv, customerId: string): Promise<ReceiptsData | null> {
+  try {
+    const stripe = stripeClient(env);
+    const [customer, invoices] = await Promise.all([
+      stripe.customers.retrieve(customerId, { expand: ["tax_ids"] }),
+      stripe.invoices.list({ customer: customerId, status: "paid", limit: 36 }),
+    ]);
+    if (customer.deleted) return null;
+    const a = customer.address;
+    const vat = customer.tax_ids?.data.find((t) => t.type === "eu_vat")?.value ?? "";
+    return {
+      details: {
+        name: customer.name ?? "",
+        line1: a?.line1 ?? "",
+        postalCode: a?.postal_code ?? "",
+        city: a?.city ?? "",
+        province: a?.state ?? "",
+        vat: vat.replace(/^IT/, ""),
+      },
+      receipts: invoices.data
+        .filter((i) => i.amount_paid > 0)
+        .map((i) => {
+          // Dalla durata del periodo pagato: un anno o un mese.
+          const period = i.lines.data[0]?.period;
+          const days = period ? (period.end - period.start) / 86_400 : 0;
+          return {
+            id: i.id ?? "",
+            paidAt: new Date((i.status_transitions?.paid_at ?? i.created) * 1000).toISOString(),
+            amount: i.amount_paid / 100,
+            interval: days > 300 ? "year" : days > 20 ? "month" : null,
+            pdf: i.invoice_pdf ?? null,
+          };
+        }),
+    };
+  } catch {
+    return null;
+  }
+}

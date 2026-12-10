@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
 
 /**
@@ -42,7 +42,8 @@ export function RefreshOnReturn() {
   return null;
 }
 
-export function PortalRow({ flow, icon, title, sub }: { flow: string; icon: IconName; title: string; sub: string }) {
+/** `external`: la freccia dice che si apre una pagina fuori dall'app. */
+export function PortalRow({ flow, icon, title, sub, external }: { flow: string; icon: IconName; title: string; sub: string; external?: boolean }) {
   const [busy, start] = usePortalBusy();
   return (
     <li>
@@ -56,22 +57,9 @@ export function PortalRow({ flow, icon, title, sub }: { flow: string; icon: Icon
             <span className="row-title">{title}</span>
             <span className="row-sub">{busy ? "Apro la pagina di Stripe…" : sub}</span>
           </span>
-          {busy ? <span className="todo-spin" aria-hidden="true" /> : <Icon name="next" />}
+          {busy ? <span className="todo-spin" aria-hidden="true" /> : <Icon name={external ? "link" : "next"} />}
         </button>
       </form>
     </li>
   );
 }
-
-export function PortalLink({ flow, className, children }: { flow: string; className: string; children: ReactNode }) {
-  const [busy, start] = usePortalBusy();
-  return (
-    <form action="/api/billing/portal" method="post" className={className} onSubmit={start}>
-      <input type="hidden" name="flow" value={flow} />
-      <button type="submit" className="link" disabled={busy} aria-busy={busy}>
-        {busy ? "Apro la pagina di Stripe…" : children}
-      </button>
-    </form>
-  );
-}
-

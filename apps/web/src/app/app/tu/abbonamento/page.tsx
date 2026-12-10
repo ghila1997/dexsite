@@ -4,7 +4,8 @@ import { Suspense, type ReactNode } from "react";
 import { getBillingEnv, loadCurrentPlan, loadPlanPrices, type CurrentPlan, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PortalLink, PortalRow, RefreshOnReturn } from "@/modules/abbonamento/portal-row";
+import { PortalRow, RefreshOnReturn } from "@/modules/abbonamento/portal-row";
+import { CancelRow, ResumeForm } from "@/modules/abbonamento/manage-ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveSnapshot } from "@/modules/abbonamento/server";
 import { withLive, type SubSnapshot } from "@/modules/abbonamento/webhook";
@@ -96,7 +97,7 @@ async function Subscription({ searchParams }: { searchParams: Search }) {
     );
   if (access.kind === "trial") return <Trial access={access} now={now} errors={errors} />;
   if (access.kind === "expired") return <Expired lapsed={!!access.lapsed} errors={errors} />;
-  return <Active access={access} plan={plan} prices={prices} now={now} canManage={!!row?.stripe_customer_id} errors={errors} />;
+  return <Active access={access} plan={plan} prices={prices} now={now} canManage={!!row?.stripe_customer_id} resumed={esito === "riattivato"} errors={errors} />;
 }
 
 /** In prova: quanti giorni restano e cosa succede alla fine. I piani stanno nella pagina dopo. */
@@ -199,7 +200,23 @@ function Expired({ lapsed, errors }: { lapsed: boolean; errors: ReactNode }) {
 }
 
 /** Abbonato: piano, prossimo addebito, carta e le scorciatoie verso Stripe. */
-function Active({ access, plan, prices, now, canManage, errors }: { access: Access; plan: CurrentPlan | null; prices: PlanPrices | null; now: Date; canManage: boolean; errors: ReactNode }) {
+function Active({
+  access,
+  plan,
+  prices,
+  now,
+  canManage,
+  resumed,
+  errors,
+}: {
+  access: Access;
+  plan: CurrentPlan | null;
+  prices: PlanPrices | null;
+  now: Date;
+  canManage: boolean;
+  resumed: boolean;
+  errors: ReactNode;
+}) {
   const year = plan?.interval === "year";
   const periodEnd = plan?.periodEnd ? new Date(plan.periodEnd) : null;
   const next = plan?.next ?? null;
@@ -207,6 +224,15 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
     access.kind === "ending" ? "Disdetto" : access.kind === "past_due" ? "Pagamento non riuscito" : plan?.trial ? "Attivo · giorni gratis" : "Attivo";
   return (
     <>
+      {resumed && access.kind === "active" && (
+        <p className="sub-done" role="status">
+          <Icon name="check" size={16} />
+          <span>
+            Abbonamento riattivato.{" "}
+            {access.until ? `${plan?.trial ? "Il primo addebito resta il" : "Il prossimo addebito è il"} ${day(access.until, now)}.` : ""}
+          </span>
+        </p>
+      )}
       <section className="tile hero stack sub-hero">
         <span className="sub-kick">Il tuo piano{plan ? ` · ${year ? "annuale" : "mensile"}` : ""}</span>
         <span className={access.kind === "active" ? "set-sub-line" : "set-sub-line off"}>
@@ -234,6 +260,12 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
           </p>
         )}
         {access.kind === "past_due" && <p className="warn-text">{statusText(access, now)}.</p>}
+        {access.kind === "ending" && (
+          <>
+            <p className="muted">Dopo questa data AI e invio dei PDF vanno in pausa. Sopralluoghi, preventivi e listino restano salvati.</p>
+            {canManage && <ResumeForm />}
+          </>
+        )}
       </section>
 
       {errors}
@@ -262,11 +294,21 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
               </Link>
             </li>
           )}
-          <PortalRow flow="home" icon="receipt" title="Ricevute e fatturazione" sub="Scarica le ricevute, cambia indirizzo e partita IVA" />
-          {access.kind !== "past_due" && <PortalRow flow="card" icon="card" title="Cambia carta" sub="La carta usata per gli addebiti" />}
-          {access.kind === "ending" && <PortalRow flow="home" icon="refresh" title="Riattiva l'abbonamento" sub="Annulla la disdetta" />}
+          <li>
+            <Link href="/app/tu/abbonamento/ricevute" className="row-open">
+              <span className="set-ico" aria-hidden="true">
+                <Icon name="receipt" size={18} />
+              </span>
+              <span className="row-text">
+                <span className="row-title">Ricevute e intestazione</span>
+              </span>
+              <Icon name="next" />
+            </Link>
+          </li>
+          {access.kind !== "past_due" && <PortalRow flow="card" icon="card" title="Cambia carta" sub="Pagina sicura di Stripe" external />}
         </ul>
       )}
+      {canManage && access.kind === "active" && access.until && <CancelRow until={day(access.until, now)} />}
 
       <section className="tile sub-checks">
         <span className="group-title">Cosa comprende</span>
@@ -277,11 +319,6 @@ function Active({ access, plan, prices, now, canManage, errors }: { access: Acce
         ))}
       </section>
 
-      {canManage && access.kind !== "ending" && (
-        <PortalLink flow="cancel" className="sub-cancel">
-          Disdici abbonamento
-        </PortalLink>
-      )}
     </>
   );
 }
