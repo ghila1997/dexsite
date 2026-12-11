@@ -5,10 +5,10 @@
 # Serve il login della CLI di Vercel (npx vercel login). Va lanciato da apps/web.
 # L'ordine conta: Vercel non lascia rimandare un dominio verso cui ne rimanda gia' un altro.
 set -euo pipefail
-export MSYS_NO_PATHCONV=1 # Git Bash su Windows: non trasformare /v9/... in un percorso di file
 
 patch() { # dominio, corpo JSON
-  echo "$2" | npx vercel api "/v9/projects/dexsite/domains/$1" -X PATCH --input - --raw >/dev/null
+  # MSYS_NO_PATHCONV: Git Bash su Windows non deve trasformare /v9/... in un percorso di file.
+  echo "$2" | MSYS_NO_PATHCONV=1 npx vercel api "/v9/projects/dexsite/domains/$1" -X PATCH --input - --raw >/dev/null 2>&1
   echo "  $1 aggiornato"
 }
 
