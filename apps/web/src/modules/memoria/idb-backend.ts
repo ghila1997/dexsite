@@ -1,6 +1,6 @@
 import type { CacheBackend, StoredCache } from "./persister";
 
-/** Un database a parte da quello della coda dei vocali ("cantiere"): cancellarlo non tocca mai i vocali da inviare. */
+/** Un database a parte da quello della coda dei vocali ("dexsite"): cancellarlo non tocca mai i vocali da inviare. */
 const DB_NAME = "dexsite-memoria";
 const STORE = "cache";
 const KEY = "client";

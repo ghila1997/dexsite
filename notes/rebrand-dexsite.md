@@ -18,15 +18,15 @@
 
 ## Alla tappa 9b (app negli store)
 
-- **Identificativo dell'app**: oggi la prova Android è `it.cantiere.prova`. Quello definitivo (es. `it.dexsite.app`) non si cambia più dopo la pubblicazione: sceglierlo prima della prima build per gli store.
+- **Identificativo dell'app: fatto il 2026-12-11**, `it.dexsite.app` (prima `it.cantiere.prova`), nella cartella `apps/mobile` non ancora salvata su git. Il telefono la vede come un'app nuova: la prova vecchia va disinstallata a mano.
 - **Nome nell'app**: `appName` "Dexsite" in `capacitor.config.ts` e `app_name` in `android/app/src/main/res/values/strings.xml` (oggi "Prova registratore").
 - **Icone e schermata di avvio** native (Android e iPhone) dal marchio: piastrella grafite con la d; versione "adaptive" per Android con margine di sicurezza.
 - **Schede degli store**: nome, sottotitolo con la frase, schermate, colori.
 
 ## Quando conviene (nessuna fretta)
 
-- **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme` (la vecchia del tema si legge ancora). Il database IndexedDB `cantiere` della coda dei vocali **resta com'è di proposito**: rinominarlo vorrebbe dire copiare i vocali non ancora inviati, con il rischio di perderli, per un nome che nessuno vede.
+- **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme` (la vecchia del tema si legge ancora). La coda dei vocali e delle foto è passata al database `dexsite`; quello vecchio `cantiere` si legge ancora finché si svuota, senza copiare nulla (`withLegacy`). Quando nessuno avrà più vocali in coda col nome vecchio si potrà togliere la lettura.
 - **Da fare tutto insieme, perché si rompe il login altrimenti** (nessuno strumento qui può farlo, va dal pannello): rinominare il progetto Vercel in `dexsite`, poi nello stesso momento Supabase › Authentication › URL (produzione e prova) col nuovo indirizzo, poi `capacitor.config.ts`, i 4 modelli in `supabase/templates/` (logo) da reincollare nel pannello, e i documenti. Rinominare il progetto Supabase `cantiere` in `dexsite` (Settings › General) si può fare subito, senza rischi: l'id non cambia.
-- **Nomi interni**: cartella del progetto e repository GitHub (`sopralluogo`), nome del pacchetto in `package.json`. Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
+- **Nomi interni**: cartella del progetto e repository GitHub (`sopralluogo`, da rinominare `dexsite` dalle impostazioni di GitHub; Vercel resta collegato). Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
 - **Immagine per la condivisione del link** (anteprima su WhatsApp quando si manda l'indirizzo del sito): oggi non c'è; da fare con la pagina di presentazione.
 - **App già installate dalla schermata Home**: il nome e l'icona vecchi restano finché l'artigiano non la toglie e la rimette (iPhone non li aggiorna da solo). Da dire ai tester quando si invitano.
