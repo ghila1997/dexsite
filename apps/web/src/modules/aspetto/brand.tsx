@@ -86,17 +86,66 @@ export function BrandIconImage({ px }: { px: number }) {
 /** Spessore del filo attorno al pallino nella d della scritta, sulla griglia di MARK. Solo nella scritta: il marchio da solo non lo ha. */
 export const WORD_D_RING = 1.5;
 
+/** Riquadro della d della scritta sulla griglia di MARK: dal bordo del filo a sinistra fino all'asta. */
+function wordDBox() {
+  const { bar, dot } = MARK;
+  const x0 = dot.cx - dot.r - WORD_D_RING / 2;
+  return { x0, y0: bar.y, w: bar.x + bar.w - x0, h: bar.h };
+}
+
+/**
+ * La scritta "dexsite" per le immagini generate con ImageResponse (anteprima del sito): stesse proporzioni di
+ * BrandWordmark e del suo CSS (.wordmark in globals.css), in pixel perche' li' non ci sono em ne' classi.
+ * Serve il carattere Plus Jakarta Sans 800 registrato nell'ImageResponse. `color`: lettere e asta; i pallini restano menta.
+ */
+export function BrandWordmarkImage({ size, color }: { size: number; color: string }) {
+  const { bar, dot } = MARK;
+  const box = wordDBox();
+  const dH = size * 0.74;
+  const dW = (dH * box.w) / box.h;
+  const iDot = size * 0.2;
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", color, fontSize: size, fontWeight: 800, letterSpacing: size * -0.045, lineHeight: 1 }}>
+      <svg
+        width={dW}
+        height={dH}
+        viewBox={`${box.x0} ${box.y0} ${box.w} ${box.h}`}
+        style={{ marginRight: size * 0.035, marginBottom: size * BASELINE_GAP }}
+      >
+        <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} rx={bar.w / 2} fill={color} />
+        <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={BRAND_COLORS.mint} stroke={color} strokeWidth={WORD_D_RING} />
+      </svg>
+      <span>exs</span>
+      <div style={{ display: "flex", position: "relative" }}>
+        <span>ı</span>
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: size * 0.1,
+            width: iDot,
+            height: iDot,
+            marginLeft: -iDot / 2 - (size * -0.045) / 2,
+            borderRadius: iDot / 2,
+            background: BRAND_COLORS.mint,
+          }}
+        />
+      </div>
+      <span>te</span>
+    </div>
+  );
+}
+
+/** Distanza tra il fondo della riga (line-height 1) e la linea di base, in em, per Plus Jakarta Sans. */
+const BASELINE_GAP = 0.085;
+
 /**
  * La "d" della scritta: il segno del marchio senza piastrella, con il filo attorno al pallino che si salda all'asta.
  * Il filo sta fuori dal pallino (sporge di mezzo spessore, anche un filo sotto la linea di base, come ogni lettera tonda).
  */
 function BrandD() {
   const { bar, dot } = MARK;
-  const half = WORD_D_RING / 2;
-  const x0 = dot.cx - dot.r - half;
-  const y0 = bar.y;
-  const w = bar.x + bar.w - x0;
-  const h = bar.h;
+  const { x0, y0, w, h } = wordDBox();
   return (
     <svg className="wordmark-d" viewBox={`${x0} ${y0} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }}>
       <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} rx={bar.w / 2} fill="currentColor" />
