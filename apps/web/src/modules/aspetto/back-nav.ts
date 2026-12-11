@@ -3,7 +3,7 @@
  * a cui tornare. La cronologia vera resta quella del browser: questa serve solo a decidere tra
  * "torna dove ero" e "vai alla pagina sopra" (quando la pagina si è aperta da un link o dall'icona).
  */
-export const NAV_KEY = "cantiere:nav";
+export const NAV_KEY = "dexsite:nav";
 const MAX = 50;
 
 /** Aggiorna l'elenco quando cambia pagina. Tornare alla penultima vale come "indietro". */

@@ -26,6 +26,8 @@
 
 ## Quando conviene (nessuna fretta)
 
+- **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme` (la vecchia del tema si legge ancora). Il database IndexedDB `cantiere` della coda dei vocali **resta com'è di proposito**: rinominarlo vorrebbe dire copiare i vocali non ancora inviati, con il rischio di perderli, per un nome che nessuno vede.
+- **Da fare tutto insieme, perché si rompe il login altrimenti** (nessuno strumento qui può farlo, va dal pannello): rinominare il progetto Vercel in `dexsite`, poi nello stesso momento Supabase › Authentication › URL (produzione e prova) col nuovo indirizzo, poi `capacitor.config.ts`, i 4 modelli in `supabase/templates/` (logo) da reincollare nel pannello, e i documenti. Rinominare il progetto Supabase `cantiere` in `dexsite` (Settings › General) si può fare subito, senza rischi: l'id non cambia.
 - **Nomi interni**: cartella del progetto, repository GitHub, progetto Vercel e Supabase (`cantiere`), nome del pacchetto in `package.json`. Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
 - **Immagine per la condivisione del link** (anteprima su WhatsApp quando si manda l'indirizzo del sito): oggi non c'è; da fare con la pagina di presentazione.
 - **App già installate dalla schermata Home**: il nome e l'icona vecchi restano finché l'artigiano non la toglie e la rimette (iPhone non li aggiorna da solo). Da dire ai tester quando si invitano.
