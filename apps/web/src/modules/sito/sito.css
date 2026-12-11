@@ -292,7 +292,7 @@
   background: var(--bg);
 }
 
-/* Sottotitoli: quello che dici mentre registri, poi cosa sta facendo l'app. */
+/* Sottotitoli: cosa sta succedendo nella scena. */
 .sc-caption {
   width: min(340px, 90vw);
   min-height: 2.8em;
@@ -303,10 +303,6 @@
   color: var(--ink2);
 }
 
-.sc-caption.spoken {
-  color: var(--ink);
-  font-style: italic;
-}
 
 .sc-steps {
   list-style: none;

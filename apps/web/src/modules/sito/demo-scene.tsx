@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { phaseAt, SCENE_MESSAGE, SCENE_TRANSCRIPT, STILL, TIMELINE, wordsAt } from "./scene";
+import { phaseAt, SCENE_MESSAGE, STILL, TIMELINE } from "./scene";
 
-const WORDS = SCENE_TRANSCRIPT.split(" ");
 /** La larghezza di un telefono vero: la scheda si disegna cosi' e poi si rimpicciolisce dentro la cornice. */
 const APP_WIDTH = 390;
-/** Le parole dei sottotitoli che restano visibili mentre si parla. */
-const CAPTION_WORDS = 9;
 
 /** Quanta parte del telefono deve vedersi perche' la scena parta. */
 const START_RATIO = 0.6;
@@ -26,17 +23,14 @@ const STEPS = [
   { n: "3", label: "Invii" },
 ];
 
-/** Sotto il telefono: cosa dice l'artigiano mentre registra, poi cosa sta succedendo. */
-function caption(t: number): { text: string; spoken: boolean } {
-  if (t >= TIMELINE.recStart && t < TIMELINE.tapStop) {
-    const n = wordsAt(t, WORDS.length);
-    return { text: `«${WORDS.slice(Math.max(0, n - CAPTION_WORDS), n).join(" ")}»`, spoken: true };
-  }
-  if (t < TIMELINE.recStart) return { text: "Tocchi il microfono e parli", spoken: false };
-  if (t < TIMELINE.rows[0]) return { text: "Dexsite trascrive il vocale e lo divide in righe", spoken: false };
-  if (t < TIMELINE.tapSend) return { text: "Righe con i tuoi prezzi, costi e margine", spoken: false };
-  if (t < TIMELINE.sent) return { text: "Il PDF è pronto: lo mandi su WhatsApp o per email", spoken: false };
-  return { text: "Preventivo inviato", spoken: false };
+/** Sotto il telefono: cosa sta succedendo nella scena. */
+function caption(t: number): string {
+  if (t >= TIMELINE.recStart && t < TIMELINE.tapStop) return "Parli come a un collega, mentre giri le stanze";
+  if (t < TIMELINE.recStart) return "Tocchi il microfono e parli";
+  if (t < TIMELINE.rows[0]) return "Dexsite trascrive il vocale e lo divide in righe";
+  if (t < TIMELINE.tapSend) return "Righe con i tuoi prezzi, costi e margine";
+  if (t < TIMELINE.sent) return "Il PDF è pronto: lo mandi su WhatsApp o per email";
+  return "Preventivo inviato";
 }
 
 /**
@@ -155,8 +149,8 @@ export function DemoScene() {
         </div>
       </div>
 
-      <p className={`sc-caption${cap.spoken ? " spoken" : ""}`} aria-hidden="true">
-        {reduce ? "Dal vocale al preventivo, in un minuto" : cap.text}
+      <p className="sc-caption" aria-hidden="true">
+        {reduce ? "Dal vocale al preventivo, in un minuto" : cap}
       </p>
 
       <ol className="sc-steps">

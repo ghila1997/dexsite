@@ -12,11 +12,14 @@ import {
   SCENE_CLIENT,
   SCENE_MESSAGE,
   SCENE_ROWS,
+  SCENE_TRANSCRIPT,
   sceneTotals,
   TIMELINE,
+  wordsAt,
 } from "./scene";
 
 const TOTALS = sceneTotals();
+const WORDS = SCENE_TRANSCRIPT.split(" ");
 const TABS = ["Lavori", "Attività", "Note", "Foto", "Vocali"] as const;
 
 /** La data di oggi letta solo sul telefono di chi guarda (la pagina si prepara in anticipo, senza data). */
@@ -62,6 +65,7 @@ export function DemoApp() {
   }, []);
 
   const recording = t >= TIMELINE.recStart && t < TIMELINE.recEnd;
+  const words = wordsAt(t, WORDS.length);
   const hasNote = t >= TIMELINE.recEnd;
   const working = hasNote && t < TIMELINE.rows[0];
   const rowsShown = TIMELINE.rows.filter((at) => t >= at).length;
@@ -234,6 +238,16 @@ export function DemoApp() {
             <span className="rec-dot">Registrazione</span>
             <span className="timer num">{clock(recSecondsAt(t))}</span>
             <span className="rec-pulse" />
+            {/* Solo nella scena: le parole dette, per far capire che qualcuno sta parlando (l'app mostra il testo dopo). */}
+            <div className="demo-words">
+              <p>
+                {WORDS.slice(0, words).map((w, i) => (
+                  <span key={i} className={i >= words - 3 ? "new" : undefined}>
+                    {w}{" "}
+                  </span>
+                ))}
+              </p>
+            </div>
             <span className="muted">
               Mantieni lo schermo acceso e l&apos;app aperta: uscendo la registrazione si interrompe. Durata massima 5 minuti.
             </span>

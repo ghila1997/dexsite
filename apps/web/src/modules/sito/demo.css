@@ -40,6 +40,27 @@
   }
 }
 
+/* Le parole dette mentre si registra: si vedono sempre le ultime righe, le ultime parole piu' chiare. */
+.demo-words {
+  width: 100%;
+  height: 7.4em;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink2);
+  /* La riga che esce in alto sfuma invece di restare tagliata a meta'. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--ink) 35%);
+  mask-image: linear-gradient(to bottom, transparent, var(--ink) 35%);
+}
+
+.demo-words .new {
+  color: var(--ink);
+}
+
 /* Il pannello "Invia al cliente": nell'app e' un dialog modale, qui uno strato fisso con lo stesso velo. */
 .demo-modal {
   position: fixed;
