@@ -84,7 +84,7 @@ export function BrandIconImage({ px }: { px: number }) {
 }
 
 /** Spessore del filo attorno al pallino nella d della scritta, sulla griglia di MARK. Solo nella scritta: il marchio da solo non lo ha. */
-export const WORD_D_RING = 3.5;
+export const WORD_D_RING = 1.5;
 
 /**
  * La "d" della scritta: il segno del marchio senza piastrella, con il filo attorno al pallino che si salda all'asta.
