@@ -82,7 +82,7 @@ Decisione: [DECISIONS.md](DECISIONS.md), voce "Partenza dagli store: prova con T
 Decisione: [DECISIONS.md](DECISIONS.md), voce "Navigazione fluida: schermate sul telefono, dati in memoria sul telefono".
 
 - Le schermate le disegna il telefono e leggono i dati da Supabase (RLS); gli ultimi dati restano salvati sul telefono (TanStack Query), la schermata compare subito e si aggiorna da sola. Restano sul server solo le rotte `/api` (trascrizione, AI, PDF, Stripe, mail). Alla primissima apertura il marchio, mai schede grigie; la sagoma (`PageSkeleton`) e la memoria di 30 secondi del router si tolgono a fine tappa.
-- A pezzi, ognuno provato sul telefono: 1) barra in basso (Home, Attività, Clienti, Listino) ✅ 2026-12-11 ([docs/memoria](docs/memoria/README.md)); 2) scheda del sopralluogo; 3) Impostazioni.
+- A pezzi, ognuno provato sul telefono: 1) barra in basso (Home, Attività, Clienti, Listino) ✅ 2026-12-11 ([docs/memoria](docs/memoria/README.md)); 2) scheda del sopralluogo e del cliente, con le schede dei lavori recenti preparate in anticipo ✅ 2026-12-11; 3) Impostazioni, Statistiche e Nuovo cliente.
 - **Sblocca**: la scelta della 9a tra "l'app contiene i file" e "apre il sito online". **Non serve ancora**: lavoro tutto offline, app degli store.
 - **Finito quando**: sul telefono passo tra tutte le schermate senza mai vedere una sagoma o una pagina vuota, una modifica resta visibile ovunque, e all'uscita dall'account i dati salvati sul telefono spariscono.
 
