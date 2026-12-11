@@ -280,6 +280,10 @@
   overflow: hidden;
 }
 
+.sc-app iframe.on {
+  opacity: 1;
+}
+
 .sc-app iframe {
   /* Fuori dal flusso: la sua altezza segue lo schermo, non lo allarga. */
   position: absolute;
@@ -287,6 +291,8 @@
   left: 0;
   display: block;
   border: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
   transform-origin: 0 0;
   pointer-events: none;
   background: var(--bg);

@@ -77,7 +77,8 @@ const FEATURES = [
   },
 ] as const;
 
-const FAQ = [
+/** Le domande: sulla pagina e, uguali, nei dati per i motori di ricerca (structured-data.ts). */
+export const FAQ = [
   {
     q: "Devo scrivere qualcosa?",
     a: "No. Parli come parleresti a un collega, in italiano. Se una parola viene capita male la correggi con un tocco, e la riga si aggiorna.",
@@ -150,8 +151,8 @@ export function SitePage() {
               <span>Il preventivo è pronto.</span>
             </h1>
             <p className="site-lead">
-              Durante il sopralluogo mandi un vocale, come faresti con un collega. Dexsite lo trascrive, lo divide in righe con
-              i tuoi prezzi e ti prepara il PDF da mandare al cliente.
+              Dexsite è l&apos;app per i preventivi in cantiere. Durante il sopralluogo mandi un vocale, come faresti con un
+              collega: lo trascrive, lo divide in righe con i tuoi prezzi e ti prepara il PDF da mandare al cliente.
             </p>
             <div className="site-ctas">
               <TrialLink className="site-cta">

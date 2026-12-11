@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteRoute } from "./host";
+import { robotsTag, siteRoute } from "./host";
 
 describe("siteRoute", () => {
   it("dexsite.it/ mostra la pagina di presentazione", () => {
@@ -37,5 +37,17 @@ describe("siteRoute", () => {
   it("maiuscole e porta nel nome non ingannano", () => {
     expect(siteRoute("DEXSITE.IT", "/", "")).toEqual({ rewrite: "/sito" });
     expect(siteRoute("dexsite.it:443", "/", "")).toEqual({ rewrite: "/sito" });
+  });
+});
+
+describe("robotsTag", () => {
+  it("dexsite.it si indicizza", () => {
+    expect(robotsTag("dexsite.it")).toBeNull();
+    expect(robotsTag("www.dexsite.it")).toBeNull();
+  });
+
+  it("l'indirizzo dell'app e le anteprime no: niente doppioni su Google", () => {
+    expect(robotsTag("app.dexsite.it")).toBe("noindex");
+    expect(robotsTag("dexsite-git-sito-x.vercel.app")).toBe("noindex");
   });
 });

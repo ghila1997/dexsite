@@ -20,3 +20,11 @@ export function siteRoute(host: string, pathname: string, search: string): SiteR
   if (pathname.startsWith("/sito/") || SITE_PAGES.has(pathname)) return null;
   return { redirect: `${APP_ORIGIN}${pathname}${search}` };
 }
+
+/**
+ * Per i motori di ricerca conta solo dexsite.it: su ogni altro indirizzo (app.dexsite.it, anteprime) le pagine
+ * dicono "non indicizzare". Cosi' su Google esce la presentazione e mai una copia dall'indirizzo dell'app.
+ */
+export function robotsTag(host: string): string | null {
+  return SITE_HOSTS.has(host.toLowerCase().split(":")[0]) ? null : "noindex";
+}

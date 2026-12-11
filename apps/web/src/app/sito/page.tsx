@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/modules/sito/links";
-import { SitePage } from "@/modules/sito/site-page";
+import { FAQ, SitePage } from "@/modules/sito/site-page";
+import { jsonLdScript, siteJsonLd } from "@/modules/sito/structured-data";
 
+/** Per Google e le anteprime: chi e', cosa fa, per chi, l'invito. Parole che gli artigiani cercano davvero (notes/sito-seo.md). */
 const DESCRIPTION =
-  "Durante il sopralluogo mandi un vocale: Dexsite lo divide in righe con i tuoi prezzi e prepara il PDF del preventivo da mandare al cliente.";
+  "Un vocale durante il sopralluogo e Dexsite prepara il preventivo con i tuoi prezzi, in PDF pronto da inviare. Per imbianchini e ristrutturatori. 30 giorni gratis.";
 
 export const metadata: Metadata = {
-  title: "Dexsite · Un vocale in cantiere. Il preventivo è pronto.",
+  title: "Dexsite · L'app per i preventivi in cantiere, a voce",
   description: DESCRIPTION,
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
@@ -23,5 +25,10 @@ export const metadata: Metadata = {
 
 /** dexsite.it: il proxy mostra questa pagina sull'indirizzo "/" del dominio del sito. */
 export default function Page() {
-  return <SitePage />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd(DESCRIPTION, FAQ)) }} />
+      <SitePage />
+    </>
+  );
 }

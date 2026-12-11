@@ -17,6 +17,42 @@ function subscribeReduce(onChange: () => void) {
 }
 const prefersReduce = () => window.matchMedia(REDUCE).matches;
 
+/**
+ * La scheda nel telefono e' una seconda pagina: la carica solo a pagina gia' pronta, quando il telefono
+ * e' vicino allo schermo e il browser e' libero. Cosi' non rallenta l'apertura del sito (anche per Google).
+ */
+function useLoadWhenNear(target: React.RefObject<HTMLElement | null>) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const el = target.current;
+    if (!el) return;
+    let io: IntersectionObserver | null = null;
+    let idle = 0;
+    const later = (fn: () => void): number =>
+      typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 200);
+    const watch = () => {
+      io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          io?.disconnect();
+          idle = later(() => setReady(true));
+        },
+        { rootMargin: "600px 0px" },
+      );
+      io.observe(el);
+    };
+    if (document.readyState === "complete") watch();
+    else window.addEventListener("load", watch, { once: true });
+    return () => {
+      window.removeEventListener("load", watch);
+      io?.disconnect();
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
+  }, [target]);
+  return ready;
+}
+
 const STEPS = [
   { n: "1", label: "Parli" },
   { n: "2", label: "Controlli" },
@@ -47,6 +83,8 @@ export function DemoScene() {
   const screen = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [fit, setFit] = useState<{ scale: number; height: number } | null>(null);
+  const live = useLoadWhenNear(phone);
+  const [shownFrame, setShownFrame] = useState(false);
 
   // La scheda larga come un telefono, rimpicciolita fino a riempire lo schermo della cornice.
   useEffect(() => {
@@ -64,17 +102,23 @@ export function DemoScene() {
 
   useEffect(() => {
     const iframe = frame.current;
+    if (!live || !iframe) return;
     let raf = 0;
     let start = 0;
     let shown = 0;
     let inView = false;
 
-    const send = (value: number) => iframe?.contentWindow?.postMessage({ type: SCENE_MESSAGE, t: value }, window.location.origin);
+    const send = (value: number) => iframe.contentWindow?.postMessage({ type: SCENE_MESSAGE, t: value }, window.location.origin);
     // La scheda appena caricata riceve subito il momento da mostrare (poi il tempo arriva a ogni fotogramma).
     const onLoad = () => send(reduce ? STILL : shown);
-    iframe?.addEventListener("load", onLoad);
+    // Appena la scheda e' caricata compare, con una dissolvenza (prima resta lo schermo spento).
+    const onLoaded = () => {
+      onLoad();
+      setShownFrame(true);
+    };
+    iframe.addEventListener("load", onLoaded);
     onLoad();
-    if (reduce) return () => iframe?.removeEventListener("load", onLoad);
+    if (reduce) return () => iframe.removeEventListener("load", onLoaded);
 
     const tick = (now: number) => {
       if (!start) start = now - shown;
@@ -114,10 +158,10 @@ export function DemoScene() {
     return () => {
       pause();
       io.disconnect();
-      iframe?.removeEventListener("load", onLoad);
+      iframe.removeEventListener("load", onLoaded);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [reduce]);
+  }, [reduce, live]);
 
   const phase = phaseAt(shownT);
   const cap = caption(shownT);
@@ -132,19 +176,21 @@ export function DemoScene() {
             <span className="sc-battery" />
           </div>
           <div className="sc-app" ref={screen}>
+            {live && (
             <iframe
               ref={frame}
               src="/sito/demo"
+              className={shownFrame ? "on" : undefined}
               title="Dexsite: la scheda del sopralluogo, dal vocale al preventivo inviato"
               tabIndex={-1}
               aria-hidden="true"
-              loading="eager"
               style={
                 fit
                   ? { width: APP_WIDTH, height: fit.height, transform: `scale(${fit.scale})` }
                   : { width: APP_WIDTH, visibility: "hidden" }
               }
             />
+            )}
           </div>
         </div>
       </div>

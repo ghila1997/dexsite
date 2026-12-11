@@ -993,3 +993,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: la frase di Dexsite diventa "Un vocale in cantiere. Il preventivo è pronto." e sostituisce quella decisa in [Nome Dexsite e marchio](#2026-12-10--nome-dexsite-e-marchio) ("Parli in cantiere. Il preventivo è già scritto."). Vale ovunque compare: pagina Accedi, pagina di presentazione (titolo, fondo, titolo della scheda del browser, anteprima quando si condivide il link).
 - **Perché**: "scritto" fa pensare a un testo, mentre all'artigiano serve il preventivo da mandare, con prezzi, totale e PDF; "pronto" dice questo. "Un vocale" mette davanti il gesto, semplice e già noto (come su WhatsApp).
 - **Scartato**: "Esci col preventivo pronto" e "Il preventivo è già pronto" (scelta dell'utente fra le varianti); "Il preventivo si scrive da solo" (promette troppo: le righe si controllano); "in un minuto" (suona da pubblicità).
+
+## 2026-12-11 — Pagina di presentazione: titolo per Google e indirizzo unico
+
+- **Cosa**: il titolo della scheda del browser (quello che Google mostra nei risultati) diventa "Dexsite · L'app per i preventivi in cantiere, a voce"; la frase del marchio resta nella pagina, nel fondo e nell'anteprima quando si condivide il link. Cambia solo questa parte di [Frase del marchio](#2026-12-11--frase-del-marchio-un-vocale-in-cantiere-il-preventivo-è-pronto). Su Google conta solo dexsite.it: ogni altro indirizzo (app.dexsite.it, anteprime) risponde "non indicizzare". La pagina porta i dati per i motori di ricerca (impresa, app, domande) presi dagli stessi testi che si leggono.
+- **Perché**: chi cerca scrive "app preventivi", "preventivi edili", non la frase del marchio; il titolo è il punto che pesa di più. Due indirizzi con la stessa pagina si fanno concorrenza.
+- **Scartato**: mettere le parole di ricerca nel titolo grande della pagina (si perde la frase scelta); prezzi o valutazioni nei dati per Google (la pagina non li mostra).
