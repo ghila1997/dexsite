@@ -17,7 +17,7 @@ Scheletro del repo, deploy in produzione e CI. Espone una pagina "Dexsite", il m
 - `env.ts` valida con zod `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`; senza errore chiaro l'app non parte.
 - `health.ts` chiama Supabase con timeout di 4 s e non lancia mai.
 - CI (`.github/workflows/ci.yml`) a ogni push su `main` e a ogni PR: lint, typecheck, test, build, `check:bundle`.
-- Deploy: Vercel da GitHub (repo `ghila1997/sopralluogo`, Root Directory `apps/web`). Produzione: https://app.dexsite.it (progetto Vercel `dexsite`; `dexsite.it`, `www.dexsite.it` e il vecchio `cantiere-fawn.vercel.app` rinviano lì con 308, DNS su Aruba). Le funzioni girano a Francoforte (`fra1`, in `apps/web/vercel.json`), accanto al database.
+- Deploy: Vercel da GitHub (repo `ghila1997/dexsite`, Root Directory `apps/web`). Produzione: https://app.dexsite.it (progetto Vercel `dexsite`; `dexsite.it`, `www.dexsite.it` e il vecchio `cantiere-fawn.vercel.app` rinviano lì con 308, DNS su Aruba). Le funzioni girano a Francoforte (`fra1`, in `apps/web/vercel.json`), accanto al database.
 - Supabase: progetto `dexsite` (`qhscrarstkzqqdqprlej`, eu-central-1).
 
 ## Come si prova
