@@ -1,7 +1,18 @@
 "use client";
 
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/browser";
+import {
+  fetchInspectionRows,
+  HINT_CLIENTS_SELECT,
+  INSPECTION_SELECT,
+  mediaPaths,
+  NOTE_SELECT,
+  PHOTO_SELECT,
+  SCHEDA_PROFILE_SELECT,
+  signMedia,
+  withQuote,
+} from "@/modules/documento/inspection-rows";
 import { PROFILE_PRICING } from "@/modules/preventivo/settings";
 import { fetchOverviewRows, OVERVIEW_SELECT } from "@/modules/stato/rows";
 import { romeDay } from "@/modules/stato/due";
@@ -84,7 +95,8 @@ export const logoQuery = (path: string | null | undefined) =>
     meta: { persist: false },
   });
 
-export const CLIENT_COLUMNS = "id, name, created_at, address";
+/** Tutte le colonne della scheda del cliente: la scheda si apre dall'elenco senza un'altra lettura. */
+export const CLIENT_COLUMNS = "id, name, created_at, address, phone, email, notes, tax_code, vat_number";
 
 export const clientsQuery = queryOptions({
   queryKey: ["clients", CLIENT_COLUMNS],
@@ -113,3 +125,43 @@ export const urgentQuery = queryOptions({
     return count ?? 0;
   },
 });
+
+/** La scheda di un sopralluogo: righe del database, `null` se non esiste. Solo letture (si usa anche in anticipo). */
+export const inspectionQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["inspection", id, INSPECTION_SELECT, NOTE_SELECT, PHOTO_SELECT, SCHEDA_PROFILE_SELECT, HINT_CLIENTS_SELECT],
+    queryFn: () => fetchInspectionRows(db(), id),
+  });
+
+/** Ogni quanto si rinnovano i link di audio e foto (l'audio scade dopo 10 minuti). */
+const MEDIA_REFRESH_MS = 5 * 60 * 1000;
+
+/**
+ * Link temporanei di audio e foto di una scheda. Solo in memoria, mai salvati nel telefono (scadono),
+ * rinnovati ogni 5 minuti finche' la scheda e' aperta.
+ */
+export const mediaQuery = (id: string, paths: { audio: string[]; photos: string[] }) =>
+  queryOptions({
+    queryKey: ["media", id, paths.audio.join(","), paths.photos.join(",")],
+    queryFn: () => signMedia(db(), paths),
+    staleTime: MEDIA_REFRESH_MS,
+    gcTime: MEDIA_REFRESH_MS,
+    refetchInterval: MEDIA_REFRESH_MS,
+    meta: { persist: false },
+  });
+
+/**
+ * Prepara in sottofondo la scheda di un sopralluogo (e i link di audio e foto), cosi' toccandola compare subito.
+ * Se e' gia' in memoria e fresca non chiede niente.
+ */
+export async function prefetchInspection(queryClient: QueryClient, id: string) {
+  const rows = await queryClient.fetchQuery({ ...inspectionQuery(id), staleTime: 30_000 }).catch(() => null);
+  if (rows) await queryClient.prefetchQuery(mediaQuery(id, mediaPaths(rows)));
+}
+
+/** Crea il preventivo di una scheda aperta per la prima volta e lo mette in memoria. */
+export async function ensureInspectionQuote(queryClient: QueryClient, id: string, rows: NonNullable<Awaited<ReturnType<typeof fetchInspectionRows>>>) {
+  const full = await withQuote(db(), rows);
+  queryClient.setQueryData(inspectionQuery(id).queryKey, full);
+  return full;
+}

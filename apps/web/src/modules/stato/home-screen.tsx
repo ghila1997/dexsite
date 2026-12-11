@@ -12,6 +12,7 @@ import { StartCard } from "@/modules/guida/start-card";
 import { PdfLink } from "@/modules/invio/pdf-link";
 import { logoQuery, meQuery, overviewQuery, ratedQuery, searchQuery, sentCountQuery } from "@/modules/memoria/queries";
 import { Waiting } from "@/modules/memoria/waiting";
+import { InspectionLink, usePrefetchInspections } from "@/modules/memoria/prefetch";
 import { RATING_PROMPT, showRating } from "@/modules/pareri/rating";
 import { RatingCard } from "@/modules/pareri/rating-card";
 import { formatEuro } from "@/modules/prezzi/format";
@@ -49,6 +50,8 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
 
   const rows = overviewRes.data;
   const overview = useMemo(() => (rows ? overviewFrom(rows) : null), [rows]);
+  // Le schede dei lavori piu' recenti si preparano in sottofondo: toccandoli compaiono subito.
+  usePrefetchInspections(useMemo(() => rows?.inspections.map((i) => i.id) ?? [], [rows]));
 
   if (!overview || meRes.isPending) return <Waiting error={overviewRes.isError && !rows} />;
 
@@ -132,7 +135,7 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
               id: j.inspectionId,
               question: "Eliminare questo sopralluogo?",
               content: (
-                <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
+                <InspectionLink inspectionId={j.inspectionId} className="row-open">
                   <span className="cb acc" aria-hidden="true">
                     <Icon name="mic" />
                   </span>
@@ -144,7 +147,7 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
                     </span>
                   </span>
                   <Icon name="next" />
-                </Link>
+                </InspectionLink>
               ),
             }))}
           />
@@ -199,7 +202,7 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
       : null;
   return (
     <>
-      <Link href={`/app/sopralluoghi/${job.inspectionId}`} className="row-open">
+      <InspectionLink inspectionId={job.inspectionId} className="row-open">
         <span className="row-text">
           <span className="row-title">{job.clientName}</span>
           <span className={job.titleProvisional ? "job-title provisional" : "job-title"}>
@@ -215,7 +218,7 @@ function JobRow({ job, now }: { job: Job; now: Date }) {
           {job.total !== null && <span className="row-amount num">{formatEuro(job.total)}</span>}
           {inProgress ? <span className="pill pill-open">In corso</span> : <StatusPill status={job.status} />}
         </span>
-      </Link>
+      </InspectionLink>
       {!pdfHref && <span className="job-pdf" aria-hidden="true" />}
       {pdfHref && (
         <PdfLink

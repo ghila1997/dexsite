@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { whatsappNumber } from "@/modules/clients/contact";
 import { clientsQuery, overviewQuery } from "@/modules/memoria/queries";
 import { Waiting } from "@/modules/memoria/waiting";
+import { InspectionLink } from "@/modules/memoria/prefetch";
 import { formatEuro } from "@/modules/prezzi/format";
 import { romeDay } from "./due";
 import { overviewFrom } from "./rows";
@@ -49,14 +50,14 @@ export function TasksScreen() {
               const wa = j.phone ? whatsappNumber(j.phone) : null;
               return (
                 <li key={j.inspectionId} className="row-item">
-                  <Link href={`/app/sopralluoghi/${j.inspectionId}`} className="row-open">
+                  <InspectionLink inspectionId={j.inspectionId} className="row-open">
                     <span className="row-text">
                       <span className="row-title">Sollecitare {j.clientName} per il preventivo</span>
                       <span className="row-sub">
                         {j.title ?? j.address} · inviato {j.daysSinceSent} giorni fa{j.total !== null && ` · ${formatEuro(j.total)}`}
                       </span>
                     </span>
-                  </Link>
+                  </InspectionLink>
                   <div className="chips">
                     {j.phone && (
                       <a className="chip action" href={`tel:${j.phone.replace(/[^\d+]/g, "")}`}>
@@ -68,9 +69,9 @@ export function TasksScreen() {
                         WhatsApp
                       </a>
                     )}
-                    <Link className="chip action" href={`/app/sopralluoghi/${j.inspectionId}`}>
+                    <InspectionLink inspectionId={j.inspectionId} className="chip action">
                       Aggiorna lo stato
-                    </Link>
+                    </InspectionLink>
                   </div>
                 </li>
               );
