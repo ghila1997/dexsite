@@ -26,11 +26,17 @@ ciclo. **I due stop dell'utente sono obbligatori e non si saltano mai:**
    trappole da testare) — nessun file viene scritto in questa fase
 2. 🛑 **STOP 1 — l'utente valida il design in chat.** Solo dopo l'ok esplicito
    si procede
-3. Codice + test automatici (versione minima end-to-end prima, poi il resto)
+3. Codice + test automatici (versione minima end-to-end prima, poi il resto),
+   su un branch dedicato. Le migrazioni si applicano prima al database di
+   prova (`dexsite-prova`), mai alla produzione in questa fase
 4. Gate di qualità con la skill `validation-pipeline`
-5. 🛑 **STOP 2 — l'utente testa a mano che funzioni.** Fornirgli istruzioni
-   semplici e concrete su come provare. **Nessun commit prima del suo via libera**
-6. Commit + integrazione nel main (feature flag se non pronto per gli utenti)
+5. 🛑 **STOP 2 — l'utente testa a mano che funzioni**, sull'indirizzo di
+   anteprima del branch (database di prova, striscia PROVA): commit e push
+   sul branch, poi istruzioni semplici e concrete su come provare.
+   **Niente su `main` né sul database vero prima del suo via libera**
+6. Dopo il via: migrazioni sul database vero e confronto dello schema con
+   quello di prova, poi unione nel main (feature flag se non pronto per gli
+   utenti). Dettagli in [docs/ambiente](docs/ambiente/README.md)
 7. Documentazione scritta/aggiornata: README del modulo (fotografa com'è
    venuto davvero), DECISIONS.md se ci sono state decisioni, ROADMAP.md e
    tabella in PROJECT.md aggiornate

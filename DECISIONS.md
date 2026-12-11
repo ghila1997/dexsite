@@ -956,3 +956,21 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: scelta dell'utente: la mappa grafite-menta è l'identità di Dexsite e va tenuta anche di giorno; due temi bastano e si cambiano con un tocco, senza una pagina apposta. Tra quattro chiari disegnati ([tavola](https://claude.ai/artifact/6zjus86mrYjMd5U8AUbjdX)) l'utente ha scelto "Grafite di giorno": il primo chiaro (bianco puro e menta piena ovunque) era "un pugno in un occhio".
 - **Scartato**: chiaro bianco puro con menta piena; Cemento (grigi opachi), Nebbia (grigio medio), Carta (bianco caldo); menta più scura per i pulsanti nel Chiaro (passa la regola di contrasto ma è meno Dexsite); seguire il tema del telefono (più semplice un tasto e una scelta salvata).
 - **Attenzioni**: nel Chiaro il pulsante menta sul fondo chiaro ha contrasto 1,9 (la regola per i pulsanti chiede 3): eccezione voluta e scritta nei test, il pulsante si riconosce dalla scritta grafite. Un pezzo nuovo che deve restare grafite nel Chiaro usa `.tile.hero` o `.tile.anchor`.
+
+## 2026-12-11 — Ambiente di prova: secondo progetto Supabase gratuito e anteprime di Vercel
+
+- **Cosa**: le prove non toccano più la produzione. Il database di prova è un secondo progetto Supabase gratuito, `dexsite-prova`, con le stesse migrazioni. Le variabili "Preview" di Vercel puntano a quel database, quindi ogni branch ha il suo indirizzo di anteprima sui dati di prova. Nell'app compare la striscia PROVA. Nelle anteprime mancano mail, Stripe, chiave di servizio e Google Maps. Il flusso di lavoro cambia ([CLAUDE.md](CLAUDE.md)):
+  - commit e push sul branch prima dello STOP 2, e la prova si fa sull'anteprima;
+  - migrazioni prima sul database di prova;
+  - dopo il via, migrazioni sul database vero, confronto dello schema e unione in `main`.
+
+  Dettagli in [docs/ambiente](docs/ambiente/README.md). Fatto prima dei tester della 9t.
+- **Perché**: con utenti veri un errore o una migrazione a metà li toccherebbe subito. Il piano gratuito permette un secondo progetto attivo, quindi il costo è zero. Prima le anteprime di Vercel usavano il database vero: ora non più, e se un'anteprima finisse di nuovo sul database vero lo direbbe una striscia grande.
+- **Scartato**:
+  - Branching di Supabase: un database per branch, ma con il piano a pagamento, circa 25 $ al mese più il consumo.
+  - Copie dei dati veri nel database di prova, per la privacy.
+  - Un servizio di invio mail sul database di prova: per ora la posta standard di Supabase basta, perché la prova la fa solo l'utente.
+- **Attenzioni**:
+  - Il progetto gratuito va in pausa dopo 7 giorni senza uso.
+  - Lo schema va tenuto allineato a mano, con il confronto delle impronte descritto nel README.
+  - Le anteprime sono protette da Vercel.

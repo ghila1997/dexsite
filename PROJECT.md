@@ -1,7 +1,7 @@
 # Dexsite
 
 > Indice del progetto. Descrive lo stato attuale del sistema — non i piani.
-> Ultimo allineamento: 2026-12-10
+> Ultimo allineamento: 2026-12-11
 
 ## Cos'è
 
@@ -40,6 +40,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Guida al primo accesso | Il primo preventivo fatto davvero, un tocco per passo sui tasti veri, e il riquadro "Per iniziare" in Home | attivo | [README](docs/guida/README.md) |
 | Pareri | Segnala un problema e Proponi un'idea da Impostazioni (screenshot, ultime schermate e telefono allegati, mail con risposta all'artigiano), errori dell'app registrati da soli, voto "Ti trovi bene?" una volta sola, pagina `/supporto`; nell'app degli store la segnalazione dopo uno screenshot | attivo (componenti nativi da portare nel guscio alla tappa 9b) | [README](docs/pareri/README.md) |
 | Memoria (navigazione fluida) | Schermate disegnate dal telefono, dati letti da Supabase e salvati sul telefono (TanStack Query, legati all'account), aggiornati in sottofondo; niente sagoma | attivo (tutte le schermate tranne l'Abbonamento, che parla con Stripe dal server) | [README](docs/memoria/README.md) |
+| Ambiente di prova | Ogni branch con il suo indirizzo di anteprima su Vercel e il database Supabase di prova (`dexsite-prova`), striscia PROVA nell'app; in produzione solo dopo il via | attivo | [README](docs/ambiente/README.md) |
 | App negli store | Guscio Capacitor per Android e iPhone, canali di prova, pagamento negli store, pubblicazione | da fare (tappa 9: prova di fattibilità, guscio, canali di prova; pagamento alla 11, lancio alla 12) | [ROADMAP](ROADMAP.md) |
 | Inviti | Link personale "Invita un collega" da condividere, traccia chi ha invitato chi; dalla fase 2 un mese gratis a tutti e due quando il collega paga | da fare (fase 1 nella tappa 10, fase 2 alla tappa 13) | [ROADMAP](ROADMAP.md) |
 

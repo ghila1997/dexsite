@@ -94,6 +94,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
   - **Finito quando**: sì o no scritto, con il motivo, e l'utente ha giudicato la sensazione con il telefono in mano.
 - **9b Guscio e build.** Progetto Capacitor nel repo, icone, schermata iniziale, permessi, build Android e iPhone (iPhone in cloud, senza Mac). Dentro: i componenti nativi dei Pareri (segnalazione dopo uno screenshot, voto dello store, vedi [docs/pareri](docs/pareri/README.md)).
   - **Finito quando**: installo l'app su un telefono vero e funziona come la PWA.
+- **Ambiente di prova** ✅ 2026-12-11. Ogni modifica sta su un branch, con il suo indirizzo di anteprima e il database di prova; agli utenti arriva solo dopo il via ([docs/ambiente](docs/ambiente/README.md)). È pronto prima dei tester.
 - **9t Canali di prova.** Account sviluppatore Apple (99 $/anno) e Google (25 $), a nome dell'utente come persona fisica; TestFlight con link pubblico su iPhone, test chiuso di Google Play su Android (per gli account personali nuovi Google chiede circa 12 tester per 14 giorni prima di pubblicare: da verificare sul testo ufficiale); schede minime, privacy e pagina di supporto (`/supporto`) già pronte. TestFlight dice presto se Apple accetta l'app che apre il sito (linea guida sulle funzioni minime).
   - **Finito quando**: un tester installa l'app da TestFlight e da Google Play con un link e si registra.
 
@@ -137,7 +138,6 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 
 ## Da chiudere prima del lancio
 
-- Ambiente di prova separato dalla produzione, codice e database: ogni modifica su un branch con il suo indirizzo di prova e un database di prova, agli utenti solo dopo il via ([notes/ambiente-di-prova.md](notes/ambiente-di-prova.md))
 - Privacy e condizioni: testo completo (2026-12-10), da far verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
 - Intestatario degli account Apple e Google: l'utente come persona fisica (deciso 2026-12-10); forma legale con cui incassare alla tappa 11
