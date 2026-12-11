@@ -4,8 +4,8 @@
 
 ## Appena compri il dominio
 
-- **Comprare dexsite.it e dexsite.app** (lo fa l'utente). Il .com è preso.
-- **Dominio sull'app**: collegare dexsite.it (o app.dexsite.it) a Vercel; oggi l'indirizzo è `cantiere-fawn.vercel.app`, che compare anche in `apps/mobile/capacitor.config.ts` e in [docs/fondamenta/README.md](../docs/fondamenta/README.md).
+- **dexsite.it comprato** (Aruba, DNS su Aruba). dexsite.app ancora da valutare. Il .com è preso.
+- **Dominio sull'app (2026-12-11, in corso)**: l'app andrà su `app.dexsite.it`; `dexsite.it` resta per la futura pagina di presentazione. Su Vercel (progetto rinominato `dexsite`) sono aggiunti `app.dexsite.it`, e `dexsite.it` e `www.dexsite.it` con rinvio permanente (308) ad `app.dexsite.it`. Mancano i record DNS su Aruba: `A app 76.76.21.21`, `A @ 76.76.21.21`, `A www 76.76.21.21` (al posto di quelli attuali; i record MX della posta non si toccano). Quando `app.dexsite.it` risponde: rinvio di `cantiere-fawn.vercel.app` verso `app.dexsite.it`, Supabase URL, Google Maps, modelli email reincollati (nel repo puntano già ad `app.dexsite.it`, come `apps/mobile/capacitor.config.ts`), poi i documenti (`docs/auth`, `docs/fondamenta`, `docs/ambiente`).
 - **Supabase › Authentication › URL**: Site URL e redirect URL col nuovo dominio, altrimenti i link delle email portano al vecchio indirizzo.
 - **Email**: mittente "Dexsite <noreply@dexsite.it>" con un servizio SMTP (es. Resend) e i testi delle email di conferma e "password dimenticata" in italiano, con il nome Dexsite (oggi sono quelli di Supabase).
 - **Google Maps**: aggiungere il nuovo dominio tra quelli consentiti della chiave.
