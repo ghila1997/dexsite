@@ -15,6 +15,12 @@ export const STORE_LINKS = {
   googlePlay: "https://play.google.com/store/apps/details?id=it.dexsite.app",
 } as const;
 
+/** I badge ufficiali degli store, in italiano, dai server di Apple e Google (le loro regole: mai ridisegnarli). */
+export const STORE_BADGES = {
+  appStore: "https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/it-it?size=250x83",
+  googlePlay: "https://play.google.com/intl/it/badges/static/images/badges/it_badge_web_generic.png",
+} as const;
+
 /** La prova gratuita, come in billing.trial_ends_at. I prezzi la pagina non li mostra: si vedono nell'app (scelta del 2026-12-11). */
 export const PRICING = { trialDays: 30 } as const;
 

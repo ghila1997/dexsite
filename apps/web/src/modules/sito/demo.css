@@ -1,0 +1,77 @@
+/* La scena dentro il telefono della presentazione: solo cio' che l'app non ha (tocco del dito, pannello aperto). */
+
+/* Niente striscia PROVA ne' barre di scorrimento: e' un'immagine che si muove. */
+:root:has(.demo) .env-badge {
+  display: none;
+}
+
+:root:has(.demo),
+:root:has(.demo) body {
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.demo {
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.35s ease;
+}
+
+.demo-fade {
+  opacity: 0;
+}
+
+/* Il dito che tocca: il pulsante si abbassa e si accende un anello attorno. */
+.demo-press {
+  transform: scale(0.93);
+  outline: 4px solid color-mix(in srgb, var(--acc) 55%, transparent);
+  outline-offset: 5px;
+}
+
+/* Le righe arrivano dal vocale: entrano dal basso. */
+.demo-in {
+  animation: demo-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes demo-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Il pannello "Invia al cliente": nell'app e' un dialog modale, qui uno strato fisso con lo stesso velo. */
+.demo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--backdrop);
+  animation: demo-veil 0.25s ease;
+}
+
+.demo-modal .sheet {
+  display: block;
+  animation: demo-up 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes demo-veil {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-in,
+  .demo-modal,
+  .demo-modal .sheet {
+    animation: none;
+  }
+}

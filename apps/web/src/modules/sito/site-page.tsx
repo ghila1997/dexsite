@@ -1,19 +1,16 @@
 import Link from "next/link";
 import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
-import { DEFAULT_THEME, themeCss } from "@/modules/aspetto/theme";
 import { DemoScene } from "./demo-scene";
-import { CONTACT_EMAIL, LOGIN_PATH, PRICING, SIGNUP_PATH, STORE_LINKS } from "./links";
+import { CONTACT_EMAIL, LOGIN_PATH, PRICING, SIGNUP_PATH, STORE_BADGES, STORE_LINKS } from "./links";
+import { lockedTheme } from "./theme-lock";
 import "./sito.css";
 
 /**
  * La pagina resta Grafite anche per chi sul telefono ha scelto il tema Chiaro nell'app:
  * le variabili del tema predefinito vincono su quelle messe dallo script d'avvio.
  */
-const SITE_THEME = `:root:has(.site){${themeCss(DEFAULT_THEME)
-  .split(";")
-  .map((d) => `${d} !important`)
-  .join(";")}}`;
+const SITE_THEME = lockedTheme(".site");
 
 const TRADES = [
   "Imbianchini",
@@ -106,22 +103,17 @@ const FAQ = [
   },
 ];
 
+/** I badge ufficiali di Apple e Google, come li danno loro (non ridisegnati): in italiano, presi dai loro server. */
 function StoreButtons() {
   return (
     <div className="site-stores">
-      <a className="site-store" href={STORE_LINKS.appStore}>
-        <Icon name="phone" size={22} />
-        <span>
-          <small>Scarica su</small>
-          App Store
-        </span>
+      <a className="site-store apple" href={STORE_LINKS.appStore}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Apple, non da ottimizzare */}
+        <img src={STORE_BADGES.appStore} alt="Scarica su App Store" width={150} height={50} />
       </a>
-      <a className="site-store" href={STORE_LINKS.googlePlay}>
-        <Icon name="phone" size={22} />
-        <span>
-          <small>Disponibile su</small>
-          Google Play
-        </span>
+      <a className="site-store google" href={STORE_LINKS.googlePlay}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Google, non da ottimizzare */}
+        <img src={STORE_BADGES.googlePlay} alt="Disponibile su Google Play" width={194} height={75} />
       </a>
     </div>
   );

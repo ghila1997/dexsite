@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { countUp, euro, phaseAt, sceneTotals, TIMELINE, wordsAt } from "./scene";
+import { countUp, phaseAt, recSecondsAt, rowFacts, SCENE_ROWS, sceneTotals, SPOKEN_SECONDS, STILL, TIMELINE, wordsAt } from "./scene";
 
 describe("scena della pagina di presentazione", () => {
-  it("i conti del preventivo tornano", () => {
-    expect(sceneTotals()).toEqual({ net: 510, vat: 112.2, total: 622.2 });
-    expect(euro(622.2)).toBe("622,20 €");
+  it("i conti del riepilogo tornano", () => {
+    expect(sceneTotals()).toEqual({ taxable: 510, cost: 140, margin: 370, marginPct: 370 / 510 });
+  });
+
+  it("le righe sono scritte come nella scheda dell'app", () => {
+    expect(rowFacts(SCENE_ROWS[0])).toBe("Manodopera + materiale · 20 m² × 12,00\u00a0€/m² · Bagno");
+    expect(rowFacts(SCENE_ROWS[2])).toBe("Manodopera · Bagno");
   });
 
   it("i passi seguono la scena: Parli, Controlli, Invii", () => {
@@ -13,23 +17,40 @@ describe("scena della pagina di presentazione", () => {
     expect(phaseAt(TIMELINE.sent)).toBe(2);
   });
 
-  it("la trascrizione arriva mentre si parla e alla fine c'è tutta", () => {
+  it("le parole e il timer arrivano mentre si parla e alla fine ci sono tutti", () => {
     expect(wordsAt(0, 40)).toBe(0);
-    expect(wordsAt((TIMELINE.recStart + TIMELINE.recEnd) / 2, 40)).toBe(20);
-    expect(wordsAt(TIMELINE.recEnd, 40)).toBe(40);
+    expect(wordsAt((TIMELINE.recStart + TIMELINE.tapStop) / 2, 40)).toBe(20);
+    expect(wordsAt(TIMELINE.tapStop, 40)).toBe(40);
+    expect(recSecondsAt(TIMELINE.recStart)).toBe(0);
+    expect(recSecondsAt(TIMELINE.tapStop)).toBe(SPOKEN_SECONDS);
   });
 
-  it("il totale sale fino al valore vero e non lo supera", () => {
-    expect(countUp(TIMELINE.total - 1, 622.2)).toBe(0);
-    const mid = countUp(TIMELINE.total + TIMELINE.totalDuration / 2, 622.2);
+  it("un numero sale fino al valore vero e non lo supera", () => {
+    expect(countUp(99, 100, 900, 510)).toBe(0);
+    const mid = countUp(550, 100, 900, 510);
     expect(mid).toBeGreaterThan(0);
-    expect(mid).toBeLessThan(622.2);
-    expect(countUp(TIMELINE.total + TIMELINE.totalDuration, 622.2)).toBe(622.2);
+    expect(mid).toBeLessThan(510);
+    expect(countUp(1000, 100, 900, 510)).toBe(510);
   });
 
-  it("ogni momento cade dentro il giro", () => {
-    const moments = [TIMELINE.recEnd, ...TIMELINE.rows, TIMELINE.task, TIMELINE.pdf, TIMELINE.send, TIMELINE.sent];
-    expect(Math.max(...moments)).toBeLessThan(TIMELINE.loop);
+  it("ogni momento cade dentro il giro, in ordine, e la scena ferma mostra le righe pronte", () => {
+    const moments = [
+      TIMELINE.tapMic,
+      TIMELINE.recStart,
+      TIMELINE.tapStop,
+      TIMELINE.recEnd,
+      TIMELINE.extracting,
+      ...TIMELINE.rows,
+      TIMELINE.task,
+      TIMELINE.tapSend,
+      TIMELINE.sheet,
+      TIMELINE.pdfReady,
+      TIMELINE.tapShare,
+      TIMELINE.sent,
+    ];
+    expect(Math.max(...moments)).toBeLessThan(TIMELINE.loop - TIMELINE.fade);
     expect([...moments].sort((a, b) => a - b)).toEqual(moments);
+    expect(STILL).toBeGreaterThan(TIMELINE.task);
+    expect(STILL).toBeLessThan(TIMELINE.tapSend);
   });
 });
