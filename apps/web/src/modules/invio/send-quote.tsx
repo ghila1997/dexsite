@@ -4,6 +4,7 @@ import { useRefreshData } from "@/modules/memoria/refresh";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
+import { nativeFiles } from "@/lib/native-files";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
 import { QuoteOptions, type QuoteOptionsProps } from "@/modules/preventivo/quote-options";
@@ -128,7 +129,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
         const url = URL.createObjectURL(file);
         if (!alive) return URL.revokeObjectURL(url);
         urlRef.current = url;
-        const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+        const canShare = !!nativeFiles() || (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] }));
         setReady({ file, url, canShare });
         setSubject(subject);
         // Il numero appena assegnato si vede anche nella pagina.
@@ -157,8 +158,14 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
     if (!ready) return;
     setMsg(null);
     try {
-      // Solo il file: con un testo in piu' alcune app (o "Salva su File") ricevono due allegati.
-      await navigator.share({ files: [ready.file] });
+      // Nell'app degli store: condivisione del telefono (il browser dentro l'app Android non sa condividere file).
+      const files = nativeFiles();
+      if (files) {
+        if ((await files.share(ready.file)) === "cancelled") return;
+      } else {
+        // Solo il file: con un testo in piu' alcune app (o "Salva su File") ricevono due allegati.
+        await navigator.share({ files: [ready.file] });
+      }
     } catch (e) {
       // Chiuso il menu senza scegliere: non e' partito niente.
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -248,7 +255,19 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
             <p className="send-file">
               <Icon name="doc" size={18} /> {ready.file.name}
             </p>
-            <a className="btn ghost" href={ready.url} target="_blank" rel="noopener">
+            <a
+              className="btn ghost"
+              href={ready.url}
+              target="_blank"
+              rel="noopener"
+              onClick={(e) => {
+                // Nell'app degli store il PDF si apre con l'app del telefono.
+                const files = nativeFiles();
+                if (!files) return;
+                e.preventDefault();
+                files.open(ready.file).catch(() => setMsg("Impossibile aprire il PDF. Riprova."));
+              }}
+            >
               <Icon name="eye" size={20} /> Vedi PDF
             </a>
             {ready.canShare ? (

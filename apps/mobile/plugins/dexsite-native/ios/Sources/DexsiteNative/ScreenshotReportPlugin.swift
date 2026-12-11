@@ -6,10 +6,7 @@ import WebKit
 /// della propria schermata (JPEG in base64), presa da lei: niente permesso sulla galleria. Il sito mostra
 /// "Vuoi segnalare un problema?" (apps/web/src/modules/pareri/native.ts).
 ///
-/// Da aggiungere al progetto iOS alla tappa 9b (oggi in apps/mobile c'e' solo Android): copiare questo file in
-/// ios/App/App/ e registrarlo in un CAPBridgeViewController proprio:
-///     override open func capacitorDidLoad() { bridge?.registerPluginInstance(ScreenshotReportPlugin()) }
-/// e nello storyboard Main usare quel controller al posto di CAPBridgeViewController.
+/// E' un pacchetto locale (apps/mobile/plugins/screenshot-report): `cap sync` lo aggiunge da solo al progetto iOS.
 @objc(ScreenshotReportPlugin)
 public class ScreenshotReportPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ScreenshotReportPlugin"

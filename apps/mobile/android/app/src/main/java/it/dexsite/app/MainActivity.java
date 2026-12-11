@@ -8,9 +8,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Componente nativo nostro (non da npm): si registra prima di avviare il ponte.
-        registerPlugin(ScreenshotReportPlugin.class);
         super.onCreate(savedInstanceState);
+        // Il contenuto arriva fino ai bordi: il sito copre orologio e tasti con le fasce del colore del fondo.
         EdgeToEdge.enable(this);
     }
 }

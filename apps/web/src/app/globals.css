@@ -23,6 +23,42 @@
   padding: 0;
 }
 
+/* Nell'app (Android e iPhone) il contenuto arriva fino ai bordi dello schermo: quattro fasce del colore del fondo coprono le zone di sistema (orologio e fotocamera in alto, pulsanti o barra dei gesti in basso, bordi di telefoni piegabili o girati). Le misure le da' ogni telefono; fuori dall'app sono zero. */
+body::before,
+body::after,
+html::before,
+html::after {
+  content: "";
+  position: fixed;
+  background: var(--bg);
+  z-index: 2000;
+  pointer-events: none;
+}
+body::before {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+}
+body::after {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-bottom, 0px);
+}
+html::before {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: env(safe-area-inset-left, 0px);
+}
+html::after {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: env(safe-area-inset-right, 0px);
+}
+
 html,
 body {
   min-height: 100%;

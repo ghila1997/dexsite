@@ -1,23 +1,35 @@
 {
-  "name": "mobile",
-  "version": "0.0.0",
+  "name": "dexsite-app",
+  "version": "1.0.0",
   "private": true,
-  "description": "Prova di fattibilita' (tappa 9a): guscio Capacitor per Android e iPhone",
+  "description": "App Dexsite negli store (Android e iPhone): guscio Capacitor che apre app.dexsite.it, con le parti native",
   "scripts": {
-    "sync:harness": "cross-env CAP_MODE=harness cap sync",
-    "sync:site": "cross-env CAP_MODE=site cap sync",
-    "open:android": "cap open android"
+    "postinstall": "node scripts/fix-proguard.mjs",
+    "prepare:www": "node scripts/prepare-www.mjs",
+    "sync": "npm run prepare:www && cap sync",
+    "sync:android": "npm run prepare:www && cap sync android",
+    "assets:android": "capacitor-assets generate --android --iconBackgroundColor \"#0f1011\" --splashBackgroundColor \"#0f1011\"",
+    "assets:ios": "capacitor-assets generate --ios --iconBackgroundColor \"#0f1011\" --splashBackgroundColor \"#0f1011\"",
+    "apk": "npm run sync:android && cd android && gradlew.bat assembleDebug",
+    "open:android": "cap open android",
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
+    "@capacitor-community/file-opener": "^8.0.1",
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.1",
     "@capacitor/ios": "^9.1.1",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@capawesome-team/capacitor-android-foreground-service": "^8.1.0",
-    "capacitor-voice-recorder": "^7.0.6"
+    "capacitor-voice-recorder": "^7.0.6",
+    "dexsite-native": "file:plugins/dexsite-native"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.1.1",
-    "cross-env": "^10.1.0",
     "typescript": "^7.0.2"
   }
 }

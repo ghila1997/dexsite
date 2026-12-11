@@ -1,17 +1,39 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * Prova di fattibilita' (tappa 9a). Due modi, scelti al momento del "cap sync":
- * - harness: pagina di prova locale (www/) con i due registratori e il registro dei dati;
- * - site: l'app apre il sito online, come farebbe la versione A.
+ * App Dexsite negli store (tappa 9b). L'app apre il sito online (decisione nella 9a): ogni aggiornamento del sito
+ * arriva anche nell'app senza passare dagli store. Le parti native stanno nei componenti installati qui
+ * (registratore, servizio in primo piano, screenshot, voto, condivisione).
+ *
+ * `CAP_URL` serve solo per le prove su un'anteprima del branch; la build per gli store usa sempre app.dexsite.it.
  */
-const site = process.env.CAP_MODE === "site";
+const url = process.env.CAP_URL ?? "https://app.dexsite.it";
 
 const config: CapacitorConfig = {
   appId: "it.dexsite.app",
-  appName: site ? "Dexsite (prova)" : "Prova registratore",
+  appName: "Dexsite",
   webDir: "www",
-  ...(site ? { server: { url: process.env.CAP_URL ?? "https://app.dexsite.it", cleartext: !!process.env.CAP_URL } } : {}),
+  server: {
+    url,
+    // Senza rete all'apertura: pagina nostra al posto di quella bianca (www/offline.html).
+    errorPath: "offline.html",
+  },
+  android: {
+    // Il sito e' sempre https: niente traffico in chiaro.
+    allowMixedContent: false,
+  },
+  ios: {
+    contentInset: "never",
+  },
+  plugins: {
+    SplashScreen: {
+      // Il sito mostra lo stesso marchio mentre si apre: la schermata iniziale sparisce appena e' pronto.
+      launchShowDuration: 3000,
+      launchAutoHide: true,
+      backgroundColor: "#0f1011",
+      showSpinner: false,
+    },
+  },
 };
 
 export default config;

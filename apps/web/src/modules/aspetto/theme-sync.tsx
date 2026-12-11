@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { THEME_STORAGE_KEY } from "./boot";
-import type { ThemeBg } from "./theme";
+import { method, plugin } from "@/lib/native";
+import { systemBarsStyle, type ThemeBg } from "./theme";
 import { setCurrentBg } from "./theme-toggle";
 
 /**
@@ -40,6 +41,9 @@ let barColor: string | null = null;
 export function setBarColor(color: string) {
   barColor = color;
   applyBarColor();
+  // Nell'app degli store le barre sono del colore del fondo (fasce in globals.css): orologio e tasti scuri sul tema
+  // chiaro, chiari su Grafite.
+  void method<[{ style: string }], void>(plugin("SystemBars"), "setStyle")?.({ style: systemBarsStyle(color) }).catch(() => {});
 }
 
 function applyBarColor() {

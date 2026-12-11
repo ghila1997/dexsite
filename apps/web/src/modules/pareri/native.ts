@@ -1,47 +1,21 @@
 /**
- * Ponte verso l'app degli store (Capacitor). Nel sito non c'e' e tutto torna "web" / non fa niente.
- * Nessuna dipendenza da Capacitor nel sito: i componenti nativi si raggiungono da `window.Capacitor.Plugins`.
+ * Componenti nativi dei Pareri nell'app degli store, attraverso il ponte di `lib/native.ts`.
+ * Nel sito non ci sono e le funzioni non fanno niente.
  */
 
-export type Platform = "web" | "ios" | "android";
+import { base64ToBlob, method, platform, plugin, type Listener } from "@/lib/native";
 
-type Listener = { remove: () => Promise<void> | void };
-type NativePlugin = {
-  addListener?: (event: string, cb: (data: unknown) => void) => Promise<Listener> | Listener;
-  [method: string]: unknown;
-};
-type CapacitorGlobal = {
-  isNativePlatform?: () => boolean;
-  getPlatform?: () => string;
-  Plugins?: Record<string, NativePlugin | undefined>;
-};
-
-function cap(): CapacitorGlobal | null {
-  if (typeof window === "undefined") return null;
-  return ((window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor ?? null) as CapacitorGlobal | null;
-}
-
-export function platform(): Platform {
-  const c = cap();
-  if (!c?.isNativePlatform?.()) return "web";
-  const p = c.getPlatform?.();
-  return p === "ios" || p === "android" ? p : "web";
-}
-
-function plugin(name: string): NativePlugin | null {
-  return cap()?.Plugins?.[name] ?? null;
-}
+export { platform, type Platform } from "@/lib/native";
 
 /**
  * Finestra ufficiale di Apple o Google per il voto, dentro l'app (plugin `InAppReview`, metodo `requestReview`).
  * Lo store decide se mostrarla davvero: non si sa mai se e' comparsa. Nel sito non fa niente.
  */
 export async function requestStoreReview(): Promise<void> {
-  const p = plugin("InAppReview");
-  const fn = p?.requestReview;
-  if (platform() === "web" || typeof fn !== "function") return;
+  const fn = method<[], void>(plugin("InAppReview"), "requestReview");
+  if (!fn) return;
   try {
-    await (fn as () => Promise<void>).call(p);
+    await fn();
   } catch {
     // il voto e' facoltativo: se non parte, pazienza
   }
@@ -73,12 +47,5 @@ export function onNativeScreenshot(cb: (image: Blob | null) => void): () => void
 }
 
 export function base64ToJpeg(b64: string): Blob | null {
-  try {
-    const bin = atob(b64.replace(/^data:image\/\w+;base64,/, ""));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: "image/jpeg" });
-  } catch {
-    return null;
-  }
+  return base64ToBlob(b64, "image/jpeg");
 }

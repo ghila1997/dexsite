@@ -1,0 +1,13 @@
+{
+  "name": "dexsite-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Componenti nativi nostri dell'app Dexsite: segnalazione dopo uno screenshot (Pareri) e file temporanei da condividere o aprire",
+  "license": "UNLICENSED",
+  "author": "Dexsite",
+  "repository": { "type": "git", "url": "https://dexsite.it" },
+  "capacitor": {
+    "ios": { "src": "ios" },
+    "android": { "src": "android" }
+  }
+}

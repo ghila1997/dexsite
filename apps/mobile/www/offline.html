@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dexsite</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1011; color: #f4f5f5; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+  svg { width: 64px; height: 64px; margin-bottom: 10px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 700; }
+  p { margin: 0; color: #9aa0a4; font-size: 15px; line-height: 1.45; max-width: 300px; }
+  button { margin-top: 14px; font: inherit; font-weight: 700; font-size: 16px; color: #0f1011; background: #2cc497; border: 0; border-radius: 14px; padding: 14px 28px; min-width: 180px; }
+  button:active { background: #13805f; color: #f4f5f5; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="43" y="12" width="7" height="40" rx="3.5" fill="#f4f5f5"/><circle cx="28.5" cy="37.5" r="14.5" fill="#2cc497"/></svg>
+  <h1>Sei senza rete</h1>
+  <p>Dexsite si apre appena il telefono torna in linea. Prova a spostarti o a togliere la modalità aereo.</p>
+  <button type="button" id="retry">Riprova</button>
+</main>
+<script src="app-url.js"></script>
+<script>
+  // Pagina mostrata dall'app quando il sito non si apre (server.errorPath in capacitor.config.ts).
+  var url = window.DEXSITE_URL || "https://app.dexsite.it";
+  function retry() { window.location.replace(url); }
+  document.getElementById("retry").addEventListener("click", retry);
+  window.addEventListener("online", retry);
+</script>
+</body>
+</html>

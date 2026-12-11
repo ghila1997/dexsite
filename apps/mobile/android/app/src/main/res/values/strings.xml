@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Prova registratore</string>
-    <string name="title_activity_main">Prova registratore</string>
+    <string name="app_name">Dexsite</string>
+    <string name="title_activity_main">Dexsite</string>
     <string name="package_name">it.dexsite.app</string>
     <string name="custom_url_scheme">it.dexsite.app</string>
 </resources>

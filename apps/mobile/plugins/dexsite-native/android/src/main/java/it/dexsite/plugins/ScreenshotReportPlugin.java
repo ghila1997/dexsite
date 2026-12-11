@@ -1,4 +1,4 @@
-package it.dexsite.app;
+package it.dexsite.plugins;
 
 import android.app.Activity;
 import android.graphics.Bitmap;

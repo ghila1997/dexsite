@@ -1,0 +1,66 @@
+# App Dexsite per iPhone, compilata nel cloud (Codemagic): non c'e' un Mac. Tappa 9b.
+# Il progetto iPhone non sta nel repo: si genera a ogni build da apps/mobile (su Windows `cap add ios` non funziona).
+# Le chiavi di Apple non stanno qui: si collegano dal sito di Codemagic (Teams > Integrations > App Store Connect,
+# nome "Dexsite") e questo file ne usa solo il nome. La firma la prepara Codemagic da quella chiave.
+workflows:
+  iphone-testflight:
+    name: iPhone su TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: app-negli-store
+        - pattern: main
+    when:
+      changeset:
+        includes:
+          - apps/mobile/**
+          - codemagic.yaml
+    integrations:
+      app_store_connect: Dexsite
+    environment:
+      node: 24
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: it.dexsite.app
+      vars:
+        # Le prove allo STOP 2 possono aprire un'anteprima del branch: altrimenti app.dexsite.it.
+        CAP_URL: https://app.dexsite.it
+    scripts:
+      - name: Installa le dipendenze
+        script: cd apps/mobile && npm ci
+      - name: Crea il progetto iPhone
+        script: cd apps/mobile && npx cap add ios --packagemanager CocoaPods
+      - name: Permessi, sottofondo e versione
+        script: |
+          PLIST=apps/mobile/ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Add :NSMicrophoneUsageDescription string Dexsite usa il microfono per registrare i vocali del sopralluogo." "$PLIST"
+          $PB -c "Add :NSCameraUsageDescription string Dexsite usa la fotocamera per le foto del sopralluogo." "$PLIST"
+          $PB -c "Add :NSPhotoLibraryUsageDescription string Dexsite apre le tue foto per allegarle al sopralluogo o a una segnalazione." "$PLIST"
+          $PB -c "Add :NSLocationWhenInUseUsageDescription string Dexsite usa la posizione solo quando tocchi Usa la mia posizione, per scrivere l'indirizzo dei lavori." "$PLIST"
+          # Vocali a schermo bloccato o con un'altra app aperta.
+          $PB -c "Add :UIBackgroundModes array" "$PLIST"
+          $PB -c "Add :UIBackgroundModes: string audio" "$PLIST"
+          # Nessuna cifratura propria oltre a https: evita la domanda sull'esportazione a ogni build.
+          $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
+          $PB -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST"
+          $PB -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
+      - name: Icona e schermata iniziale
+        script: cd apps/mobile && npm run assets:ios
+      - name: Sincronizza e installa i pacchetti nativi
+        script: cd apps/mobile && npm run sync -- ios
+      - name: Impostazioni di firma
+        script: xcode-project use-profiles --project apps/mobile/ios/App/App.xcodeproj
+      - name: Compila
+        script: xcode-project build-ipa --workspace apps/mobile/ios/App/App.xcworkspace --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
