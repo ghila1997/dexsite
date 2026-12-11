@@ -2,21 +2,24 @@
 
 import { useEffect } from "react";
 import { THEME_STORAGE_KEY } from "./boot";
+import type { ThemeBg } from "./theme";
+import { setCurrentBg } from "./theme-toggle";
 
 /**
  * Tiene in memoria sul telefono l'ultimo aspetto, cosi' alla prossima apertura lo script di avvio
  * lo applica prima che la pagina si veda (niente lampo di colori sbagliati). Il valore vero resta nel profilo.
  */
-export function ThemeSync({ css, themeColor }: { css: string; themeColor: string }) {
+export function ThemeSync({ bg, css, themeColor }: { bg: ThemeBg; css: string; themeColor: string }) {
   useEffect(() => {
+    setCurrentBg(bg);
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ css, color: themeColor }));
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ css, color: themeColor, bg }));
     } catch {
       // Memoria del browser non disponibile: si vede solo un attimo l'aspetto predefinito.
     }
     // Da qui in poi comanda lo stile arrivato dal server.
     document.documentElement.removeAttribute("style");
-  }, [css, themeColor]);
+  }, [bg, css, themeColor]);
 
   // Colore della barra del telefono. L'intestazione della pagina porta quello predefinito (leggere il
   // profilo li' bloccherebbe il prerender) e Next la riscrive dopo ogni cambio di schermata, anche
@@ -30,7 +33,7 @@ export function ThemeSync({ css, themeColor }: { css: string; themeColor: string
   return null;
 }
 
-/** Il colore voluto per la barra: quello salvato, o quello dell'anteprima in Impostazioni → Aspetto. */
+/** Il colore voluto per la barra: quello del tema in uso. */
 let barColor: string | null = null;
 
 /** Colore della barra del browser e del telefono (quella in alto e, su Android, quella dei tasti). */

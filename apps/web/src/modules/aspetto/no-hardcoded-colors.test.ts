@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Tutti i colori dell'interfaccia vivono in theme.ts: altrove si usano solo le variabili.
- * Un colore scritto a mano non cambierebbe con il fondo e l'accento scelti dall'artigiano.
+ * Un colore scritto a mano non cambierebbe con il tema scelto dall'artigiano.
  */
 const SRC = path.resolve(__dirname, "../..");
 const ALLOWED = new Set([path.join(SRC, "modules", "aspetto", "theme.ts")]);

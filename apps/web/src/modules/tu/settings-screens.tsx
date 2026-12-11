@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { BrandWordmark } from "@/modules/aspetto/brand";
-import { AppearanceForm } from "@/modules/aspetto/appearance-form";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
-import { parseAccent, parseBg } from "@/modules/aspetto/theme";
 import { LogoutButton } from "@/modules/auth/logout-button";
 import { RestartGuideRow } from "@/modules/guida/restart-row";
 import { LaborRatesForm } from "@/modules/listino/labor-rates-form";
@@ -73,7 +71,6 @@ export function SettingsScreen({ subscription, version }: { subscription: ReactN
 
       <h2 className="group-label">App</h2>
       <ul className="tile group rows">
-        <MenuRow href="/app/tu/aspetto" icon="palette" title="Aspetto" sub="Sfondo e colore" />
         <MenuRow href="/app/statistiche" icon="chart" title="Statistiche" sub="Preventivi e incassi" />
         <RestartGuideRow ownerId={user.id} />
       </ul>
@@ -187,10 +184,4 @@ export function DocumentScreen() {
       }}
     />
   );
-}
-
-export function AppearanceScreen() {
-  const { profile, user, ready, error } = useProfile();
-  if (!ready || !user) return <Waiting error={error} />;
-  return <AppearanceForm ownerId={user.id} initial={{ bg: parseBg(profile?.theme_bg), accent: parseAccent(profile?.theme_accent) }} />;
 }

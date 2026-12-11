@@ -114,7 +114,7 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
       {!q && sent.data !== undefined && rated.data !== undefined && showRating(sent.data, rated.data) && <RatingCard />}
 
       {!q && (
-        <Link href="/app/statistiche" className="tile month">
+        <Link href="/app/statistiche" className="tile anchor month">
           <span className="month-name">{monthName}</span>
           <span className="month-figs">
             <span>

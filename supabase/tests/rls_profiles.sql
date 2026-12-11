@@ -35,18 +35,18 @@ begin
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'A non riesce a modificare il proprio profilo'; end if;
 
-  -- aspetto: il proprio si cambia, quello di B no, un valore non valido no
-  update public.profiles set theme_bg = 'chiaro', theme_accent = '#1a237e' where owner_id = a;
+  -- tema: il proprio si cambia, quello di B no, un valore non valido no
+  update public.profiles set theme_bg = 'chiaro' where owner_id = a;
   get diagnostics n = row_count;
-  if n <> 1 then raise exception 'A non riesce a cambiare il proprio aspetto'; end if;
+  if n <> 1 then raise exception 'A non riesce a cambiare il proprio tema'; end if;
 
   update public.profiles set theme_bg = 'chiaro' where owner_id = b;
   get diagnostics n = row_count;
-  if n <> 0 then raise exception 'LEAK: A cambia l''aspetto di B'; end if;
+  if n <> 0 then raise exception 'LEAK: A cambia il tema di B'; end if;
 
   begin
-    update public.profiles set theme_accent = 'red;}body{display:none' where owner_id = a;
-    raise exception 'accettato un accento non valido';
+    update public.profiles set theme_bg = 'ardesia' where owner_id = a;
+    raise exception 'accettato un tema non valido';
   exception when check_violation then null;
   end;
 

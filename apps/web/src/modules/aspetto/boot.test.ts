@@ -18,7 +18,7 @@ const rule = { test: (css: string) => boot({ css, color: "#000000" }) === css };
 describe("script di avvio dell'aspetto", () => {
   it("accetta il CSS generato dall'app", () => {
     expect(rule.test(themeCss(DEFAULT_THEME))).toBe(true);
-    expect(rule.test(themeCss(resolveTheme({ bg: "chiaro", accent: "#c2185b" })))).toBe(true);
+    expect(rule.test(themeCss(resolveTheme("chiaro")))).toBe(true);
   });
 
   it("rifiuta testo che potrebbe uscire dallo stile", () => {

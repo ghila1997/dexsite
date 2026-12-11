@@ -41,7 +41,7 @@
 
 - Nuova interfaccia a riquadri scuri (direzione approvata 2026-12-06, [prova visiva](https://claude.ai/artifact/H9xTY1ec8mGLKAersrVzB2)): numeri grandi, un solo colore d'accento, pulsanti tondi. Disposizione: "Registra vocale" fisso in basso, voce che si apre in un pannello dal basso invece dei comandi sempre visibili su ogni riga, schede Voci / Attività / Contesto / Vocali, schermata di registrazione con tempo grande.
 - Tutti i colori sono variabili calcolate in un punto solo (`theme.ts`), compresi manifest, icona e colore della barra del telefono.
-- Impostazioni → Aspetto: fondo a scelta tra Grafite, Ardesia, Notte, Chiaro (mai libero, il Chiaro serve sotto il sole); accento tra 6 pronti oppure "Il tuo colore" libero, corretto da solo se non si legge sul fondo. Salvato nel profilo, applicato già al caricamento della pagina.
+- Impostazioni → Aspetto: fondo a scelta tra Grafite, Ardesia, Notte, Chiaro (mai libero, il Chiaro serve sotto il sole); accento tra 6 pronti oppure "Il tuo colore" libero, corretto da solo se non si legge sul fondo. Salvato nel profilo, applicato già al caricamento della pagina. Dal 2026-12-11 sostituito da due temi fissi, Grafite e Chiaro, con il tasto sole/luna accanto all'ingranaggio (vedi DECISIONS.md).
 - Il preventivo per il cliente resta bianco e neutro (logo e colore dell'impresa nel PDF: dopo).
 - **Prima del PDF** perché tocca tutte le schermate, preventivo compreso: farla dopo vorrebbe dire rifare due volte la stessa parte.
 - **Finito quando**: su telefono (anche iOS Safari) tutte le schermate usano la nuova interfaccia, cambio fondo e accento dalle impostazioni e la scelta resta dopo il riaccesso
@@ -49,7 +49,7 @@
 ## Tappa 6c — Stato, attività e statistiche ✅ (2026-12-08)
 
 - Stato del preventivo (bozza, inviato, accettato, rifiutato con motivo) cambiato a mano dal preventivo; il follow-up non è uno stato ma un promemoria "Da sollecitare" dopo 7 giorni dall'invio.
-- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Impostazioni" dall'ingranaggio in alto a destra: dati dell'impresa, abbonamento, Tariffe e ricarichi, Documento PDF, Aspetto, Statistiche, Esci); pagina Statistiche dell'anno.
+- Home: ricerca e Filtri sopra l'elenco e striscia del mese, nuovo sopralluogo dal microfono al centro della barra in basso; sopralluogo scritto dal + verde della Home; sezione Attività con le date (Scadute, Oggi, Domani, Più avanti, Senza data), attività anche senza sopralluogo e numero rosso sulla barra; nelle righe del sopralluogo tieni premuto e trascina per riordinare, scorri a sinistra per eliminare (con Annulla), attività scorrendo Fatta / Domani (barra in basso: Home, Attività, Clienti, Listino; "Impostazioni" dall'ingranaggio in alto a destra: dati dell'impresa, abbonamento, Tariffe e ricarichi, Documento PDF, Statistiche, Esci; accanto all'ingranaggio il tasto sole/luna del tema); pagina Statistiche dell'anno.
 - Con la tappa 7 "Inviato" scatta da solo all'invio dall'app.
 - **Finito quando**: segno un preventivo come inviato, accettato o rifiutato, lo ritrovo nei filtri della Home e le statistiche cambiano di conseguenza
 

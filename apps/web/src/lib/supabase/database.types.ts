@@ -578,7 +578,6 @@ export type Database = {
           hourly_rate: number | null;
           daily_rate: number | null;
           owner_id: string;
-          theme_accent: string;
           theme_bg: string;
           vat_number: string | null;
           phone: string | null;
@@ -609,7 +608,6 @@ export type Database = {
           hourly_rate?: number | null;
           daily_rate?: number | null;
           owner_id?: string;
-          theme_accent?: string;
           theme_bg?: string;
           vat_number?: string | null;
           phone?: string | null;
@@ -639,7 +637,6 @@ export type Database = {
           hourly_rate?: number | null;
           daily_rate?: number | null;
           owner_id?: string;
-          theme_accent?: string;
           theme_bg?: string;
           vat_number?: string | null;
           phone?: string | null;
