@@ -43,6 +43,7 @@ Monolite Next.js (PWA mobile-first) su PaaS, Supabase per auth, Postgres e stora
 | Ambiente di prova | Ogni branch con il suo indirizzo di anteprima su Vercel e il database Supabase di prova (`dexsite-prova`), striscia PROVA nell'app; in produzione solo dopo il via | attivo | [README](docs/ambiente/README.md) |
 | Sito | Pagina di presentazione su dexsite.it nello stesso progetto (proxy per indirizzo): telefono con la scheda vera dell'app dal vocale al preventivo inviato, prova gratis verso lo store giusto o la registrazione, niente prezzi, dati per Google, solo dexsite.it indicizzato | attivo su dexsite.it (www rimanda lì); store spenti (`STORES_LIVE`) finché le app non sono pubblicate: prova gratis nel browser | [README](docs/sito/README.md) |
 | App negli store | Guscio Capacitor per Android e iPhone, canali di prova, pagamento negli store, pubblicazione | da fare (tappa 9: prova di fattibilità, guscio, canali di prova; pagamento alla 11, lancio alla 12) | [ROADMAP](ROADMAP.md) |
+| Monitoraggio | Pannello unico su PostHog (registrati, attivi, percorso, chi torna, abbonati e disdette) e costo di Deepgram e OpenAI salvato per ogni vocale, quindi spesa e guadagno per utente | da fare (M1 con la tappa 10, M2 dopo la 11) | [ROADMAP](ROADMAP.md) |
 | Inviti | Link personale "Invita un collega" da condividere, traccia chi ha invitato chi; dalla fase 2 un mese gratis a tutti e due quando il collega paga | da fare (fase 1 nella tappa 10, fase 2 alla tappa 13) | [ROADMAP](ROADMAP.md) |
 
 ## Documenti

@@ -75,7 +75,7 @@
 
 ## Ordine da qui in avanti
 
-Decisione: [DECISIONS.md](DECISIONS.md), voce "Partenza dagli store: prova con TestFlight e test chiuso, lancio pubblico con i pagamenti". I tester installano l'app dagli store fin dalla prova gratuita, con i canali di prova di Apple e Google; la pubblicazione per tutti arriva insieme ai pagamenti veri. Ordine: 9-0 → 9a → 9b → 9t → 10 → 11 → 12 → 13. Gli account sviluppatore sono intestati all'utente come persona fisica.
+Decisione: [DECISIONS.md](DECISIONS.md), voce "Partenza dagli store: prova con TestFlight e test chiuso, lancio pubblico con i pagamenti". I tester installano l'app dagli store fin dalla prova gratuita, con i canali di prova di Apple e Google; la pubblicazione per tutti arriva insieme ai pagamenti veri. Ordine: 9-0 → 9a → 9b → 9t → 10 (insieme a M1) → 11 → M2 → 12 → 13. Gli account sviluppatore sono intestati all'utente come persona fisica.
 
 ## Tappa 9-0 — Navigazione fluida ✅ (2026-12-11)
 
@@ -107,6 +107,21 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 - 5–10 artigiani veri usano l'app sui loro sopralluoghi; si annota cosa usano, dove si bloccano e se pagherebbero.
 - **Finito quando**: almeno 3 artigiani hanno fatto preventivi veri con l'app per qualche settimana e almeno uno dice che pagherebbe.
 
+## Tappa M — Monitoraggio (pannello unico)
+
+Decisione: [DECISIONS.md](DECISIONS.md), voce "Monitoraggio: pannello unico su PostHog e costo di ogni vocale nel database".
+
+- **M1 (insieme alla tappa 10, prima dei tester).**
+  - Dopo ogni vocale l'app salva nel database il consumo (secondi di audio per Deepgram, token per OpenAI) e il costo in euro, con `owner_id` e il vocale di origine. Oggi questo dato non viene salvato.
+  - PostHog (server in Europa) con un pannello unico: registrati, attivi (oggi, 7 e 30 giorni), percorso registrato → primo vocale → primo preventivo inviato, chi torna dopo 1, 2 e 4 settimane, spesa per ogni utente e spesa totale del mese. L'utente si identifica con il suo id, mai con la mail; registrazione delle sessioni spenta; una riga nella privacy.
+  - Tetto di spesa e avviso via mail sui pannelli di Deepgram e OpenAI (senza codice).
+  - **Sblocca**: sapere quanto costa davvero un artigiano al mese prima di fissare i prezzi della tappa 11. **Non serve ancora**: incassi, disdette.
+  - **Finito quando**: dal pannello vedo quanti tester usano l'app e quanto è costato ognuno questo mese.
+- **M2 (dopo la tappa 11, prima del lancio pubblico).**
+  - RevenueCat collegato a PostHog: nuovi abbonati, disdette, incasso del mese, guadagno per utente (quanto paga meno quanto costa).
+  - Avviso sul telefono se app.dexsite.it non risponde (UptimeRobot o simile, gratuito).
+  - **Finito quando**: nello stesso pannello vedo abbonati, disdette e guadagno per utente, e un'interruzione finta mi arriva come avviso.
+
 ## Tappa 11 — Pagamenti veri (forfettario, sito e store)
 
 - **Dal commercialista**: apertura della partita IVA in regime forfettario, codice ATECO e contributi INPS (gestione commercianti con minimi fissi o gestione separata in percentuale), conferma di Fatture in Cloud per la fattura elettronica (vedi [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)), vendita anche ai privati.
@@ -135,7 +150,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 
 - Da aggiungere solo se l'uso vero lo chiede (decisione 2026-12-05): misure degli ambienti e calcolo dei mq, attributi categoria e tipo, date e promemoria delle attività, IVA per tipo di voce, versioni del preventivo, tracciamento apertura mail, import del listino da Excel, materiali composti, calcolatore del costo orario
 - Team e ruoli, cioè più persone nello stesso account (utente singolo per ora). Gli inviti tra colleghi sono un'altra cosa: modulo Inviti, tappe 10 e 13
-- Admin/back-office, API pubblica, analytics
+- Admin/back-office con azioni sugli utenti (si fanno dai pannelli di Supabase, Stripe e RevenueCat), API pubblica. I numeri dell'app stanno nella tappa M
 - Billing a consumo
 
 ## Da chiudere prima del lancio
