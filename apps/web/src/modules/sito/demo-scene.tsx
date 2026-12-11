@@ -146,47 +146,36 @@ export function DemoScene() {
                   <span>{recording ? "Sto ascoltando" : "Vocale"}</span>
                   <span className="sc-time">{clock(seconds)}</span>
                 </div>
-                {!transcribed && (
-                  <>
-                    <div className="sc-wave">
-                      {Array.from({ length: BARS }, (_, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            transform: `scaleY(${recording ? bar(i, t) : 0.15})`,
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <p className="sc-words">
-                      {WORDS.map((w, i) => (
-                        <span
-                          key={i}
-                          className={
-                            i < words ? (i >= words - 3 ? "new" : "in") : ""
-                          }
-                        >
+                <div className="sc-voice-live">
+                  <div className="sc-wave">
+                    {Array.from({ length: BARS }, (_, i) => (
+                      <span key={i} style={{ transform: `scaleY(${recording ? bar(i, t) : 0.15})` }} />
+                    ))}
+                  </div>
+                  {/* Solo le parole gia' dette, allineate in basso: si vedono sempre le ultime righe. */}
+                  <div className="sc-words">
+                    <p>
+                      {WORDS.slice(0, words).map((w, i) => (
+                        <span key={i} className={i >= words - 3 ? "new" : undefined}>
                           {w}{" "}
                         </span>
                       ))}
                     </p>
-                  </>
-                )}
-                {transcribed && (
-                  <p className="sc-voice-done">
-                    «{WORDS.slice(0, 9).join(" ")}…»
-                  </p>
-                )}
-              </div>
-
-              {thinking && (
-                <div className="sc-thinking">
-                  <span />
-                  <span />
-                  <span />
-                  Divido in righe
+                  </div>
                 </div>
-              )}
+                <p className="sc-voice-done">
+                  {thinking ? (
+                    <span className="sc-thinking">
+                      <span />
+                      <span />
+                      <span />
+                      Divido in righe
+                    </span>
+                  ) : (
+                    `«${WORDS.slice(0, 9).join(" ")}…»`
+                  )}
+                </p>
+              </div>
 
               <ol className="sc-rows">
                 {SCENE_ROWS.map((r, i) => (

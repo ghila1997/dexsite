@@ -211,9 +211,9 @@
 
 .sc-phone {
   position: relative;
-  width: min(330px, 86vw, max(270px, calc((100svh - 150px) * 0.47)));
-  aspect-ratio: 9 / 19.2;
-  border-radius: 48px;
+  width: min(300px, 82vw);
+  aspect-ratio: 9 / 17;
+  border-radius: 44px;
   padding: 11px;
   background: var(--tile2);
   box-shadow:
@@ -226,7 +226,7 @@
 .sc-screen {
   position: relative;
   height: 100%;
-  border-radius: 38px;
+  border-radius: 34px;
   overflow: hidden;
   background: var(--bg);
   display: flex;
@@ -317,10 +317,26 @@
 }
 
 .sc-voice {
+  flex: 0 0 auto;
+  height: 172px;
   background: var(--tile);
   border-radius: 18px;
   padding: 12px;
-  transition: padding 0.4s ease;
+  overflow: hidden;
+  position: relative;
+  transition: height 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.sc-voice.heard {
+  height: 60px;
+}
+
+.sc-voice-live {
+  transition: opacity 0.3s ease;
+}
+
+.sc-voice.heard .sc-voice-live {
+  opacity: 0;
 }
 
 .sc-voice-head {
@@ -358,7 +374,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  height: 34px;
+  height: 30px;
   margin: 10px 0 8px;
 }
 
@@ -372,42 +388,45 @@
 }
 
 .sc-words {
-  font-size: 12.5px;
+  height: 5.8em;
+  font-size: 12px;
   line-height: 1.45;
-  min-height: 7.3em;
-}
-
-.sc-words span {
-  opacity: 0;
-  transition: opacity 0.25s ease, color 0.6s ease;
-}
-
-.sc-words span.in {
-  opacity: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   color: var(--ink2);
 }
 
 .sc-words span.new {
-  opacity: 1;
   color: var(--ink);
 }
 
+/* Riga del vocale chiuso: prende il posto dell'onda, sotto l'intestazione. */
 .sc-voice-done {
-  margin-top: 6px;
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 34px;
   color: var(--ink2);
   font-size: 11.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.3s ease 0.25s;
+}
+
+.sc-voice.heard .sc-voice-done {
+  opacity: 1;
 }
 
 .sc-thinking {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--ink2);
+  color: var(--acc);
   font-weight: 700;
-  padding: 4px 6px;
 }
 
 .sc-thinking span {
@@ -462,7 +481,7 @@
   gap: 10px;
   background: var(--tile);
   border-radius: 14px;
-  padding: 9px 10px;
+  padding: 8px 10px;
 }
 
 .sc-n {
@@ -503,7 +522,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
   border-radius: 14px;
   border: 1px dashed var(--line);
   color: var(--ink);
@@ -519,11 +539,11 @@
 
 .sc-total {
   margin-top: auto;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 14px;
+  padding: 11px 14px;
   border-radius: 18px;
   background: var(--hero);
 }
@@ -534,7 +554,7 @@
 }
 
 .sc-total strong {
-  font-size: 30px;
+  font-size: 27px;
   font-weight: 800;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -544,7 +564,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 26px 18px;
+  padding: 6px 24px 14px;
 }
 
 .sc-dock-btn {
@@ -564,9 +584,9 @@
 }
 
 .sc-key {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
   background: var(--acc-fill);
   color: var(--on-acc);
   display: grid;
@@ -1149,6 +1169,10 @@
   .site-hero {
     grid-template-columns: 1.15fr 0.85fr;
     align-items: center;
+  }
+
+  .sc-phone {
+    width: 320px;
   }
 
   .site-steps ol {
