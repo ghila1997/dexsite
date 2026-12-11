@@ -6,7 +6,13 @@
 
 La pagina pubblica di Dexsite su `dexsite.it`: spiega cosa fa l'app, mostra un telefono con la scheda vera dell'app che passa dal vocale al preventivo inviato, e porta alla prova gratuita (lo store giusto dal telefono, la registrazione dal computer). NON mostra prezzi, non ha account né dati, non raccoglie contatti.
 
-È online su `dexsite.it` dal 2026-12-11 (su Vercel `www.dexsite.it` rimanda a `dexsite.it`). Finché le app non sono negli store, l'interruttore `STORES_LIVE` in `links.ts` è spento: niente badge e "Prova gratis" porta alla registrazione nel browser da ogni dispositivo.
+**Non è ancora online**: va su `dexsite.it` insieme alle app negli store, al lancio (tappa 12). Fino ad allora su Vercel `dexsite.it` e `www.dexsite.it` rimandano a `app.dexsite.it`, e la pagina si vede su `/sito` nelle anteprime e in locale. Anche l'interruttore `STORES_LIVE` in `links.ts` è spento: niente badge e "Prova gratis" porta alla registrazione nel browser da ogni dispositivo.
+
+## Al lancio
+
+1. In `links.ts`: id vero dell'App Store in `STORE_LINKS` e `STORES_LIVE` acceso per gli store pubblicati; commit e push su `main`.
+2. Da `apps/web`: `bash scripts/sito-online.sh on` (toglie il rimando di `dexsite.it`, poi fa rimandare `www` a `dexsite.it`, e controlla gli indirizzi). Per tornare indietro: `off`.
+3. Controlli e passi dopo: in [ROADMAP.md](../../ROADMAP.md), "Pagina di presentazione al lancio".
 
 ## Interfacce
 

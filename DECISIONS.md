@@ -1012,3 +1012,8 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: `dexsite.it` mostra la pagina da subito, non dal lancio negli store (cambia la parte "resta nascosta fino al lancio" di [Pagina di presentazione su dexsite.it](#2026-12-11--pagina-di-presentazione-su-dexsiteit)). Un interruttore per store (`STORES_LIVE` in `links.ts`) decide se mostrarne il badge e se "Prova gratis" da quel telefono apre lo store; spento, porta alla registrazione nel browser, che funziona già. `www.dexsite.it` rimanda a `dexsite.it`.
 - **Perché**: Google impiega settimane a conoscere un sito nuovo: prima parte, prima arriva gente al lancio. Nel frattempo la pagina porta già a registrarsi nell'app web. Link a store senza app sarebbero rotti.
 - **Scartato**: aspettare il lancio negli store; mostrare i badge con "presto disponibile" (sembra un prodotto non finito).
+
+## 2026-12-11 — Pagina di presentazione online insieme agli store
+
+- **Cosa**: sostituisce [Pagina di presentazione online prima degli store](#2026-12-11--pagina-di-presentazione-online-prima-degli-store): `dexsite.it` resta un rimando all'app e la pagina si accende al lancio negli store, tutto insieme (scelta dell'utente). Il rimando su Vercel è stato rimesso lo stesso giorno. Restano l'interruttore `STORES_LIVE` e uno script (`apps/web/scripts/sito-online.sh on|off`) per accendere e spegnere la pagina in un passo.
+- **Perché**: il lancio è un momento solo, con sito e app pronti; una pagina che manda a registrarsi nel browser prima degli store anticipa un'esperienza che non è quella pensata.
