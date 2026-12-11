@@ -15,7 +15,7 @@ export function AuthPage(props: { brand?: boolean; title?: ReactNode; sub?: stri
           <h1>
             <BrandWordmark />
           </h1>
-          <p className="muted">Parli in cantiere. Il preventivo è già scritto.</p>
+          <p className="muted">Un vocale in cantiere. Il preventivo è pronto.</p>
         </header>
       ) : (
         <header className="auth-head">

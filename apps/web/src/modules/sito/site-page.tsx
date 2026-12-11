@@ -144,8 +144,8 @@ export function SitePage() {
           <div className="site-hero-text">
             <p className="site-eyebrow">Per chi fa preventivi in cantiere</p>
             <h1>
-              Parli in cantiere.
-              <span>Il preventivo è già scritto.</span>
+              Un vocale in cantiere.
+              <span>Il preventivo è pronto.</span>
             </h1>
             <p className="site-lead">
               Durante il sopralluogo mandi un vocale, come faresti con un collega. Dexsite lo trascrive, lo divide in righe con
@@ -292,7 +292,7 @@ export function SitePage() {
 
       <footer className="site-foot">
         <BrandWordmark />
-        <p>Parli in cantiere. Il preventivo è già scritto.</p>
+        <p>Un vocale in cantiere. Il preventivo è pronto.</p>
         <nav>
           <Link href="/privacy">Privacy</Link>
           <Link href="/condizioni">Condizioni</Link>

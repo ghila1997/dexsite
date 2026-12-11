@@ -6,7 +6,7 @@ const DESCRIPTION =
   "Durante il sopralluogo mandi un vocale: Dexsite lo divide in righe con i tuoi prezzi e prepara il PDF del preventivo da mandare al cliente.";
 
 export const metadata: Metadata = {
-  title: "Dexsite · Parli in cantiere. Il preventivo è già scritto.",
+  title: "Dexsite · Un vocale in cantiere. Il preventivo è pronto.",
   description: DESCRIPTION,
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     locale: "it_IT",
     url: "/",
     siteName: "Dexsite",
-    title: "Parli in cantiere. Il preventivo è già scritto.",
+    title: "Un vocale in cantiere. Il preventivo è pronto.",
     description: DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },

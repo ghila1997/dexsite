@@ -981,3 +981,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: l'indirizzo dell'app non deve più cambiare: chi l'ha sulla schermata Home dovrebbe toglierla e rimetterla, perdendo tema e vocali in coda. Con l'app su un sottodominio, il dominio principale resta per la pagina che spiega Dexsite.
 - **Scartato**: l'app direttamente su `dexsite.it` (poi la presentazione andrebbe altrove, o l'app dovrebbe spostarsi); `dexsite.vercel.app` come passaggio intermedio (un cambio di indirizzo in più); spostare i DNS su Vercel (la posta di Aruba va lasciata dov'è).
 - **Attenzioni**: i record A su Aruba puntano a `76.76.21.21`; niente record AAAA su `@` e `www`, altrimenti chi usa IPv6 finisce sulla pagina di Aruba. I record MX non si toccano.
+
+## 2026-12-11 — Frase del marchio: "Un vocale in cantiere. Il preventivo è pronto."
+
+- **Cosa**: la frase di Dexsite diventa "Un vocale in cantiere. Il preventivo è pronto." e sostituisce quella decisa in [Nome Dexsite e marchio](#2026-12-10--nome-dexsite-e-marchio) ("Parli in cantiere. Il preventivo è già scritto."). Vale ovunque compare: pagina Accedi, pagina di presentazione (titolo, fondo, titolo della scheda del browser, anteprima quando si condivide il link).
+- **Perché**: "scritto" fa pensare a un testo, mentre all'artigiano serve il preventivo da mandare, con prezzi, totale e PDF; "pronto" dice questo. "Un vocale" mette davanti il gesto, semplice e già noto (come su WhatsApp).
+- **Scartato**: "Esci col preventivo pronto" e "Il preventivo è già pronto" (scelta dell'utente fra le varianti); "Il preventivo si scrive da solo" (promette troppo: le righe si controllano); "in un minuto" (suona da pubblicità).
