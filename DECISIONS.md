@@ -1050,7 +1050,7 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 
 ## 2026-12-11 — Niente parole scritte durante la registrazione
 
-- **Cosa**: durante la registrazione l'app mostra solo il timer, come oggi; il testo arriva dopo, con le righe. La prova delle parole dal vivo (collegamento Deepgram con chiave temporanea, testo sotto il timer) è stata costruita e provata sull'anteprima, poi scartata dall'utente: non entra in `main`. Il codice resta sul branch `trascrizione-dal-vivo`. Chiude l'idea di `notes/trascrizione-dal-vivo.md`, tolta.
+- **Cosa**: durante la registrazione l'app mostra solo il timer, come oggi; il testo arriva dopo, con le righe. La prova delle parole dal vivo (collegamento Deepgram con chiave temporanea, testo sotto il timer) è stata costruita e provata sull'anteprima, poi scartata dall'utente: non è mai entrata in `main`; branch e anteprime sono cancellati. Chiude l'idea di `notes/trascrizione-dal-vivo.md`, tolta.
 - **Perché**: nel riquadro di registrazione ci stanno poche parole; con un vocale lungo si vedono 3-4 parole che cambiano di continuo, e le parole provvisorie che si cancellano e si riscrivono disturbano invece di rassicurare. In più ogni vocale verrebbe trascritto due volte.
 - **Scartato**: un riquadro più grande con tutto il testo (la registrazione deve restare una schermata semplice da usare in cantiere).
 - **Conseguenze**: la chiave Deepgram su Vercel ora ha il ruolo Member (serviva per le chiavi temporanee); trascrive come prima.
