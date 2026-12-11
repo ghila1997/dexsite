@@ -37,7 +37,7 @@ Chi fa cose vicine a Dexsite: Plancraft (tedesco, preventivi anche da descrizion
 
 ## Prossimi passi (dopo il lancio, in ordine)
 
-1. ~~Al lancio: togliere il rimando dexsite.it → app, registrare il sito su Google Search Console e Bing Webmaster, inviare la sitemap~~ fatto il 2026-12-11. Controllare verso il 2026-12-18 cosa è indicizzato.
+1. ~~Al lancio: togliere il rimando dexsite.it → app, registrare il sito su Google Search Console e Bing Webmaster, inviare la sitemap~~ fatto il 2026-12-11. Controllare il 2026-12-26 cosa è indicizzato.
 2. **Pagine per mestiere** (`/imbianchini`, `/ristrutturazioni`, `/cartongesso`, ...): stessa struttura, esempio di vocale e di righe di quel mestiere, domande di quel mestiere. Testo vero e diverso per ognuna, mai copie con il nome cambiato (Google le scarta).
 3. **Due guide utili** che portano link: "Come fare un preventivo da imbianchino" e "Modello di preventivo per ristrutturazione (PDF)". Sono ricerche che fa l'artigiano prima di cercare un'app.
 4. **Schede negli store** (App Store e Google Play): titolo e sottotitolo con "preventivi edili", sono ricerche anche lì. Le recensioni contano più del sito.
