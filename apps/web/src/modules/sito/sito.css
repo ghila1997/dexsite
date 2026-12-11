@@ -732,6 +732,17 @@
     margin-top: 0;
   }
 
+  /* Il titolo a sinistra, tutte le domande nella colonna di destra (non solo la prima). */
+  .site-faq .site-kicker {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    align-self: start;
+  }
+
+  .site-faq details {
+    grid-column: 2;
+  }
+
   .site-foot {
     flex-direction: row;
     flex-wrap: wrap;
