@@ -143,6 +143,16 @@ h3 {
   white-space: nowrap;
 }
 
+/* La "d" e' il segno del logo: alta come le ascendenti, poggia sulla linea di base. */
+.wordmark-d {
+  display: inline-block;
+  height: 0.74em;
+  width: auto;
+  margin-right: 0.035em;
+  vertical-align: baseline;
+  overflow: visible;
+}
+
 .wordmark-i {
   position: relative;
   display: inline-block;
@@ -174,12 +184,6 @@ h3 {
   margin-top: 12px;
 }
 
-.auth-head-mark {
-  margin-top: 14px;
-}
-.auth-head-mark + h1 {
-  margin-top: 4px;
-}
 
 .auth-head .muted {
   padding: 0 2px;
@@ -4343,16 +4347,17 @@ input[type="checkbox"].tick:checked::after {
 .guide-welcome-top button.link {
   color: var(--ink2);
 }
-.guide-welcome > svg {
-  margin-top: 18px;
+.guide-brand {
+  font-size: 2.6rem;
+  line-height: 1;
 }
 .guide-kicker {
   color: var(--ink2);
   font-weight: 600;
   margin-top: 4px;
 }
-.guide-kicker .wordmark {
-  color: var(--ink);
+.guide-welcome-top + .guide-kicker {
+  margin-top: 18px;
 }
 .guide-welcome h1 {
   margin-top: 10px;

@@ -25,15 +25,18 @@ export function BrandMark({ size = 56, className, decorative }: { size?: number;
 }
 
 /**
- * La scritta "dexsite", minuscola: il puntino della i e' il pallino menta del marchio.
- * Il colore delle lettere segue il testo della pagina; il pallino resta menta.
+ * La scritta "dexsite", minuscola, con il marchio dentro: la "d" iniziale e' il segno del logo
+ * (pallino menta + asta), il puntino della i e' lo stesso pallino. Logo e nome non vanno mai separati:
+ * il marchio da solo (BrandMark) resta solo dove il nome non c'e' (icone, stati vuoti, attesa).
+ * Il colore delle lettere e dell'asta segue il testo della pagina; i pallini restano menta.
  */
 export function BrandWordmark({ className }: { className?: string }) {
   return (
     <span className={["wordmark", className].filter(Boolean).join(" ")}>
       <span className="sr-only">Dexsite</span>
       <span aria-hidden="true">
-        dexs
+        <BrandD />
+        exs
         <span className="wordmark-i">
           ı<span className="wordmark-dot" style={{ background: BRAND_COLORS.mint }} />
         </span>
@@ -75,5 +78,25 @@ export function BrandIconImage({ px }: { px: number }) {
         }}
       />
     </div>
+  );
+}
+
+/**
+ * La "d" della scritta: asta e pallino del marchio, ma col pallino alto quanto le minuscole e attaccato
+ * all'asta. Con le misure della piastrella (pallino piccolo e staccato) dentro la parola si leggeva ".l".
+ */
+const WORD_D = { bar: { x: 40, y: 12, w: 7, h: 40 }, dot: { cx: 26.5, cy: 37.5, r: 14.5 } } as const;
+
+function BrandD() {
+  const { bar, dot } = WORD_D;
+  const x0 = dot.cx - dot.r;
+  const y0 = bar.y;
+  const w = bar.x + bar.w - x0;
+  const h = bar.h;
+  return (
+    <svg className="wordmark-d" viewBox={`${x0} ${y0} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }}>
+      <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} rx={bar.w / 2} fill="currentColor" />
+      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={BRAND_COLORS.mint} />
+    </svg>
   );
 }
