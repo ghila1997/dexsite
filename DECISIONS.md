@@ -1006,3 +1006,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: un progetto solo vuol dire un deploy, un marchio, un tema; un telefono disegnato a parte sarebbe diverso dall'app e farebbe ridere chi poi la scarica. I prezzi cambieranno con la partita IVA e gli store (tappa 11): sulla pagina invecchierebbero. Dal telefono la strada è lo store, dal computer il browser.
 - **Scartato**: sito separato (es. Framer, Webflow); video registrato della scena (pesante, da rifare a ogni cambio di grafica); pulsanti degli store disegnati da noi (Apple e Google non lo permettono); prezzi sulla pagina (per ora).
 - **Da tenere d'occhio**: Stripe, per attivare i pagamenti dal sito, chiede che la pagina dica cosa si vende e a quanto: alla tappa 11 i prezzi andranno almeno in una pagina pubblica.
+
+## 2026-12-11 — Pagina di presentazione online prima degli store
+
+- **Cosa**: `dexsite.it` mostra la pagina da subito, non dal lancio negli store (cambia la parte "resta nascosta fino al lancio" di [Pagina di presentazione su dexsite.it](#2026-12-11--pagina-di-presentazione-su-dexsiteit)). Un interruttore per store (`STORES_LIVE` in `links.ts`) decide se mostrarne il badge e se "Prova gratis" da quel telefono apre lo store; spento, porta alla registrazione nel browser, che funziona già. `www.dexsite.it` rimanda a `dexsite.it`.
+- **Perché**: Google impiega settimane a conoscere un sito nuovo: prima parte, prima arriva gente al lancio. Nel frattempo la pagina porta già a registrarsi nell'app web. Link a store senza app sarebbero rotti.
+- **Scartato**: aspettare il lancio negli store; mostrare i badge con "presto disponibile" (sembra un prodotto non finito).

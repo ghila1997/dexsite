@@ -4,9 +4,9 @@
 
 ## Responsabilità
 
-La pagina pubblica di Dexsite su `dexsite.it`: spiega cosa fa l'app, mostra un telefono con la scheda vera dell'app che passa dal vocale al preventivo inviato, e porta alla prova gratuita (lo store giusto dal telefono, la registrazione dal computer). È scritta come se l'app fosse già negli store. NON mostra prezzi, non ha account né dati, non raccoglie contatti.
+La pagina pubblica di Dexsite su `dexsite.it`: spiega cosa fa l'app, mostra un telefono con la scheda vera dell'app che passa dal vocale al preventivo inviato, e porta alla prova gratuita (lo store giusto dal telefono, la registrazione dal computer). NON mostra prezzi, non ha account né dati, non raccoglie contatti.
 
-Finché non si lancia **non è online su `dexsite.it`**: su Vercel il dominio rimanda ancora a `app.dexsite.it`. Si vede su `/sito` nelle anteprime e in locale.
+È online su `dexsite.it` dal 2026-12-11 (su Vercel `www.dexsite.it` rimanda a `dexsite.it`). Finché le app non sono negli store, l'interruttore `STORES_LIVE` in `links.ts` è spento: niente badge e "Prova gratis" porta alla registrazione nel browser da ogni dispositivo.
 
 ## Interfacce
 
@@ -23,7 +23,7 @@ Finché non si lancia **non è online su `dexsite.it`**: su Vercel il dominio ri
 - **Il telefono.** Cornice 9:16 con dentro un iframe di `/sito/demo`, disegnato largo 390 px e rimpicciolito. La pagina madre decide il tempo e lo manda alla scena a ogni fotogramma (`postMessage`, tipo `dexsite-scene`); la sequenza è in `scene.ts` (`TIMELINE`, 17 s a giro): tocco sul microfono, registrazione con le parole che compaiono, trascrizione, tre righe che entrano con il riepilogo che sale, attività, pannello Invia con il PDF, Condividi, stato "Inviato". Le parole durante la registrazione ci sono solo qui: l'app vera mostra il timer e il testo arriva dopo ([notes/trascrizione-dal-vivo.md](../../notes/trascrizione-dal-vivo.md)).
 - **Quando parte.** L'iframe si carica solo a pagina caricata, con il telefono a meno di 600 px dallo schermo e il browser libero; compare in dissolvenza. La scena parte quando si vede almeno il 60% del telefono, si ferma sotto, riparte da capo se il telefono esce del tutto. Con "riduci movimento" resta ferma sulle righe pronte.
 - **Tema.** Sempre Grafite, anche per chi nell'app usa Chiaro (`lockedTheme`).
-- **Prova gratis per dispositivo.** `TrialLink` sceglie dopo l'apertura: iPhone/iPad → App Store, Android → Google Play, computer → `/registrati` (`platform.ts`). Sui telefoni i badge degli store sono nascosti, sul computer si vedono sotto il pulsante. I badge sono quelli ufficiali, presi dai server di Apple e Google.
+- **Prova gratis per dispositivo.** `TrialLink` sceglie dopo l'apertura: iPhone/iPad → App Store, Android → Google Play, computer → `/registrati` (`platform.ts`). Uno store spento in `STORES_LIVE` non compare: il suo badge sparisce, quel telefono va a `/registrati` e i dati per Google non lo citano. Oggi sono spenti tutti e due. Sui telefoni i badge sono comunque nascosti, sul computer si vedono sotto il pulsante. I badge sono quelli ufficiali, presi dai server di Apple e Google.
 
 ## Come si prova
 
@@ -40,6 +40,6 @@ In [DECISIONS.md](../../DECISIONS.md): "Pagina di presentazione su dexsite.it", 
 
 - **Data nella scena.** La data di oggi si legge solo sul telefono (`useSyncExternalStore`): la pagina è statica e una data scritta alla build resterebbe vecchia.
 - **Altezza dell'iframe.** Deve restare `position: absolute`, altrimenti la sua altezza allarga la cornice all'infinito.
-- **Link all'App Store finto.** L'id in `STORE_LINKS.appStore` è `id0000000000` finché l'app non è pubblicata.
+- **Link all'App Store finto.** L'id in `STORE_LINKS.appStore` è `id0000000000` finché l'app non è pubblicata: va messo prima di accendere `STORES_LIVE.appStore`.
 - **Anteprime protette.** Le anteprime di Vercel si aprono solo con l'accesso a Vercel.
 - **Scena = app.** Se cambia la grafica della scheda del sopralluogo, la scena la segue da sola perché usa le stesse classi; se cambia il markup (nomi delle classi, struttura del pannello Invia) va aggiornato `demo-app.tsx`.
