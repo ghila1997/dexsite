@@ -1046,3 +1046,11 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: un pannello fatto da noi costa giorni per numeri che PostHog calcola già (chi torna dopo qualche settimana, percorso); da soli, un pannello pronto è la scelta che non chiude porte. Il costo per utente va misurato con i tester, prima di fissare i prezzi della tappa 11.
 - **Scartato**: pagina `/admin` nostra (più lavoro, da rifare quando cambiano le domande); guardare i pannelli di Stripe, RevenueCat, Supabase e dei provider uno per uno (nessuno sa il costo per utente).
 - **Da tenere d'occhio**: i prezzi di Deepgram e OpenAI cambiano: il costo si calcola da tariffe in un punto solo. Il back-office con azioni sugli utenti resta rimandato.
+
+
+## 2026-12-11 — Niente parole scritte durante la registrazione
+
+- **Cosa**: durante la registrazione l'app mostra solo il timer, come oggi; il testo arriva dopo, con le righe. La prova delle parole dal vivo (collegamento Deepgram con chiave temporanea, testo sotto il timer) è stata costruita e provata sull'anteprima, poi scartata dall'utente: non è mai entrata in `main`; branch e anteprime sono cancellati. Chiude l'idea di `notes/trascrizione-dal-vivo.md`, tolta.
+- **Perché**: nel riquadro di registrazione ci stanno poche parole; con un vocale lungo si vedono 3-4 parole che cambiano di continuo, e le parole provvisorie che si cancellano e si riscrivono disturbano invece di rassicurare. In più ogni vocale verrebbe trascritto due volte.
+- **Scartato**: un riquadro più grande con tutto il testo (la registrazione deve restare una schermata semplice da usare in cantiere).
+- **Conseguenze**: la chiave Deepgram su Vercel ora ha il ruolo Member (serviva per le chiavi temporanee); trascrive come prima.
