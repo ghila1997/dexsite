@@ -4,15 +4,15 @@
 
 ## Responsabilità
 
-Tiene sul telefono i dati delle schermate disegnate dal telefono, così compaiono subito e si aggiornano da sole in sottofondo, senza sagoma. Oggi lo usano le 4 schermate della barra in basso (Home, Attività, Clienti, Listino: tappa 9-0, pezzo 1) e le schede del sopralluogo e del cliente (pezzo 2).
+Tiene sul telefono i dati delle schermate disegnate dal telefono, così compaiono subito e si aggiornano da sole in sottofondo, senza sagoma. Lo usano tutte le schermate dell'app (tappa 9-0): le 4 della barra in basso (Home, Attività, Clienti, Listino), le schede del sopralluogo e del cliente, Impostazioni con le sue pagine (Dati dell'impresa, Tariffe e ricarichi, Documento PDF, Aspetto), Statistiche e Nuovo cliente.
 
-**Non fa**: lavoro completamente offline (le scritture vanno al database come prima; senza rete si vedono gli ultimi dati, non si salvano modifiche). Non copre ancora Impostazioni, Statistiche e Nuovo cliente, che restano costruite dal server (pezzo 3).
+**Non fa**: lavoro completamente offline (le scritture vanno al database come prima; senza rete si vedono gli ultimi dati, non si salvano modifiche). Non copre le pagine dell'Abbonamento, che restano costruite dal server perché parlano con Stripe con chiavi segrete: mentre aspettano mostrano `Waiting` (il marchio), non una sagoma.
 
 ## Interfacce
 
 - **Espone**:
   - `MemoryProvider` (`provider.tsx`), messo nel layout di `/app`: la memoria per tutte le pagine dell'app.
-  - Le domande al database in `queries.ts`: `overviewQuery` (sopralluoghi, preventivi, profilo prezzi, attività libere: Home, Attività, Clienti), `searchQuery`, `meQuery`, `sentCountQuery`, `ratedQuery`, `logoQuery`, `clientsQuery` (con tutte le colonne della scheda del cliente), `catalogQuery`, `urgentQuery` (numero rosso sulla barra), `inspectionQuery(id)` (scheda del sopralluogo), `mediaQuery` (link di audio e foto), `prefetchInspection`, `ensureInspectionQuote`.
+  - Le domande al database in `queries.ts`: `overviewQuery` (sopralluoghi, preventivi, profilo prezzi, attività libere: Home, Attività, Clienti), `searchQuery`, `meQuery`, `sentCountQuery`, `ratedQuery`, `logoQuery`, `clientsQuery` (con tutte le colonne della scheda del cliente), `catalogQuery`, `urgentQuery` (numero rosso sulla barra), `inspectionQuery(id)` (scheda del sopralluogo), `mediaQuery` (link di audio e foto), `prefetchInspection`, `ensureInspectionQuote`, `profileQuery` (tutto il profilo, per Impostazioni e le sue pagine), `sessionQuery` (id ed email dalla sessione salvata nel telefono).
   - In `prefetch.tsx`: `usePrefetchInspections(ids)` prepara in sottofondo le prime 10 schede di un elenco (`prefetch-plan.ts`), `InspectionLink` fa partire la scheda appena il dito si appoggia.
   - `useRefreshData()` (`refresh.ts`): da chiamare dopo ogni modifica, al posto di `router.refresh()`. Segna la memoria da riaggiornare e ricarica le pagine ancora fatte dal server.
   - `Waiting` (`waiting.tsx`): cosa si vede quando non c'è ancora niente in memoria. Niente per 400 ms, poi il marchio tenue al centro; mai schede grigie.
@@ -31,6 +31,9 @@ Tiene sul telefono i dati delle schermate disegnate dal telefono, così compaion
 - **Link di audio (10 minuti) e foto (un'ora)**: chiesti a parte, solo in memoria, rinnovati ogni 5 minuti; le foto compaiono un attimo dopo il resto se il link non è già pronto.
 - **In anticipo**: la Home prepara le schede dei 10 lavori più recenti e la scheda del cliente quelle dei suoi lavori, una alla volta quando il telefono è libero, saltando quelle in memoria da meno di 2 minuti. Le schede preparate restano salvate nel telefono.
 - **Scheda del cliente** (`clients/client-screen.tsx`): niente lettura propria, il cliente viene da `clientsQuery` e i lavori da `overviewQuery`.
+- **Impostazioni** (`tu/settings-screens.tsx`): un solo `profileQuery` per la pagina e le quattro sottopagine, preparato dalla Home. I moduli prendono i valori una volta, quando si aprono: un aggiornamento in sottofondo non cancella quello che si sta scrivendo. La riga Abbonamento la costruisce il server (`abbonamento/subscription-row.tsx`, dipende da `BILLING_ENABLED`) e arriva un attimo dopo; il numero di versione lo scrive Next.js quando prepara la pagina.
+- **Statistiche** (`stato/stats-screen.tsx`) da `overviewQuery`; **Nuovo cliente** (`clients/new-client-screen.tsx`) con `?assegna=` prende nome e indirizzo detti nel vocale da `inspectionQuery`.
+- Non c'è più una sagoma delle pagine. L'unica animazione di attesa rimasta (`.sk-line`) è nel riquadro "Sto leggendo il vocale…" della scheda, e mostra l'AI che lavora.
 
 ## Come si prova
 
@@ -43,8 +46,10 @@ Tiene sul telefono i dati delle schermate disegnate dal telefono, così compaion
 7. Nella scheda cambia stato o prezzo e torna in Home: è già aggiornato.
 8. Registra un vocale nella scheda: le righe compaiono da sole a elaborazione finita.
 9. Ascolta un vocale, apri una foto; da Clienti apri un cliente e un suo lavoro: compaiono subito.
+10. Apri Impostazioni ed entra in ogni voce: tutto compare subito. Cambia un dato dell'impresa e il fondo in Aspetto: si applicano subito, anche in Home.
+11. Apri Statistiche; da Clienti tocca + e, da un sopralluogo da assegnare, Nuovo cliente: nome e indirizzo del vocale già scritti.
 
-Provato dall'utente sul telefono il 2026-12-11: pezzo 1 ("veloce, senza più la schermata") e pezzo 2 ("a posto tutto").
+Provato dall'utente sul telefono il 2026-12-11: pezzo 1 ("veloce, senza più la schermata") e pezzo 2 ("a posto tutto") e pezzo 3 ("funziona tutto").
 
 ## Decisioni rilevanti
 

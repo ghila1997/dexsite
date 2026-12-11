@@ -943,3 +943,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: l'utente voleva la scritta il più vicina possibile al logo vero. Con le misure del logo dentro la parola si leggeva ".lexsite", con lo stacco "olexite", sovrapposto non piaceva; al pelo si legge "d" e il segno è uno solo ovunque.
 - **Scartato**: E (stacco del logo, si legge "olexite"), G (al pelo con pallino 26, meno "d"), A (sovrapposto), D (misure del logo di prima).
 - **Attenzioni**: `favicon.ico` ha solo il pallino su grafite e resta com'è. Le icone dell'app degli store, quando si generano (tappa 9), vanno prese da `icon.tsx` con le misure nuove.
+
+## 2026-12-11 — Navigazione fluida completata: Abbonamento sul server, niente più sagoma
+
+- **Cosa**: pezzo 3 della tappa 9-0 ([docs/memoria](docs/memoria/README.md)): Impostazioni con le sue pagine, Statistiche e Nuovo cliente disegnate sul telefono; Impostazioni e sottopagine leggono un solo profilo, preparato dalla Home. Le pagine dell'Abbonamento restano costruite dal server e mentre aspettano mostrano il marchio. Tolti la sagoma delle pagine (`PageSkeleton`) e la memoria di 30 secondi del router (`staleTimes.dynamic`, commit 7e79ae5), come previsto da [Navigazione fluida](#2026-12-10--navigazione-fluida-schermate-sul-telefono-dati-in-memoria-sul-telefono). Resta l'animazione nel riquadro "Sto leggendo il vocale…", che mostra un lavoro vero dell'AI.
+- **Perché**: l'Abbonamento parla con Stripe con chiavi segrete, che sul telefono non possono stare, ed è spento durante la prova gratuita; spostarlo voleva dire una rotta `/api` in più per pagine che quasi nessuno apre. Senza la memoria del router quelle pagine mostrano a ogni apertura lo stato fresco da Stripe.
+- **Scartato**: rotta `/api` per lo stato dell'abbonamento (lavoro senza beneficio oggi); tenere la memoria di 30 secondi (inutile per le pagine dal telefono, dannosa per lo stato di Stripe).
