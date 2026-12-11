@@ -3,12 +3,13 @@ import { BRAND_COLORS } from "./theme";
 /**
  * Il marchio Dexsite: una "d" fatta dal pallino menta (il tasto Registra) e da un'asta dritta, su una piastrella
  * grafite. La piastrella c'e' sempre, cosi' il segno si legge uguale su ogni fondo, anche quello chiaro.
- * Disegno su una griglia 64x64; le icone dell'app (icon.tsx, apple-icon.tsx) usano le stesse misure.
+ * Disegno su una griglia 64x64. Il pallino e' alto quanto le minuscole e tocca l'asta al pelo, senza entrarci:
+ * le stesse misure valgono per le icone dell'app (icon.tsx, apple-icon.tsx) e per la d della scritta.
  */
 export const MARK = {
   grid: 64,
-  bar: { x: 40, y: 12, w: 7, h: 40 },
-  dot: { cx: 27, cy: 41, r: 11 },
+  bar: { x: 43, y: 12, w: 7, h: 40 },
+  dot: { cx: 28.5, cy: 37.5, r: 14.5 },
 } as const;
 
 /** `decorative`: accanto c'e' gia' la scritta col nome, il lettore di schermo non lo ripete. */
@@ -81,14 +82,9 @@ export function BrandIconImage({ px }: { px: number }) {
   );
 }
 
-/**
- * La "d" della scritta: asta e pallino del marchio, ma col pallino alto quanto le minuscole e attaccato
- * all'asta. Con le misure della piastrella (pallino piccolo e staccato) dentro la parola si leggeva ".l".
- */
-const WORD_D = { bar: { x: 40, y: 12, w: 7, h: 40 }, dot: { cx: 26.5, cy: 37.5, r: 14.5 } } as const;
-
+/** La "d" della scritta: il segno del marchio senza piastrella, ritagliato attorno ad asta e pallino. */
 function BrandD() {
-  const { bar, dot } = WORD_D;
+  const { bar, dot } = MARK;
   const x0 = dot.cx - dot.r;
   const y0 = bar.y;
   const w = bar.x + bar.w - x0;
