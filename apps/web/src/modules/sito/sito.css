@@ -172,6 +172,13 @@
   gap: 12px;
 }
 
+/* Sul telefono i badge non servono: "Prova gratis" apre gia' lo store di quel telefono. */
+@media (pointer: coarse) and (max-width: 899px) {
+  .site-stores {
+    display: none;
+  }
+}
+
 .site-store {
   display: block;
   line-height: 0;

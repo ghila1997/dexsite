@@ -138,6 +138,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 
 ## Da chiudere prima del lancio
 
+- App web pensata per il computer (spaziature e layout per schermi larghi, registrazione comoda da lì): decisa il 2026-12-11, da progettare e mettere in una tappa ([notes/app-da-computer.md](notes/app-da-computer.md)). Serve perché dalla pagina di presentazione chi è al computer va alla registrazione nel browser
 - Privacy e condizioni: testo completo (2026-12-10), da far verificare a un professionista
 - Eseguire il test `supabase/tests/rls_profiles.sql` e `rls_billing.sql` (e quelli delle nuove tabelle) prima di ogni rilascio
 - Intestatario degli account Apple e Google: l'utente come persona fisica (deciso 2026-12-10); forma legale con cui incassare alla tappa 11

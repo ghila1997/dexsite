@@ -2,7 +2,8 @@ import Link from "next/link";
 import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
 import { DemoScene } from "./demo-scene";
-import { CONTACT_EMAIL, LOGIN_PATH, PRICING, SIGNUP_PATH, STORE_BADGES, STORE_LINKS } from "./links";
+import { TrialLink } from "./trial-link";
+import { CONTACT_EMAIL, LOGIN_PATH, PRICING, STORE_BADGES, STORE_LINKS } from "./links";
 import { lockedTheme } from "./theme-lock";
 import "./sito.css";
 
@@ -103,7 +104,10 @@ const FAQ = [
   },
 ];
 
-/** I badge ufficiali di Apple e Google, come li danno loro (non ridisegnati): in italiano, presi dai loro server. */
+/**
+ * I badge ufficiali di Apple e Google, come li danno loro (non ridisegnati): in italiano, presi dai loro server.
+ * Solo sul computer (sito.css): sul telefono "Prova gratis" porta gia' allo store giusto.
+ */
 function StoreButtons() {
   return (
     <div className="site-stores">
@@ -133,9 +137,7 @@ export function SitePage() {
           <Link href={LOGIN_PATH} className="site-bar-link">
             Accedi
           </Link>
-          <Link href={SIGNUP_PATH} className="site-bar-cta">
-            Prova gratis
-          </Link>
+          <TrialLink className="site-bar-cta">Prova gratis</TrialLink>
         </nav>
       </header>
 
@@ -152,10 +154,10 @@ export function SitePage() {
               i tuoi prezzi e ti prepara il PDF da mandare al cliente.
             </p>
             <div className="site-ctas">
-              <Link href={SIGNUP_PATH} className="site-cta">
+              <TrialLink className="site-cta">
                 Prova gratis {PRICING.trialDays} giorni
                 <Icon name="next" size={20} />
-              </Link>
+              </TrialLink>
               <StoreButtons />
             </div>
             <p className="site-fine">
@@ -258,9 +260,9 @@ export function SitePage() {
                 Disdici quando vuoi, dall&apos;app
               </li>
             </ul>
-            <Link href={SIGNUP_PATH} className="site-cta wide">
+            <TrialLink className="site-cta wide">
               Inizia la prova gratuita
-            </Link>
+            </TrialLink>
           </div>
         </section>
 
@@ -282,10 +284,10 @@ export function SitePage() {
         <section className="site-final">
           <BrandMark size={72} decorative />
           <h2>Il prossimo sopralluogo, fallo parlando.</h2>
-          <Link href={SIGNUP_PATH} className="site-cta">
+          <TrialLink className="site-cta">
             Prova gratis
             <Icon name="next" size={20} />
-          </Link>
+          </TrialLink>
           <StoreButtons />
         </section>
       </main>
