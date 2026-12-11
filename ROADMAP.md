@@ -149,7 +149,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
   - fatto il 2026-12-11: la pagina è su `dexsite.it` (`www` rimanda lì), con gli store spenti ([docs/sito](docs/sito/README.md));
   - quando un'app è pubblica: id vero dell'App Store in `STORE_LINKS` e store acceso in `STORES_LIVE` (`apps/web/src/modules/sito/links.ts`); controllare che il link di Google Play (`it.dexsite.app`) apra la scheda;
   - prova su un iPhone vero: "Prova gratis" deve aprire l'App Store, la scena deve girare liscia in Safari;
-  - da fare dall'utente: Google Search Console (dominio `dexsite.it`, verifica con un record TXT su Aruba) e Bing Webmaster, poi inviare la sitemap `https://dexsite.it/sitemap.xml`; controllare l'anteprima del link su WhatsApp;
+  - da fare dall'utente: Google Search Console (dominio `dexsite.it`, verifica con un record TXT su Aruba) e Bing Webmaster, poi inviare la sitemap `https://dexsite.it/sitemap.xml`; l'anteprima del link su WhatsApp funziona (immagine chiara con la scritta, 2026-12-11);
   - testi delle schede negli store: bozza in [notes/schede-store.md](notes/schede-store.md);
   - badge degli store salvati sul nostro server invece che presi da Apple e Google (serve l'ok per scaricarli);
   - le domande "Come si disdice?" e "Posso usarlo anche dal computer?" devono restare vere: disdetta dall'app negli store (tappa 11) e app web per il computer (sopra);
