@@ -15,6 +15,18 @@ export const STORE_LINKS = {
   googlePlay: "https://play.google.com/store/apps/details?id=it.dexsite.app",
 } as const;
 
+/**
+ * Quali app sono gia' scaricabili da tutti. Finche' uno store e' spento la pagina non ne mostra il badge e
+ * "Prova gratis" da quel telefono porta alla registrazione nel browser. Al lancio: true (e l'id vero sopra).
+ */
+export const STORES_LIVE: { appStore: boolean; googlePlay: boolean } = { appStore: false, googlePlay: false };
+
+/** I link agli store accesi; null per quelli non ancora pubblicati. */
+export const LIVE_STORE_LINKS: { appStore: string | null; googlePlay: string | null } = {
+  appStore: STORES_LIVE.appStore ? STORE_LINKS.appStore : null,
+  googlePlay: STORES_LIVE.googlePlay ? STORE_LINKS.googlePlay : null,
+};
+
 /** I badge ufficiali degli store, in italiano, dai server di Apple e Google (le loro regole: mai ridisegnarli). */
 export const STORE_BADGES = {
   appStore: "https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/it-it?size=250x83",

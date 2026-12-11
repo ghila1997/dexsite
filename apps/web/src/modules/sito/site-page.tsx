@@ -3,7 +3,13 @@ import { BrandMark, BrandWordmark } from "@/modules/aspetto/brand";
 import { Icon } from "@/modules/aspetto/icons";
 import { DemoScene } from "./demo-scene";
 import { TrialLink } from "./trial-link";
-import { CONTACT_EMAIL, LOGIN_PATH, PRICING, STORE_BADGES, STORE_LINKS } from "./links";
+import {
+  CONTACT_EMAIL,
+  LIVE_STORE_LINKS,
+  LOGIN_PATH,
+  PRICING,
+  STORE_BADGES,
+} from "./links";
 import { lockedTheme } from "./theme-lock";
 import "./sito.css";
 
@@ -107,19 +113,35 @@ export const FAQ = [
 
 /**
  * I badge ufficiali di Apple e Google, come li danno loro (non ridisegnati): in italiano, presi dai loro server.
- * Solo sul computer (sito.css): sul telefono "Prova gratis" porta gia' allo store giusto.
+ * Solo sul computer (sito.css): sul telefono "Prova gratis" porta gia' allo store giusto. Solo gli store accesi.
  */
 function StoreButtons() {
+  const { appStore, googlePlay } = LIVE_STORE_LINKS;
+  if (!appStore && !googlePlay) return null;
   return (
     <div className="site-stores">
-      <a className="site-store apple" href={STORE_LINKS.appStore}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Apple, non da ottimizzare */}
-        <img src={STORE_BADGES.appStore} alt="Scarica su App Store" width={150} height={50} />
-      </a>
-      <a className="site-store google" href={STORE_LINKS.googlePlay}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Google, non da ottimizzare */}
-        <img src={STORE_BADGES.googlePlay} alt="Disponibile su Google Play" width={194} height={75} />
-      </a>
+      {appStore && (
+        <a className="site-store apple" href={appStore}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Apple, non da ottimizzare */}
+          <img
+            src={STORE_BADGES.appStore}
+            alt="Scarica su App Store"
+            width={150}
+            height={50}
+          />
+        </a>
+      )}
+      {googlePlay && (
+        <a className="site-store google" href={googlePlay}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- immagine di Google, non da ottimizzare */}
+          <img
+            src={STORE_BADGES.googlePlay}
+            alt="Disponibile su Google Play"
+            width={194}
+            height={75}
+          />
+        </a>
+      )}
     </div>
   );
 }
@@ -131,7 +153,11 @@ export function SitePage() {
       <style>{SITE_THEME}</style>
 
       <header className="site-bar">
-        <a href="#top" className="site-bar-brand" aria-label="Dexsite, torna su">
+        <a
+          href="#top"
+          className="site-bar-brand"
+          aria-label="Dexsite, torna su"
+        >
           <BrandWordmark />
         </a>
         <nav>
@@ -151,7 +177,8 @@ export function SitePage() {
               <span>Il preventivo è pronto.</span>
             </h1>
             <p className="site-lead">
-              Descrivi i lavori a voce. Il preventivo, con i tuoi prezzi, lo prepara Dexsite.
+              Descrivi i lavori a voce. Il preventivo, con i tuoi prezzi, lo
+              prepara Dexsite.
             </p>
             <div className="site-ctas">
               <TrialLink className="site-cta">
@@ -172,7 +199,8 @@ export function SitePage() {
             Il preventivo non lo scrivi più <em>la sera</em>.
           </p>
           <p className="site-statement-sub">
-            Lo chiudi davanti al cliente, o in furgone prima della visita dopo. A casa ci arrivi con il lavoro già fatto.
+            Lo chiudi davanti al cliente, o in furgone prima della visita dopo.
+            A casa ci arrivi con il lavoro già fatto.
           </p>
         </section>
 
@@ -240,7 +268,8 @@ export function SitePage() {
               <span>giorni gratis</span>
             </p>
             <p className="site-price-alt">
-              Poi <b>un abbonamento unico</b>, mensile o annuale: lo scegli tu dall&apos;app, solo se ti è servito.
+              Poi <b>un abbonamento unico</b>, mensile o annuale: lo scegli tu
+              dall&apos;app, solo se ti è servito.
             </p>
             <ul>
               <li>

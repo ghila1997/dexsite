@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, SITE_URL, STORE_LINKS } from "./links";
+import { CONTACT_EMAIL, LIVE_STORE_LINKS, SITE_URL } from "./links";
 
 type Faq = readonly { q: string; a: string }[];
 
@@ -9,6 +9,9 @@ type Faq = readonly { q: string; a: string }[];
  */
 export function siteJsonLd(description: string, faq: Faq) {
   const org = `${SITE_URL}/#impresa`;
+  // Solo gli store gia' pubblicati: Google deve trovare quello che c'e' davvero.
+  const installUrl = [LIVE_STORE_LINKS.appStore, LIVE_STORE_LINKS.googlePlay].filter((u): u is string => !!u);
+  const systems = [LIVE_STORE_LINKS.appStore && "iOS", LIVE_STORE_LINKS.googlePlay && "Android", "Web"].filter(Boolean);
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -35,10 +38,10 @@ export function siteJsonLd(description: string, faq: Faq) {
         description,
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "Preventivi per l'edilizia",
-        operatingSystem: "iOS, Android, Web",
+        operatingSystem: systems.join(", "),
         inLanguage: "it-IT",
         url: `${SITE_URL}/`,
-        installUrl: [STORE_LINKS.appStore, STORE_LINKS.googlePlay],
+        ...(installUrl.length ? { installUrl } : {}),
         audience: {
           "@type": "BusinessAudience",
           audienceType: "Artigiani e imprese edili: imbianchini, ristrutturatori, cartongessisti, piastrellisti",

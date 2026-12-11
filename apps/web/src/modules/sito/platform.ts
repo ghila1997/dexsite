@@ -12,9 +12,15 @@ export function platformOf(userAgent: string, maxTouchPoints = 0): Platform {
   return "desktop";
 }
 
-/** Dove porta "Prova gratis": lo store del telefono, o la registrazione nel browser dal computer. */
-export function trialHref(platform: Platform, links: { appStore: string; googlePlay: string; signup: string }): string {
-  if (platform === "ios") return links.appStore;
-  if (platform === "android") return links.googlePlay;
+/**
+ * Dove porta "Prova gratis": lo store del telefono, o la registrazione nel browser dal computer.
+ * Uno store non ancora pubblicato (null) porta anche lui alla registrazione nel browser.
+ */
+export function trialHref(
+  platform: Platform,
+  links: { appStore: string | null; googlePlay: string | null; signup: string },
+): string {
+  if (platform === "ios" && links.appStore) return links.appStore;
+  if (platform === "android" && links.googlePlay) return links.googlePlay;
   return links.signup;
 }

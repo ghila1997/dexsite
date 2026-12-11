@@ -24,4 +24,11 @@ describe("dove porta Prova gratis", () => {
     expect(trialHref("android", LINKS)).toBe("google");
     expect(trialHref("desktop", LINKS)).toBe("/registrati");
   });
+
+  it("con uno store non ancora pubblicato quel telefono va alla registrazione", () => {
+    const soloGoogle = { ...LINKS, appStore: null };
+    expect(trialHref("ios", soloGoogle)).toBe("/registrati");
+    expect(trialHref("android", soloGoogle)).toBe("google");
+    expect(trialHref("android", { ...LINKS, appStore: null, googlePlay: null })).toBe("/registrati");
+  });
 });
