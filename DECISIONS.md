@@ -923,3 +923,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: con i conti salvati, scadenze e "Da sollecitare" sarebbero rimasti fermi all'ora del salvataggio. Una lettura sola fa sì che aprire una schermata prepari anche le altre. Il banner dipende da un'impostazione che esiste solo sul server (`BILLING_ENABLED`) e quando non serve non mostra niente. Un vuoto brevissimo non si nota, una sagoma sì.
 - **Scartato**: letture diverse per ogni schermata (tre attese invece di una); spostare l'impostazione del banner sul telefono (oggi è spento).
 - **Attenzioni**: oltre qualche centinaio di sopralluoghi la lettura va alleggerita (meno colonne o a pagine).
+
+## 2026-12-11 — Logo dentro la scritta: la d di dexsite è il marchio
+
+- **Cosa**: dove compaiono insieme, logo e nome non stanno più uno sopra l'altro: la scritta "dexsite" ha come "d" il segno del marchio (pallino menta e asta, senza piastrella), con il pallino alto quanto le minuscole e attaccato all'asta. Accedi, Registrati ("Benvenuto in" e a capo la scritta) e il benvenuto della guida mostrano solo la scritta; il logo da solo resta nelle icone dell'app, nelle schermate vuote e nell'attesa, dove il nome non c'è. Completa [Nome Dexsite e marchio](#2026-12-10--nome-dexsite-e-marchio) e [Marchio all'ingresso e nei momenti vuoti](#2026-12-10--marchio-allingresso-e-nei-momenti-vuoti-non-nelle-schermate-di-lavoro). Dettagli in [docs/aspetto](docs/aspetto/README.md).
+- **Perché**: richiesta dell'utente: logo e nome sono un pezzo unico, e la "d" del logo è già una lettera. Con le misure della piastrella (pallino piccolo e staccato) dentro la parola si leggeva ".lexsite", per questo nella scritta il pallino è più grande e tocca l'asta.
+- **Scartato**: piastrella grafite davanti a "exsite" (sembra un'icona accanto a una parola, non una lettera); logo sopra e nome sotto, com'era.
+- **Attenzioni**: la riga "Preparato con dexsite" del PDF resta testo semplice, il PDF del cliente è neutro.
