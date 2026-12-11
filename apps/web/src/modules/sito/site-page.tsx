@@ -7,9 +7,9 @@ import {
   CONTACT_EMAIL,
   LIVE_STORE_LINKS,
   LOGIN_PATH,
-  PRICING,
   STORE_BADGES,
 } from "./links";
+import { OFFER_TEXT } from "./offer";
 import { lockedTheme } from "./theme-lock";
 import "./sito.css";
 
@@ -105,10 +105,7 @@ export const FAQ = [
     q: "Posso usarlo anche dal computer?",
     a: "Sì: da app.dexsite.it entri con lo stesso account e ritrovi tutto, anche per sistemare un preventivo con calma.",
   },
-  {
-    q: "Come si disdice?",
-    a: "Da Impostazioni › Abbonamento, in due tocchi. Resti attivo fino alla fine del periodo pagato e i tuoi dati non spariscono.",
-  },
+  OFFER_TEXT.faq,
 ];
 
 /**
@@ -182,13 +179,13 @@ export function SitePage() {
             </p>
             <div className="site-ctas">
               <TrialLink className="site-cta">
-                Prova gratis {PRICING.trialDays} giorni
+                {OFFER_TEXT.cta}
                 <Icon name="next" size={20} />
               </TrialLink>
               <StoreButtons />
             </div>
             <p className="site-fine">
-              Senza carta, senza impegno. Disdici quando vuoi.
+              {OFFER_TEXT.fine}
             </p>
           </div>
           <DemoScene />
@@ -262,32 +259,23 @@ export function SitePage() {
             Provalo
           </h2>
           <div className="site-price-card">
-            <p className="site-price-name">Prova gratuita, tutto incluso</p>
-            <p className="site-price-big">
-              <strong>{PRICING.trialDays}</strong>
-              <span>giorni gratis</span>
+            <p className="site-price-name">{OFFER_TEXT.priceName}</p>
+            <p className={/^\d+$/.test(OFFER_TEXT.priceBig.strong) ? "site-price-big" : "site-price-big word"}>
+              <strong>{OFFER_TEXT.priceBig.strong}</strong>
+              <span>{OFFER_TEXT.priceBig.span}</span>
             </p>
             <p className="site-price-alt">
-              Poi <b>un abbonamento unico</b>, mensile o annuale: lo scegli tu
-              dall&apos;app, solo se ti è servito.
+              {OFFER_TEXT.priceAlt.before}
+              <b>{OFFER_TEXT.priceAlt.bold}</b>
+              {OFFER_TEXT.priceAlt.after}
             </p>
             <ul>
-              <li>
-                <Icon name="check" size={18} />
-                Senza carta per iniziare
-              </li>
-              <li>
-                <Icon name="check" size={18} />
-                Vocali, righe, attività, foto e PDF
-              </li>
-              <li>
-                <Icon name="check" size={18} />
-                Fattura a ogni pagamento
-              </li>
-              <li>
-                <Icon name="check" size={18} />
-                Disdici quando vuoi, dall&apos;app
-              </li>
+              {OFFER_TEXT.priceList.map((item) => (
+                <li key={item}>
+                  <Icon name="check" size={18} />
+                  {item}
+                </li>
+              ))}
             </ul>
             <TrialLink className="site-cta wide">
               Inizia la prova gratuita

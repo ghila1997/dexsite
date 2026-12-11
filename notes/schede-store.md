@@ -18,6 +18,8 @@ Stato: bozza del 2026-12-11, da rivedere con l'utente alla tappa 12. Stesse paro
 
 ## Descrizione lunga (uguale per tutti e due)
 
+Scritta per quando ci sono gli abbonamenti; se le app escono prima, le frasi su prova e abbonamento si prendono da `OFFER_COPY.prova` in `apps/web/src/modules/sito/offer.ts`.
+
 Durante il sopralluogo premi il tasto e racconti quello che vedi: misure, lavori, materiali, cose da ricordare. Dexsite trascrive il vocale e lo divide in righe di preventivo, con i prezzi del tuo listino.
 
 Controlli, correggi con un tocco quello che non va e mandi il PDF con il tuo logo su WhatsApp o per email. Al cliente arriva solo quello che hai deciso tu.

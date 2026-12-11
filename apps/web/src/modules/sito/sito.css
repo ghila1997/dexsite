@@ -529,6 +529,17 @@
   letter-spacing: -0.06em;
 }
 
+/* Una parola ("Gratis") al posto del numero: piu' piccola, con la spiegazione sotto. */
+.site-price-big.word {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.site-price-big.word strong {
+  font-size: clamp(3.5rem, 16vw, 5.5rem);
+}
+
 .site-price-big span {
   font-size: 1.25rem;
   font-weight: 800;

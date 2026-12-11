@@ -33,6 +33,12 @@ export const STORE_BADGES = {
   googlePlay: "https://play.google.com/intl/it/badges/static/images/badges/it_badge_web_generic.png",
 } as const;
 
+/**
+ * Cosa offre oggi la pagina (frasi in offer.ts): "prova" finche' gli abbonamenti sono spenti nell'app,
+ * "abbonamento" quando si accendono (tappa 11, insieme a BILLING_ENABLED).
+ */
+export const OFFER: "prova" | "abbonamento" = "prova";
+
 /** La prova gratuita, come in billing.trial_ends_at. I prezzi la pagina non li mostra: si vedono nell'app (scelta del 2026-12-11). */
 export const PRICING = { trialDays: 30 } as const;
 
