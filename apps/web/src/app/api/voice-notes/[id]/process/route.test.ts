@@ -3,13 +3,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const getUser = vi.fn();
 const billing = vi.fn();
 const noteUpdate = vi.fn();
+const todayCount = vi.fn((): { count: number | null; error: unknown } => ({ count: 0, error: null }));
+const countFilters = vi.fn();
+const errorInsert = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser },
-    from: (table: string) =>
-      table === "billing"
-        ? { select: () => ({ maybeSingle: async () => ({ data: billing() }) }) }
-        : { update: (v: unknown) => ({ eq: () => ({ in: async () => noteUpdate(v) }) }) },
+    from: (table: string) => {
+      if (table === "billing") return { select: () => ({ maybeSingle: async () => ({ data: billing() }) }) };
+      if (table === "app_errors") return { insert: async (v: unknown) => errorInsert(v) };
+      return {
+        update: (v: unknown) => ({ eq: () => ({ in: async () => noteUpdate(v) }) }),
+        select: () => ({
+          gte: (col: string, since: string) => ({
+            neq: async (c2: string, id: string) => {
+              countFilters({ col, since, c2, id });
+              return todayCount();
+            },
+          }),
+        }),
+      };
+    },
   }),
 }));
 
@@ -26,6 +40,10 @@ afterEach(() => {
   getUser.mockReset();
   billing.mockReset();
   noteUpdate.mockReset();
+  todayCount.mockReset();
+  todayCount.mockReturnValue({ count: 0, error: null });
+  countFilters.mockReset();
+  errorInsert.mockReset();
 });
 
 describe("POST /api/voice-notes/[id]/process", () => {
@@ -73,5 +91,50 @@ describe("POST /api/voice-notes/[id]/process", () => {
     const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "config" });
+  });
+
+  it("429 oltre i vocali di oggi: il vocale resta salvato con il motivo e si registra in app_errors", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u" } } });
+    billing.mockReturnValue(FREE);
+    todayCount.mockReturnValue({ count: 40, error: null });
+    const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
+    expect(res.status).toBe(429);
+    expect(noteUpdate).toHaveBeenCalledWith({
+      status: "error",
+      error: "Hai fatto 40 vocali oggi: da domani riparte. Il vocale è salvato, tocca Riprova.",
+    });
+    expect(errorInsert).toHaveBeenCalledWith(expect.objectContaining({ source: "request" }));
+    // Conta da inizio giornata e senza il vocale stesso: un Riprova non conta due volte.
+    expect(countFilters).toHaveBeenCalledWith(expect.objectContaining({ col: "claimed_at", c2: "id", id: VALID }));
+  });
+
+  it("sotto il limite si va avanti (qui fino all'errore di configurazione)", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u" } } });
+    billing.mockReturnValue(FREE);
+    todayCount.mockReturnValue({ count: 39, error: null });
+    vi.stubEnv("DEEPGRAM_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
+    expect(res.status).toBe(503);
+    expect(noteUpdate).not.toHaveBeenCalled();
+  });
+
+  it("se il conteggio non riesce non blocca", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u" } } });
+    billing.mockReturnValue(FREE);
+    todayCount.mockReturnValue({ count: null, error: new Error("db") });
+    vi.stubEnv("DEEPGRAM_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
+    expect(res.status).toBe(503);
+  });
+
+  it("il tetto si abbassa con VOICE_DAILY_LIMIT (anteprime)", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u" } } });
+    billing.mockReturnValue(FREE);
+    vi.stubEnv("VOICE_DAILY_LIMIT", "2");
+    todayCount.mockReturnValue({ count: 2, error: null });
+    const res = await POST(new Request("http://x", { method: "POST" }), ctx(VALID));
+    expect(res.status).toBe(429);
   });
 });
