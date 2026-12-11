@@ -77,12 +77,12 @@
 
 Decisione: [DECISIONS.md](DECISIONS.md), voce "Partenza dagli store: prova con TestFlight e test chiuso, lancio pubblico con i pagamenti". I tester installano l'app dagli store fin dalla prova gratuita, con i canali di prova di Apple e Google; la pubblicazione per tutti arriva insieme ai pagamenti veri. Ordine: 9-0 → 9a → 9b → 9t → 10 → 11 → 12 → 13. Gli account sviluppatore sono intestati all'utente come persona fisica.
 
-## Tappa 9-0 — Navigazione fluida (da fare, prima della 9a)
+## Tappa 9-0 — Navigazione fluida (in corso, prima della 9a)
 
 Decisione: [DECISIONS.md](DECISIONS.md), voce "Navigazione fluida: schermate sul telefono, dati in memoria sul telefono".
 
 - Le schermate le disegna il telefono e leggono i dati da Supabase (RLS); gli ultimi dati restano salvati sul telefono (TanStack Query), la schermata compare subito e si aggiorna da sola. Restano sul server solo le rotte `/api` (trascrizione, AI, PDF, Stripe, mail). Alla primissima apertura il marchio, mai schede grigie; la sagoma (`PageSkeleton`) e la memoria di 30 secondi del router si tolgono a fine tappa.
-- A pezzi, ognuno provato sul telefono: 1) barra in basso (Home, Attività, Clienti, Listino); 2) scheda del sopralluogo; 3) Impostazioni.
+- A pezzi, ognuno provato sul telefono: 1) barra in basso (Home, Attività, Clienti, Listino) ✅ 2026-12-11 ([docs/memoria](docs/memoria/README.md)); 2) scheda del sopralluogo; 3) Impostazioni.
 - **Sblocca**: la scelta della 9a tra "l'app contiene i file" e "apre il sito online". **Non serve ancora**: lavoro tutto offline, app degli store.
 - **Finito quando**: sul telefono passo tra tutte le schermate senza mai vedere una sagoma o una pagina vuota, una modifica resta visibile ovunque, e all'uscita dall'account i dati salvati sul telefono spariscono.
 
