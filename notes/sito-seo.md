@@ -2,7 +2,7 @@
 
 Stato: ricerca del 2026-12-11, da rifare con dati veri dopo il lancio. Niente strumento a pagamento collegato: i volumi sono **stime** dai risultati di ricerca, non numeri. Con Search Console (dopo il lancio) o Ahrefs/Semrush si sostituiscono con numeri veri.
 
-## Cosa c'è già sulla pagina (branch `sito`)
+## Cosa c'è già sulla pagina
 
 - Titolo "Dexsite · L'app per i preventivi in cantiere, a voce" e descrizione con mestieri e prova gratuita.
 - Dati strutturati (impresa, app, domande) in `apps/web/src/modules/sito/structured-data.ts`.

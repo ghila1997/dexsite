@@ -10,7 +10,7 @@
 ## Pagina di presentazione
 
 - Stripe la chiede per attivare i pagamenti veri: cosa si vende e a quanto, contatti, condizioni, privacy, come si disdice o si chiede un rimborso.
-- Idea: una pagina nella stessa app, non un sito a parte, scritta col nome definitivo. Serve anche a chi riceve il link da un collega.
+- Fatta il 2026-12-11 nella stessa app ([docs/sito](../docs/sito/README.md)), ma senza prezzi: per Stripe vanno messi almeno in una pagina pubblica.
 
 ## Fattura elettronica
 
