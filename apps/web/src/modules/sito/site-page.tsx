@@ -151,8 +151,7 @@ export function SitePage() {
               <span>Il preventivo è pronto.</span>
             </h1>
             <p className="site-lead">
-              Durante il sopralluogo mandi un vocale, come faresti con un collega. Dexsite lo trascrive, lo divide in righe con
-              i tuoi prezzi e ti prepara il PDF da mandare al cliente.
+              Descrivi i lavori a voce. Il preventivo, con i tuoi prezzi, lo prepara Dexsite.
             </p>
             <div className="site-ctas">
               <TrialLink className="site-cta">
