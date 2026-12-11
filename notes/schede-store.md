@@ -7,7 +7,7 @@ Stato: bozza del 2026-12-11, da rivedere con l'utente alla tappa 12. Stesse paro
 - **Nome** (max 30): `Dexsite: preventivi a voce` (26)
 - **Sottotitolo** (max 30): `Dal sopralluogo al preventivo` (29)
 - **Parole chiave** (max 100, senza spazi e senza ripetere nome e sottotitolo, che Apple conta già): `edilizia,imbianchino,ristrutturazione,cantiere,artigiano,vocale,pdf,listino,edile,cartongesso` (93)
-- **Testo promozionale** (max 170, si cambia senza revisione): `Un vocale in cantiere, il preventivo è pronto: righe con i tuoi prezzi e PDF da mandare su WhatsApp. 30 giorni gratis.`
+- **Testo promozionale** (max 170, si cambia senza revisione): `Un vocale in cantiere, il preventivo è pronto: righe con i tuoi prezzi e PDF da mandare su WhatsApp. Gratis durante la prova.`
 - **Categoria**: Business (seconda: Produttività).
 
 ## Google Play
@@ -18,7 +18,7 @@ Stato: bozza del 2026-12-11, da rivedere con l'utente alla tappa 12. Stesse paro
 
 ## Descrizione lunga (uguale per tutti e due)
 
-Scritta per quando ci sono gli abbonamenti; se le app escono prima, le frasi su prova e abbonamento si prendono da `OFFER_COPY.prova` in `apps/web/src/modules/sito/offer.ts`.
+Scritta per la versione di prova, come il sito; con gli abbonamenti (tappa 11) si riscrive l'ultima frase.
 
 Durante il sopralluogo premi il tasto e racconti quello che vedi: misure, lavori, materiali, cose da ricordare. Dexsite trascrive il vocale e lo divide in righe di preventivo, con i prezzi del tuo listino.
 
@@ -34,7 +34,7 @@ Cosa c'è dentro:
 
 Per imbianchini, ristrutturatori, cartongessisti, piastrellisti, decoratori, muratori, idraulici, elettricisti, serramentisti e imprese edili.
 
-30 giorni gratis, senza carta. Poi un abbonamento unico, mensile o annuale.
+Gratis durante la prova, senza carta. Quando arriveranno gli abbonamenti ti avvisiamo almeno due settimane prima.
 
 ## Immagini (da preparare con l'app vera, tema Grafite)
 

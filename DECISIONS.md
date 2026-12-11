@@ -1028,3 +1028,8 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Cosa**: finché gli abbonamenti sono spenti, la pagina dice "Gratis durante la prova", senza carta, e promette un avviso almeno due settimane prima che arrivino gli abbonamenti; spariscono fattura, disdetta e "30 giorni". Le frasi delle due fasi stanno in `offer.ts`, scelte da `OFFER` in `links.ts`; si passa ad `"abbonamento"` alla tappa 11, insieme a `BILLING_ENABLED`.
 - **Perché**: chi si registra oggi deve trovare nell'app quello che ha letto sul sito. L'avviso di due settimane è lo stesso già previsto per i tester alla tappa 11.
 - **Scartato**: lasciare le frasi del lancio con gli abbonamenti (promesse false oggi); scrivere "beta" (suona da prodotto non finito).
+
+## 2026-12-11 — Sito solo per la versione di prova
+
+- **Cosa**: sostituisce [Sito: frasi della versione di prova finché non ci sono gli abbonamenti](#2026-12-11--sito-frasi-della-versione-di-prova-finché-non-ci-sono-gli-abbonamenti) e la parte su "30 giorni gratis e abbonamento unico" di [Pagina di presentazione su dexsite.it](#2026-12-11--pagina-di-presentazione-su-dexsiteit). La pagina parla solo della versione di prova di oggi (gratis, senza carta, avviso almeno due settimane prima degli abbonamenti); niente interruttore con le frasi degli abbonamenti già pronte. Alla tappa 11 le parti su prezzo e abbonamento si riscrivono (scelta dell'utente).
+- **Perché**: una pagina sola, semplice, che dice quello che c'è; le frasi degli abbonamenti scritte oggi invecchierebbero prima di servire (prezzi, store, condizioni cambieranno).

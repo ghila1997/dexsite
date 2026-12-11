@@ -9,7 +9,6 @@ import {
   LOGIN_PATH,
   STORE_BADGES,
 } from "./links";
-import { OFFER_TEXT } from "./offer";
 import { lockedTheme } from "./theme-lock";
 import "./sito.css";
 
@@ -83,6 +82,14 @@ const FEATURES = [
   },
 ] as const;
 
+/** Cosa comprende la prova (riquadro "Provalo"). */
+const PRICE_LIST = [
+  "Senza carta, niente da pagare",
+  "Vocali, righe, attività, foto e PDF",
+  "Problemi e idee li scrivi dall'app, ti rispondiamo noi",
+  "Nessun impegno: smetti quando vuoi",
+];
+
 /** Le domande: sulla pagina e, uguali, nei dati per i motori di ricerca (structured-data.ts). */
 export const FAQ = [
   {
@@ -105,7 +112,10 @@ export const FAQ = [
     q: "Posso usarlo anche dal computer?",
     a: "Sì: da app.dexsite.it entri con lo stesso account e ritrovi tutto, anche per sistemare un preventivo con calma.",
   },
-  OFFER_TEXT.faq,
+  {
+    q: "Quanto costa?",
+    a: "Adesso niente: Dexsite è in versione di prova, gratis e senza carta. Quando arriveranno gli abbonamenti ti avvisiamo con almeno due settimane di anticipo, e decidi tu se continuare.",
+  },
 ];
 
 /**
@@ -179,13 +189,13 @@ export function SitePage() {
             </p>
             <div className="site-ctas">
               <TrialLink className="site-cta">
-                {OFFER_TEXT.cta}
+                Prova gratis
                 <Icon name="next" size={20} />
               </TrialLink>
               <StoreButtons />
             </div>
             <p className="site-fine">
-              {OFFER_TEXT.fine}
+              Gratis durante la prova. Senza carta, senza impegno.
             </p>
           </div>
           <DemoScene />
@@ -259,18 +269,16 @@ export function SitePage() {
             Provalo
           </h2>
           <div className="site-price-card">
-            <p className="site-price-name">{OFFER_TEXT.priceName}</p>
-            <p className={/^\d+$/.test(OFFER_TEXT.priceBig.strong) ? "site-price-big" : "site-price-big word"}>
-              <strong>{OFFER_TEXT.priceBig.strong}</strong>
-              <span>{OFFER_TEXT.priceBig.span}</span>
+            <p className="site-price-name">Versione di prova, tutto incluso</p>
+            <p className="site-price-big">
+              <strong>Gratis</strong>
+              <span>durante la prova</span>
             </p>
             <p className="site-price-alt">
-              {OFFER_TEXT.priceAlt.before}
-              <b>{OFFER_TEXT.priceAlt.bold}</b>
-              {OFFER_TEXT.priceAlt.after}
+              Quando arriveranno gli abbonamenti <b>ti avvisiamo almeno due settimane prima</b>: decidi tu se continuare.
             </p>
             <ul>
-              {OFFER_TEXT.priceList.map((item) => (
+              {PRICE_LIST.map((item) => (
                 <li key={item}>
                   <Icon name="check" size={18} />
                   {item}
