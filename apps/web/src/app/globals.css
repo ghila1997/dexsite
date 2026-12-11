@@ -5142,3 +5142,25 @@ input.switch:focus-visible {
     animation: none;
   }
 }
+
+/* Striscia dell'ambiente di prova (modules/ambiente): sopra a tutto, non blocca i tocchi. */
+.env-badge {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3000;
+  pointer-events: none;
+  padding: 2px 12px 3px;
+  border-radius: 0 0 10px 10px;
+  background: var(--warn);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.env-badge[data-env="preview-on-production"] {
+  padding: 6px 14px 7px;
+  font-size: 13px;
+}

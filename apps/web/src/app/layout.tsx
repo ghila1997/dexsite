@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { THEME_BOOT_SCRIPT } from "@/modules/aspetto/boot";
 import { DEFAULT_THEME, themeCss } from "@/modules/aspetto/theme";
+import { EnvBadge } from "@/modules/ambiente/env-badge";
 import "./globals.css";
 
 const font = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font" });
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Ultimo aspetto usato su questo telefono, applicato prima del disegno: niente lampi. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <EnvBadge />
+      </body>
     </html>
   );
 }
