@@ -15,7 +15,7 @@ export const STORE_LINKS = {
   googlePlay: "https://play.google.com/store/apps/details?id=it.dexsite.app",
 } as const;
 
-/** Prezzi dal lancio (decisi il 2026-12-10, in forfettario: senza IVA). Prova come in billing.trial_ends_at. */
-export const PRICING = { month: 29, year: 290, trialDays: 30 } as const;
+/** La prova gratuita, come in billing.trial_ends_at. I prezzi la pagina non li mostra: si vedono nell'app (scelta del 2026-12-11). */
+export const PRICING = { trialDays: 30 } as const;
 
 export const CONTACT_EMAIL = "info@dexsite.it";

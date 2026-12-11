@@ -129,7 +129,6 @@ function StoreButtons() {
 
 /** La pagina di presentazione di Dexsite (dexsite.it). Statica: niente dati, niente account. */
 export function SitePage() {
-  const saving = PRICING.month * 12 - PRICING.year;
   return (
     <div className="site">
       <style>{SITE_THEME}</style>
@@ -168,7 +167,7 @@ export function SitePage() {
               <StoreButtons />
             </div>
             <p className="site-fine">
-              Senza carta. Poi {PRICING.month} € al mese, disdici quando vuoi.
+              Senza carta, senza impegno. Disdici quando vuoi.
             </p>
           </div>
           <DemoScene />
@@ -238,23 +237,21 @@ export function SitePage() {
 
         <section className="site-price" aria-labelledby="prezzo">
           <h2 id="prezzo" className="site-kicker">
-            Prezzo
+            Provalo
           </h2>
           <div className="site-price-card">
-            <p className="site-price-name">Un piano solo, tutto incluso</p>
+            <p className="site-price-name">Prova gratuita, tutto incluso</p>
             <p className="site-price-big">
-              <strong>{PRICING.month}</strong>
-              <span>
-                € al mese
-              </span>
+              <strong>{PRICING.trialDays}</strong>
+              <span>giorni gratis</span>
             </p>
             <p className="site-price-alt">
-              oppure <b>{PRICING.year} € all&apos;anno</b>: {saving} € in meno, due mesi gratis.
+              Poi <b>un abbonamento unico</b>, mensile o annuale: lo scegli tu dall&apos;app, solo se ti è servito.
             </p>
             <ul>
               <li>
                 <Icon name="check" size={18} />
-                Prova gratis {PRICING.trialDays} giorni, senza carta
+                Senza carta per iniziare
               </li>
               <li>
                 <Icon name="check" size={18} />
