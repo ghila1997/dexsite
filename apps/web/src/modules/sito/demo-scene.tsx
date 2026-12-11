@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { phaseAt, SCENE_MESSAGE, SCENE_TRANSCRIPT, STILL, TIMELINE, wordsAt } from "./scene";
 
 const WORDS = SCENE_TRANSCRIPT.split(" ");
@@ -8,6 +8,17 @@ const WORDS = SCENE_TRANSCRIPT.split(" ");
 const APP_WIDTH = 390;
 /** Le parole dei sottotitoli che restano visibili mentre si parla. */
 const CAPTION_WORDS = 9;
+
+/** Quanta parte del telefono deve vedersi perche' la scena parta. */
+const START_RATIO = 0.6;
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+function subscribeReduce(onChange: () => void) {
+  const mq = window.matchMedia(REDUCE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+const prefersReduce = () => window.matchMedia(REDUCE).matches;
 
 const STEPS = [
   { n: "1", label: "Parli" },
@@ -31,12 +42,14 @@ function caption(t: number): { text: string; spoken: boolean } {
 /**
  * Il telefono della presentazione. Dentro c'e' la scheda vera dell'app (la pagina /sito/demo, con dati inventati):
  * questa parte decide il tempo, lo manda alla scheda e scrive i sottotitoli. Gira solo quando si vede;
- * con "riduci movimento" resta ferma sulle righe pronte.
+ * parte quando si vede per buona parte; con "riduci movimento" resta ferma sulle righe pronte.
  */
 export function DemoScene() {
-  const [t, setT] = useState<number>(STILL);
-  const [still, setStill] = useState(true);
-  const root = useRef<HTMLDivElement>(null);
+  const reduce = useSyncExternalStore(subscribeReduce, prefersReduce, () => false);
+  // Prima di partire: la scheda all'inizio, col microfono pronto (con "riduci movimento": ferma sulle righe).
+  const [t, setT] = useState(0);
+  const shownT = reduce ? STILL : t;
+  const phone = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [fit, setFit] = useState<{ scale: number; height: number } | null>(null);
@@ -56,26 +69,28 @@ export function DemoScene() {
   }, []);
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduce.matches) return;
-    let visible = false;
+    const iframe = frame.current;
     let raf = 0;
     let start = 0;
     let shown = 0;
+    let inView = false;
 
-    // La scheda ascolta da quando e' pronta: i primi istanti persi non si notano, il tempo arriva a ogni fotogramma.
-    const send = (value: number) =>
-      frame.current?.contentWindow?.postMessage({ type: SCENE_MESSAGE, t: value }, window.location.origin);
+    const send = (value: number) => iframe?.contentWindow?.postMessage({ type: SCENE_MESSAGE, t: value }, window.location.origin);
+    // La scheda appena caricata riceve subito il momento da mostrare (poi il tempo arriva a ogni fotogramma).
+    const onLoad = () => send(reduce ? STILL : shown);
+    iframe?.addEventListener("load", onLoad);
+    onLoad();
+    if (reduce) return () => iframe?.removeEventListener("load", onLoad);
+
     const tick = (now: number) => {
       if (!start) start = now - shown;
       shown = (now - start) % TIMELINE.loop;
-      setStill(false);
       setT(shown);
       send(shown);
       raf = requestAnimationFrame(tick);
     };
     const play = () => {
-      if (raf || !visible || document.hidden) return;
+      if (raf || !inView || document.hidden) return;
       start = 0;
       raf = requestAnimationFrame(tick);
     };
@@ -84,27 +99,38 @@ export function DemoScene() {
       raf = 0;
     };
 
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible) play();
-      else pause();
-    });
-    if (root.current) io.observe(root.current);
+    // Parte quando si vede il telefono per buona parte (non appena ne spunta un bordo); scorrendo via si ferma
+    // e tornando riprende; uscito del tutto dallo schermo, la volta dopo ricomincia dall'inizio.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        inView = e.intersectionRatio >= START_RATIO;
+        if (inView) return play();
+        pause();
+        if (!e.isIntersecting && shown !== 0) {
+          shown = 0;
+          setT(0);
+          send(0);
+        }
+      },
+      { threshold: [0, START_RATIO] },
+    );
+    if (phone.current) io.observe(phone.current);
     const onVis = () => (document.hidden ? pause() : play());
     document.addEventListener("visibilitychange", onVis);
     return () => {
       pause();
       io.disconnect();
+      iframe?.removeEventListener("load", onLoad);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [reduce]);
 
-  const phase = phaseAt(t);
-  const cap = caption(t);
+  const phase = phaseAt(shownT);
+  const cap = caption(shownT);
 
   return (
-    <div className="sc" ref={root}>
-      <div className="sc-phone">
+    <div className="sc">
+      <div className="sc-phone" ref={phone}>
         <div className="sc-screen">
           <div className="sc-status" aria-hidden="true">
             <span>9:41</span>
@@ -130,12 +156,12 @@ export function DemoScene() {
       </div>
 
       <p className={`sc-caption${cap.spoken ? " spoken" : ""}`} aria-hidden="true">
-        {still ? "Dal vocale al preventivo, in un minuto" : cap.text}
+        {reduce ? "Dal vocale al preventivo, in un minuto" : cap.text}
       </p>
 
       <ol className="sc-steps">
         {STEPS.map((s, i) => (
-          <li key={s.n} className={still || i === phase ? "on" : ""}>
+          <li key={s.n} className={reduce || i === phase ? "on" : ""}>
             <span>{s.n}</span>
             {s.label}
           </li>

@@ -13,7 +13,6 @@ import {
   SCENE_MESSAGE,
   SCENE_ROWS,
   sceneTotals,
-  STILL,
   TIMELINE,
 } from "./scene";
 
@@ -46,10 +45,11 @@ function pressed(t: number, at: number): boolean {
  * (InspectionScreen, InternalTotalsCard, DocumentView, InspectionControls, SendSheet) ma con dati inventati
  * e senza account. Vive in una pagina a parte (/sito/demo) mostrata dentro il telefono della presentazione:
  * cosi' ha la larghezza di un telefono e i pannelli fissi dell'app si comportano come nell'app.
- * Il tempo lo decide la pagina che la contiene; da sola resta ferma sulle righe pronte.
+ * Il tempo lo decide la pagina che la contiene; da sola resta all'inizio.
  */
 export function DemoApp() {
-  const [t, setT] = useState<number>(STILL);
+  // Finche' la pagina fuori non manda il tempo: la scheda all'inizio.
+  const [t, setT] = useState(0);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -70,7 +70,8 @@ export function DemoApp() {
   const sheetOpen = t >= TIMELINE.sheet && t < TIMELINE.sent;
   const pdfReady = t >= TIMELINE.pdfReady;
   const sent = t >= TIMELINE.sent;
-  const fading = t > TIMELINE.loop - TIMELINE.fade || t < 250;
+  // Fine giro: si spegne, e al ritorno a 0 si riaccende (transizione in demo.css).
+  const fading = t > TIMELINE.loop - TIMELINE.fade;
 
   // Come nell'app: arrivate le righe la scheda scorre fino all'ultima; inviato, torna su a mostrare «Inviato».
   const scrolled = rowsShown >= 2 && !sent;
