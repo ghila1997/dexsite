@@ -27,7 +27,8 @@ export function BrandMark({ size = 56, className, decorative }: { size?: number;
 
 /**
  * La scritta "dexsite", minuscola, con il marchio dentro: la "d" iniziale e' il segno del logo
- * (pallino menta + asta), il puntino della i e' lo stesso pallino. Logo e nome non vanno mai separati:
+ * (pallino menta + asta) con in piu' un filo del colore dell'asta attorno al pallino, che li lega in un pezzo solo
+ * (senza, in mezzo alle lettere si leggeva ".lexsite"); il puntino della i e' lo stesso pallino. Logo e nome non vanno mai separati:
  * il marchio da solo (BrandMark) resta solo dove il nome non c'e' (icone, stati vuoti, attesa).
  * Il colore delle lettere e dell'asta segue il testo della pagina; i pallini restano menta.
  */
@@ -82,17 +83,24 @@ export function BrandIconImage({ px }: { px: number }) {
   );
 }
 
-/** La "d" della scritta: il segno del marchio senza piastrella, ritagliato attorno ad asta e pallino. */
+/** Spessore del filo attorno al pallino nella d della scritta, sulla griglia di MARK. Solo nella scritta: il marchio da solo non lo ha. */
+export const WORD_D_RING = 3.5;
+
+/**
+ * La "d" della scritta: il segno del marchio senza piastrella, con il filo attorno al pallino che si salda all'asta.
+ * Il filo sta fuori dal pallino (sporge di mezzo spessore, anche un filo sotto la linea di base, come ogni lettera tonda).
+ */
 function BrandD() {
   const { bar, dot } = MARK;
-  const x0 = dot.cx - dot.r;
+  const half = WORD_D_RING / 2;
+  const x0 = dot.cx - dot.r - half;
   const y0 = bar.y;
   const w = bar.x + bar.w - x0;
   const h = bar.h;
   return (
     <svg className="wordmark-d" viewBox={`${x0} ${y0} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }}>
       <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} rx={bar.w / 2} fill="currentColor" />
-      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={BRAND_COLORS.mint} />
+      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={BRAND_COLORS.mint} stroke="currentColor" strokeWidth={WORD_D_RING} />
     </svg>
   );
 }
