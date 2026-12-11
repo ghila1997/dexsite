@@ -17,12 +17,12 @@ Scheletro del repo, deploy in produzione e CI. Espone una pagina "Dexsite", il m
 - `env.ts` valida con zod `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`; senza errore chiaro l'app non parte.
 - `health.ts` chiama Supabase con timeout di 4 s e non lancia mai.
 - CI (`.github/workflows/ci.yml`) a ogni push su `main` e a ogni PR: lint, typecheck, test, build, `check:bundle`.
-- Deploy: Vercel da GitHub (repo `ghila1997/sopralluogo`, Root Directory `apps/web`). Produzione: https://cantiere-fawn.vercel.app. Le funzioni girano a Francoforte (`fra1`, in `apps/web/vercel.json`), accanto al database.
-- Supabase: progetto `cantiere` (`qhscrarstkzqqdqprlej`, eu-central-1).
+- Deploy: Vercel da GitHub (repo `ghila1997/sopralluogo`, Root Directory `apps/web`). Produzione: https://app.dexsite.it (progetto Vercel `dexsite`; `dexsite.it`, `www.dexsite.it` e il vecchio `cantiere-fawn.vercel.app` rinviano lì con 308, DNS su Aruba). Le funzioni girano a Francoforte (`fra1`, in `apps/web/vercel.json`), accanto al database.
+- Supabase: progetto `dexsite` (`qhscrarstkzqqdqprlej`, eu-central-1).
 
 ## Come si prova
 
-1. Apri https://cantiere-fawn.vercel.app: vedi "Dexsite".
+1. Apri https://app.dexsite.it: vedi "Dexsite".
 2. Apri `/api/health`: vedi `{"ok":true,"supabase":true}`.
 3. Da telefono "Aggiungi a Home": icona con la "C" color menta su fondo grafite (colori da `DEFAULT_THEME`, vedi [Aspetto](../aspetto/README.md)).
 4. In locale: copia `apps/web/.env.example` in `.env.local`, poi `npm run dev` / `npm test` / `npm run build` / `npm run check:bundle`.

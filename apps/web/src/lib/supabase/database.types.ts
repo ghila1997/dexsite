@@ -1,4 +1,4 @@
-// Generato da Supabase (generate_typescript_types) sul progetto "cantiere".
+// Generato da Supabase (generate_typescript_types) sul progetto "dexsite".
 // Va rigenerato dopo ogni migrazione che cambia le tabelle.
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];

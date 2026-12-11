@@ -974,3 +974,10 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
   - Il progetto gratuito va in pausa dopo 7 giorni senza uso.
   - Lo schema va tenuto allineato a mano, con il confronto delle impronte descritto nel README.
   - Le anteprime sono protette da Vercel.
+
+## 2026-12-11 — L'app su app.dexsite.it, dexsite.it libero per la presentazione
+
+- **Cosa**: l'app sta su `https://app.dexsite.it`. `dexsite.it` e `www.dexsite.it` rinviano lì (308) finché non c'è una pagina di presentazione; anche il vecchio `cantiere-fawn.vercel.app` rinvia lì, tenendo la pagina. Dominio comprato su Aruba, DNS su Aruba (record A verso Vercel), posta di `info@dexsite.it` invariata. Progetto Vercel e progetto Supabase di produzione rinominati `dexsite` (l'id di Supabase non cambia). Supabase: Site URL e indirizzi di ritorno sul nuovo dominio, modelli email col logo da `app.dexsite.it/icon`. Dettagli in [docs/fondamenta](docs/fondamenta/README.md) e [docs/auth](docs/auth/README.md).
+- **Perché**: l'indirizzo dell'app non deve più cambiare: chi l'ha sulla schermata Home dovrebbe toglierla e rimetterla, perdendo tema e vocali in coda. Con l'app su un sottodominio, il dominio principale resta per la pagina che spiega Dexsite.
+- **Scartato**: l'app direttamente su `dexsite.it` (poi la presentazione andrebbe altrove, o l'app dovrebbe spostarsi); `dexsite.vercel.app` come passaggio intermedio (un cambio di indirizzo in più); spostare i DNS su Vercel (la posta di Aruba va lasciata dov'è).
+- **Attenzioni**: i record A su Aruba puntano a `76.76.21.21`; niente record AAAA su `@` e `www`, altrimenti chi usa IPv6 finisce sulla pagina di Aruba. I record MX non si toccano.

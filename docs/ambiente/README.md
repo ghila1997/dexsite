@@ -13,7 +13,7 @@ Tiene separate le prove dalla produzione, per il codice e per il database. Ogni 
 
 ## Come funziona
 
-- **Database di prova**: progetto Supabase `dexsite-prova` (`guiffndizjbvfrplvmiz`, eu-central-1, piano gratuito). Ha tutte le migrazioni di `supabase/migrations/`, con lo schema identico alla produzione (`cantiere`, `qhscrarstkzqqdqprlej`). Il controllo è stato fatto il 2026-12-11 confrontando le impronte md5 di colonne, vincoli, permessi, indici, policy, trigger, funzioni e bucket. Il database è vuoto e i dati di prova li crea chi prova.
+- **Database di prova**: progetto Supabase `dexsite-prova` (`guiffndizjbvfrplvmiz`, eu-central-1, piano gratuito). Ha tutte le migrazioni di `supabase/migrations/`, con lo schema identico alla produzione (`dexsite`, `qhscrarstkzqqdqprlej`). Il controllo è stato fatto il 2026-12-11 confrontando le impronte md5 di colonne, vincoli, permessi, indici, policy, trigger, funzioni e bucket. Il database è vuoto e i dati di prova li crea chi prova.
 - **Variabili su Vercel**:
 
   | Variabile | Production | Preview |
@@ -25,7 +25,7 @@ Tiene separate le prove dalla produzione, per il codice e per il database. Ogni 
   | Mail (Resend), chiave di servizio, Stripe, Fatture in Cloud, Google Maps | sì | — |
 
   Nelle anteprime quindi non partono mail dei Pareri, l'abbonamento resta spento e i suggerimenti di indirizzo non funzionano.
-- **Accesso nel database di prova**: Site URL `https://cantiere-git-ambiente-di-prova-riccardo-s-projects24.vercel.app`, indirizzo di ritorno `https://cantiere-*-riccardo-s-projects24.vercel.app/**` (copre tutte le anteprime). Le mail di conferma partono dal servizio standard di Supabase: poche all'ora e solo agli indirizzi dei membri dell'account Supabase.
+- **Accesso nel database di prova**: Site URL `https://cantiere-git-ambiente-di-prova-riccardo-s-projects24.vercel.app`, indirizzi di ritorno `https://dexsite-*-riccardo-s-projects24.vercel.app/**` (copre tutte le anteprime; il progetto Vercel si chiama `dexsite` dal 2026-12-11) e `https://cantiere-*-riccardo-s-projects24.vercel.app/**` per le anteprime fatte prima. Le mail di conferma partono dal servizio standard di Supabase: poche all'ora e solo agli indirizzi dei membri dell'account Supabase.
 - **Striscia**: `PROVA` piccola in alto al centro quando `NEXT_PUBLIC_APP_ENV=prova`. Se un'anteprima non ha la variabile (cioè punterebbe al database vero) compare la striscia più grande "ANTEPRIMA SUI DATI VERI". In produzione non compare niente. Colori `--warn` su `--bg` del tema, non intercetta i tocchi.
 - **Flusso di lavoro**: in [CLAUDE.md](../../CLAUDE.md). Commit e push sul branch prima dello STOP 2. Migrazioni prima sul database di prova, in produzione solo dopo il via. Unione in `main` dopo il via.
 

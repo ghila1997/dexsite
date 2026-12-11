@@ -5,10 +5,9 @@
 ## Appena compri il dominio
 
 - **dexsite.it comprato** (Aruba, DNS su Aruba). dexsite.app ancora da valutare. Il .com è preso.
-- **Dominio sull'app (2026-12-11, in corso)**: l'app andrà su `app.dexsite.it`; `dexsite.it` resta per la futura pagina di presentazione. Su Vercel (progetto rinominato `dexsite`) sono aggiunti `app.dexsite.it`, e `dexsite.it` e `www.dexsite.it` con rinvio permanente (308) ad `app.dexsite.it`. Mancano i record DNS su Aruba: `A app 76.76.21.21`, `A @ 76.76.21.21`, `A www 76.76.21.21` (al posto di quelli attuali; i record MX della posta non si toccano). Quando `app.dexsite.it` risponde: rinvio di `cantiere-fawn.vercel.app` verso `app.dexsite.it`, Supabase URL, Google Maps, modelli email reincollati (nel repo puntano già ad `app.dexsite.it`, come `apps/mobile/capacitor.config.ts`), poi i documenti (`docs/auth`, `docs/fondamenta`, `docs/ambiente`).
-- **Supabase › Authentication › URL**: Site URL e redirect URL col nuovo dominio, altrimenti i link delle email portano al vecchio indirizzo.
-- **Email**: mittente "Dexsite <noreply@dexsite.it>" con un servizio SMTP (es. Resend) e i testi delle email di conferma e "password dimenticata" in italiano, con il nome Dexsite (oggi sono quelli di Supabase).
-- **Google Maps**: aggiungere il nuovo dominio tra quelli consentiti della chiave.
+- **Dominio sull'app: fatto il 2026-12-11** (decisione "L'app su app.dexsite.it" in DECISIONS.md): Vercel, DNS Aruba, Supabase URL e modelli email, progetti rinominati `dexsite`. Resta: `capacitor.config.ts` va salvato su git insieme a `apps/mobile` (tappa 9b); togliere `cantiere-*` dagli indirizzi di ritorno di `dexsite-prova` e cambiarne la Site URL in `dexsite-git-ambiente-di-prova-…` quando quel branch avrà un'anteprima col nome nuovo.
+- **Email**: fatto. Mittente `Dexsite <noreply@mail.dexsite.it>` via Resend, modelli in italiano col marchio (vedi [docs/auth](../docs/auth/README.md)).
+- **Google Maps**: niente da fare, la chiave si usa solo dal server.
 
 ## Alla tappa 11 (pagamenti veri)
 
@@ -28,6 +27,6 @@
 
 - **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme` (la vecchia del tema si legge ancora). Il database IndexedDB `cantiere` della coda dei vocali **resta com'è di proposito**: rinominarlo vorrebbe dire copiare i vocali non ancora inviati, con il rischio di perderli, per un nome che nessuno vede.
 - **Da fare tutto insieme, perché si rompe il login altrimenti** (nessuno strumento qui può farlo, va dal pannello): rinominare il progetto Vercel in `dexsite`, poi nello stesso momento Supabase › Authentication › URL (produzione e prova) col nuovo indirizzo, poi `capacitor.config.ts`, i 4 modelli in `supabase/templates/` (logo) da reincollare nel pannello, e i documenti. Rinominare il progetto Supabase `cantiere` in `dexsite` (Settings › General) si può fare subito, senza rischi: l'id non cambia.
-- **Nomi interni**: cartella del progetto, repository GitHub, progetto Vercel e Supabase (`cantiere`), nome del pacchetto in `package.json`. Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
+- **Nomi interni**: cartella del progetto e repository GitHub (`sopralluogo`), nome del pacchetto in `package.json`. Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
 - **Immagine per la condivisione del link** (anteprima su WhatsApp quando si manda l'indirizzo del sito): oggi non c'è; da fare con la pagina di presentazione.
 - **App già installate dalla schermata Home**: il nome e l'icona vecchi restano finché l'artigiano non la toglie e la rimette (iPhone non li aggiorna da solo). Da dire ai tester quando si invitano.

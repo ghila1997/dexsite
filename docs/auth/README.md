@@ -32,8 +32,8 @@ Registrazione, conferma dell'email, accesso, password dimenticata e uscita con *
 
 ## Configurazione di Supabase (Authentication › URL Configuration)
 
-- **Site URL**: `https://cantiere-fawn.vercel.app`.
-- **Redirect URLs**: `https://cantiere-fawn.vercel.app/**` e, per le prove in locale, `http://localhost:3200/**`. Un indirizzo non in lista fa tornare il link al Site URL.
+- **Site URL**: `https://app.dexsite.it`.
+- **Redirect URLs**: `https://app.dexsite.it/**` e, per le prove in locale, `http://localhost:3200/**`. Un indirizzo non in lista fa tornare il link al Site URL.
 - "Confirm email" attivo (Sign In / Providers › Email).
 - **Modelli delle email** in italiano con il marchio, in `supabase/templates/` (incollati in Authentication › Emails › Templates), con l'oggetto:
   - Confirm signup (`confirmation.html`): "Conferma la tua email per Dexsite";
@@ -60,7 +60,7 @@ Vedi [DECISIONS.md](../../DECISIONS.md): "Auth: email e password al posto del co
 - Il proxy è solo ottimistico: ogni pagina o endpoint che mostra dati deve verificare l'utente lato server.
 - Il link si usa una volta sola: i controlli antivirus della posta a volte lo aprono prima dell'utente. In quel caso l'email è confermata e l'utente vede l'avviso "già usato": accede con la sua password.
 - Lo scambio del codice funziona solo nel browser dove è partita la richiesta: sull'iPhone la PWA installata e Safari sono due browser diversi. Per la conferma non è un problema (l'email resta confermata), per la nuova password sì (va richiesta di nuovo dal browser giusto).
-- I modelli delle email stanno in `supabase/templates/` ma Supabase non li legge da lì: vanno incollati a mano nel pannello (Authentication › Emails › Templates). Chi cambia un file lo reincolla. Il logo nelle email è l'icona dell'app su `https://cantiere-fawn.vercel.app/icon`: se cambia l'indirizzo del sito va cambiato nei modelli.
+- I modelli delle email stanno in `supabase/templates/` ma Supabase non li legge da lì: vanno incollati a mano nel pannello (Authentication › Emails › Templates). Chi cambia un file lo reincolla. Il logo nelle email è l'icona dell'app su `https://app.dexsite.it/icon`: se cambia l'indirizzo del sito va cambiato nei modelli.
 - Privacy e condizioni sono complete (titolare Riccardo Ghilardotti, contatto info@dexsite.it, chiusura dell'account su richiesta via mail entro 30 giorni, avviso di versione di prova) ma non ancora verificate da un professionista. La casella info@dexsite.it va creata prima di pubblicarle.
 - `NEXT_PUBLIC_*` viene incorporato al momento della build.
 - Test: `access.test.ts`, `callback.test.ts`, `schema.test.ts`, `messages.test.ts`. Il trigger si prova in SQL dentro una transazione annullata. Il flusso con le email vere è coperto solo dalla prova manuale.
