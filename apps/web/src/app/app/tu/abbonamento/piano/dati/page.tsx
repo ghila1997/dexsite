@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { BillingForm } from "@/modules/abbonamento/billing-form";
 import { loadBillingDetails } from "@/modules/abbonamento/details-server";
 import { FlowSteps } from "@/modules/abbonamento/flow-steps";
@@ -17,7 +17,7 @@ export default function PlanDetailsPage({ searchParams }: { searchParams: Search
   return (
     <main className="page">
       <SubHeader title="Abbonati" />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
+      <Suspense fallback={<Waiting />}>
         <Details searchParams={searchParams} />
       </Suspense>
     </main>

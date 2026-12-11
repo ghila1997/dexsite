@@ -10,7 +10,7 @@ import { billingName, fromRow } from "@/modules/abbonamento/fiscal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveSnapshot } from "@/modules/abbonamento/server";
 import { withLive, type SubSnapshot } from "@/modules/abbonamento/webhook";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { AutoRefresh } from "@/modules/documento/auto-refresh";
 import { accessOf, billingOn, day, statusText, TRIAL_DAYS, trialDaysLeft, withSwitch, type Access } from "@/modules/abbonamento/access";
 import { BILLING_COLUMNS } from "@/modules/abbonamento/server";
@@ -26,7 +26,7 @@ export default function SubscriptionPage({ searchParams }: { searchParams: Searc
     <main className="page">
       <SubHeader title="Abbonamento" />
       <RefreshOnReturn />
-      <Suspense fallback={<PageSkeleton hero rows={2} />}>
+      <Suspense fallback={<Waiting />}>
         <Subscription searchParams={searchParams} />
       </Suspense>
     </main>

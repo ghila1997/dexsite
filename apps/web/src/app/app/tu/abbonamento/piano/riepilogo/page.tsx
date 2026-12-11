@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getBillingEnv, loadPlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { day, trialEndForCheckout } from "@/modules/abbonamento/access";
 import { billingErrors, billingLines, billingName, fromRow } from "@/modules/abbonamento/fiscal";
 import { FlowSteps } from "@/modules/abbonamento/flow-steps";
@@ -22,7 +22,7 @@ export default function SummaryPage({ searchParams }: { searchParams: Search }) 
   return (
     <main className="page">
       <SubHeader title="Abbonati" />
-      <Suspense fallback={<PageSkeleton rows={3} />}>
+      <Suspense fallback={<Waiting />}>
         <Summary searchParams={searchParams} />
       </Suspense>
     </main>

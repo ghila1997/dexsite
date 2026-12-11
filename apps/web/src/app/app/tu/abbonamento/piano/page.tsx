@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { annualSaving, getBillingEnv, loadCurrentPlan, loadPlanPrices, type PlanPrices } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon, type IconName } from "@/modules/aspetto/icons";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { day, trialEndForCheckout } from "@/modules/abbonamento/access";
 import { euro, perMonth } from "@/modules/abbonamento/plan";
 import { PlanChange, PlanPicker } from "@/modules/abbonamento/plan-picker";
@@ -17,7 +17,7 @@ export default function PlanPage() {
   return (
     <main className="page">
       <SubHeader title="" />
-      <Suspense fallback={<PageSkeleton hero rows={2} />}>
+      <Suspense fallback={<Waiting />}>
         <Plan />
       </Suspense>
     </main>

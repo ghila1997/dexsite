@@ -165,3 +165,19 @@ export async function ensureInspectionQuote(queryClient: QueryClient, id: string
   queryClient.setQueryData(inspectionQuery(id).queryKey, full);
   return full;
 }
+
+/** Tutto il profilo, per Impostazioni e le sue sottopagine: aprendo Impostazioni e' gia' pronto per tutte. */
+export const profileQuery = queryOptions({
+  queryKey: ["profile", "*"],
+  queryFn: () => must(db().from("profiles").select("*").maybeSingle()),
+});
+
+/** Chi e' entrato (id ed email), dalla sessione salvata nel telefono: nessun viaggio fino al server. */
+export const sessionQuery = queryOptions({
+  queryKey: ["session-user"],
+  queryFn: async () => {
+    const { data } = await db().auth.getSession();
+    const u = data.session?.user;
+    return u ? { id: u.id, email: u.email ?? null } : null;
+  },
+});

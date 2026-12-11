@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/modules/aspetto/icons";
 import { EmptyState } from "@/modules/aspetto/empty-state";
 import { ProfileLink } from "@/modules/aspetto/profile-button";
 import { showStart, startItems } from "@/modules/guida/start";
 import { StartCard } from "@/modules/guida/start-card";
 import { PdfLink } from "@/modules/invio/pdf-link";
-import { logoQuery, meQuery, overviewQuery, ratedQuery, searchQuery, sentCountQuery } from "@/modules/memoria/queries";
+import { logoQuery, meQuery, profileQuery, sessionQuery, overviewQuery, ratedQuery, searchQuery, sentCountQuery } from "@/modules/memoria/queries";
 import { Waiting } from "@/modules/memoria/waiting";
 import { InspectionLink, usePrefetchInspections } from "@/modules/memoria/prefetch";
 import { RATING_PROMPT, showRating } from "@/modules/pareri/rating";
@@ -52,6 +52,12 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
   const overview = useMemo(() => (rows ? overviewFrom(rows) : null), [rows]);
   // Le schede dei lavori piu' recenti si preparano in sottofondo: toccandoli compaiono subito.
   usePrefetchInspections(useMemo(() => rows?.inspections.map((i) => i.id) ?? [], [rows]));
+  // Anche il profilo completo: Impostazioni e le sue pagine si aprono subito.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void queryClient.prefetchQuery(profileQuery);
+    void queryClient.prefetchQuery(sessionQuery);
+  }, [queryClient]);
 
   if (!overview || meRes.isPending) return <Waiting error={overviewRes.isError && !rows} />;
 

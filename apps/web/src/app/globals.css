@@ -1602,90 +1602,6 @@ audio {
   }
 }
 
-/* ===== Sagoma di caricamento ===== */
-.skeleton {
-  display: grid;
-  gap: 12px;
-  /* Subito, senza vuoto prima: vuoto → sagoma → contenuto sembrava uno sfarfallio. */
-  animation: sk-in 0.15s ease-out;
-}
-
-.sk {
-  background: var(--tile);
-  border-radius: var(--r);
-}
-
-.sk-hero {
-  height: 150px;
-  background: var(--hero);
-}
-
-.sk-list {
-  padding: 6px 16px;
-}
-
-.sk-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-}
-
-.sk-row + .sk-row {
-  border-top: 1px solid var(--line);
-}
-
-.sk-dot {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--tile2);
-}
-
-.sk-lines {
-  display: grid;
-  gap: 8px;
-  flex: 1;
-}
-
-.sk-line {
-  height: 12px;
-  width: 70%;
-  border-radius: 6px;
-  background: var(--tile2);
-  animation: sk-pulse 1.4s ease-in-out infinite;
-}
-
-.sk-line.short {
-  width: 40%;
-}
-
-@keyframes sk-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes sk-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation-duration: 0s;
-  }
-  .sk-line {
-    animation: none;
-  }
-}
-
 /* ===== Home, Attivita', Statistiche ===== */
 
 .stack-xs {
@@ -5204,6 +5120,41 @@ input.switch:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .waiting-mark {
+    animation: none;
+  }
+}
+
+/* ===== "Sto leggendo il vocale…" nel riquadro Da completare: righe che pulsano mentre l'AI lavora ===== */
+.sk-lines {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+
+.sk-line {
+  height: 12px;
+  width: 70%;
+  border-radius: 6px;
+  background: var(--tile2);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-line.short {
+  width: 40%;
+}
+
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-line {
     animation: none;
   }
 }

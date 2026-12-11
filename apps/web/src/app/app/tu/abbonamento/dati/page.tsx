@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { BillingForm } from "@/modules/abbonamento/billing-form";
 import { loadBillingDetails } from "@/modules/abbonamento/details-server";
 import { SubHeader } from "@/modules/tu/sub-header";
@@ -16,7 +16,7 @@ export default function BillingDetailsPage({ searchParams }: { searchParams: Sea
   return (
     <main className="page">
       <SubHeader title="Dati di fatturazione" />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
+      <Suspense fallback={<Waiting />}>
         <Details searchParams={searchParams} />
       </Suspense>
     </main>

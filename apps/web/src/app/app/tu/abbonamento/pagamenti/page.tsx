@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { getBillingEnv, loadPayments, type StripePayment } from "@/lib/stripe";
 import { createClient, sessionUser } from "@/lib/supabase/server";
 import { Icon } from "@/modules/aspetto/icons";
-import { PageSkeleton } from "@/modules/aspetto/page-skeleton";
+import { Waiting } from "@/modules/memoria/waiting";
 import { day } from "@/modules/abbonamento/access";
 import { byYear, mergePayments, type Payment } from "@/modules/abbonamento/payments";
 import { euroCents } from "@/modules/abbonamento/plan";
@@ -15,7 +15,7 @@ export default function PaymentsPage() {
   return (
     <main className="page">
       <SubHeader title="Pagamenti e fatture" />
-      <Suspense fallback={<PageSkeleton rows={4} />}>
+      <Suspense fallback={<Waiting />}>
         <Payments />
       </Suspense>
     </main>
