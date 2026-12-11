@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFlusher, type NoteStore, type PendingNote, withLegacy } from "./queue";
+import { createFlusher, type NoteStore, type PendingNote } from "./queue";
 
 function note(id: string, createdAt: number): PendingNote {
   return {
@@ -76,48 +76,5 @@ describe("createFlusher", () => {
     const result = await flush();
     expect(result.sent).toEqual(["a"]);
     expect(store.items.size).toBe(0);
-  });
-});
-
-describe("withLegacy", () => {
-  const broken: NoteStore = {
-    put: async () => Promise.reject(new Error("no")),
-    getAll: async () => Promise.reject(new Error("no")),
-    remove: async () => Promise.reject(new Error("no")),
-  };
-
-  it("invia anche i vocali rimasti nel database vecchio e li toglie da lì", async () => {
-    const current = memoryStore([note("b", 2)]);
-    const legacy = memoryStore([note("a", 1)]);
-    const result = await createFlusher(withLegacy(current, legacy), async () => undefined)();
-    expect(result.sent).toEqual(["a", "b"]);
-    expect(current.items.size).toBe(0);
-    expect(legacy.items.size).toBe(0);
-  });
-
-  it("un vocale vecchio che fallisce passa nel nuovo, senza doppioni", async () => {
-    const current = memoryStore();
-    const legacy = memoryStore([note("a", 1)]);
-    const store = withLegacy(current, legacy);
-    await createFlusher(store, async () => Promise.reject(new Error("rete")))();
-    const all = await store.getAll();
-    expect(all.map((n) => [n.id, n.attempts])).toEqual([["a", 1]]);
-    await createFlusher(store, async () => undefined)();
-    expect(current.items.size + legacy.items.size).toBe(0);
-  });
-
-  it("scrive solo nel nuovo", async () => {
-    const current = memoryStore();
-    const legacy = memoryStore();
-    await withLegacy(current, legacy).put(note("a", 1));
-    expect([current.items.size, legacy.items.size]).toEqual([1, 0]);
-  });
-
-  it("database vecchio illeggibile: vale vuoto e non blocca la coda", async () => {
-    const current = memoryStore([note("a", 1)]);
-    const store = withLegacy(current, broken);
-    expect((await store.getAll()).map((n) => n.id)).toEqual(["a"]);
-    await store.remove("a");
-    expect(current.items.size).toBe(0);
   });
 });

@@ -25,7 +25,7 @@
 
 ## Quando conviene (nessuna fretta)
 
-- **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme` (la vecchia del tema si legge ancora). La coda dei vocali e delle foto è passata al database `dexsite`; quello vecchio `cantiere` si legge ancora finché si svuota, senza copiare nulla (`withLegacy`). Quando nessuno avrà più vocali in coda col nome vecchio si potrà togliere la lettura.
+- **Fatto il 2026-12-11**: chiavi del telefono `dexsite:nav` e `dexsite-theme`, e database della coda dei vocali e delle foto `dexsite`. Cambiati senza leggere i nomi vecchi: non c'erano vocali veri in coda né utenti da tenere; sui telefoni di prova il tema torna Grafite una volta e il vecchio database `cantiere` resta lì vuoto e inutilizzato.
 - **Da fare tutto insieme, perché si rompe il login altrimenti** (nessuno strumento qui può farlo, va dal pannello): rinominare il progetto Vercel in `dexsite`, poi nello stesso momento Supabase › Authentication › URL (produzione e prova) col nuovo indirizzo, poi `capacitor.config.ts`, i 4 modelli in `supabase/templates/` (logo) da reincollare nel pannello, e i documenti. Rinominare il progetto Supabase `cantiere` in `dexsite` (Settings › General) si può fare subito, senza rischi: l'id non cambia.
 - **Nomi interni**: cartella del progetto e repository GitHub (`sopralluogo`, da rinominare `dexsite` dalle impostazioni di GitHub; Vercel resta collegato). Non li vede nessuno; rinominarli tocca deploy e collegamenti, quindi solo se servirà.
 - **Immagine per la condivisione del link** (anteprima su WhatsApp quando si manda l'indirizzo del sito): oggi non c'è; da fare con la pagina di presentazione.

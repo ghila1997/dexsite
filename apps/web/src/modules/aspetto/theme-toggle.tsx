@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { LEGACY_THEME_STORAGE_KEY, THEME_STORAGE_KEY } from "./boot";
+import { THEME_STORAGE_KEY } from "./boot";
 import { Icon } from "./icons";
 import { DEFAULT_BG, otherBg, parseBg, resolveTheme, themeCss, type ThemeBg } from "./theme";
 import { setBarColor } from "./theme-sync";
@@ -22,7 +22,7 @@ function readCurrent(): ThemeBg {
   if (current) return current;
   try {
     // Prima che arrivi il profilo: il tema ricordato sul telefono, lo stesso che ha applicato lo script di avvio.
-    const stored = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem(LEGACY_THEME_STORAGE_KEY) || "null") as { bg?: unknown } | null;
+    const stored = JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) || "null") as { bg?: unknown } | null;
     return parseBg(stored?.bg);
   } catch {
     return DEFAULT_BG;
