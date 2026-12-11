@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { parseDecimal } from "@/modules/prezzi/format";
@@ -21,7 +21,7 @@ const show = (n: number | null) => (n !== null ? String(n).replace(".", ",") : "
  * il costo serve solo per il margine.
  */
 export function LaborRatesForm({ ownerId, initial }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [rounding, setRounding] = useState<Rounding>(initial.rounding);
 
@@ -43,7 +43,7 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
       .eq("owner_id", ownerId);
     if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
     setMessage({ ok: true, text: "Salvato. Si applica ai preventivi non ancora inviati." });
-    router.refresh();
+    refreshData();
   }
 
   return (

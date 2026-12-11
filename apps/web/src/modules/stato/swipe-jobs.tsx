@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useMemo, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmView } from "@/modules/aspetto/action-pop";
@@ -26,7 +26,7 @@ export type SwipeJob = {
  * con il riepilogo, come «⋯› Elimina sopralluogo». Niente "Annulla" dopo: non si recupera.
  */
 export function SwipeJobList({ jobs, className }: { jobs: SwipeJob[]; className: string }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [asking, setAsking] = useState<{ job: SwipeJob; place: Place } | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const shown = jobs.filter((j) => !gone.has(j.id));
@@ -43,10 +43,10 @@ export function SwipeJobList({ jobs, className }: { jobs: SwipeJob[]; className:
       run: async () => {
         await forgetPending(await deleteInspection(createClient(), id));
         setGone((s) => new Set(s).add(id));
-        router.refresh();
+        refreshData();
       },
     };
-  }, [asking, router]);
+  }, [asking, refreshData]);
 
   const gestures = useRowGestures({
     ids: shown.map((j) => j.id),

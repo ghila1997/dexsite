@@ -1,7 +1,7 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -31,7 +31,7 @@ const SAVE_ERROR = "Impossibile salvare. Controlla la connessione e riprova.";
  * facoltativi). Scelto un sopralluogo, il cliente e' il suo; scelto un cliente, i sopralluoghi sono i suoi.
  */
 export function TaskSheet({ clients, jobs, today, task, onClose }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [title, setTitle] = useState(task?.title ?? "");
   const [clientId, setClientId] = useState<string>(task?.clientId ?? "");
   const [inspectionId, setInspectionId] = useState<string>(task?.inspectionId ?? "");
@@ -89,7 +89,7 @@ export function TaskSheet({ clients, jobs, today, task, onClose }: Props) {
       await rememberRemoved(db, task.inspectionId, "tasks", task.title).catch(() => undefined);
     }
     onClose();
-    router.refresh();
+    refreshData();
   }
 
   async function remove() {
@@ -102,7 +102,7 @@ export function TaskSheet({ clients, jobs, today, task, onClose }: Props) {
       return setError((e as Error).message);
     }
     onClose();
-    router.refresh();
+    refreshData();
   }
 
   const heading = task ? "Attività" : "Nuova attività";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { addDays, dueLabel, romeDay } from "@/modules/stato/due";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -64,7 +65,7 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers, locked = false, lockedNotice }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
   const [groupBy, setGroupBy] = useState<"none" | "room">("none");
@@ -100,7 +101,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       .update(touched ? { ...patch, touched: true } : patch)
       .eq("id", id);
     if (err) return setError("Impossibile salvare la modifica. Riprova.");
-    router.refresh();
+    refreshData();
   }
 
   // Gesti: righe eliminate e nuovo ordine mostrati subito, prima che la pagina si ricarichi.
@@ -126,7 +127,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       setPlaced(null);
       return setError("Impossibile spostare la riga. Riprova.");
     }
-    router.refresh();
+    refreshData();
   }
 
   // Scorri a sinistra su una riga o una nota: prima la conferma, sotto la riga, come per ogni eliminazione.
@@ -145,10 +146,10 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       run: async () => {
         await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
         setHidden((h) => new Set(h).add(item.id));
-        router.refresh();
+        refreshData();
       },
     };
-  }, [asking, inspectionId, router]);
+  }, [asking, inspectionId, refreshData]);
 
   /** Azioni dello scorrimento per zona; sui Lavori di un preventivo bloccato niente. */
   function swipeFor(item: DocItem): { left: SwipeAction | null; right: SwipeAction | null } {
@@ -215,7 +216,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       setError("Impossibile aggiungere la riga. Riprova.");
       return false;
     }
-    router.refresh();
+    refreshData();
     return true;
   }
 
@@ -317,7 +318,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       onUnlinkCatalog={() => unlinkCatalog(item)}
       onDelete={async () => {
         await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
-        router.refresh();
+        refreshData();
       }}
     />
   );

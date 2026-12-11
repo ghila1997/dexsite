@@ -1,15 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useEffect } from "react";
 
 /** Ricarica i dati della pagina ogni pochi secondi finche' c'e' qualcosa in elaborazione. */
 export function AutoRefresh({ active, everyMs = 4000 }: { active: boolean; everyMs?: number }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(() => router.refresh(), everyMs);
+    const timer = setInterval(() => refreshData(), everyMs);
     return () => clearInterval(timer);
-  }, [active, everyMs, router]);
+  }, [active, everyMs, refreshData]);
   return null;
 }

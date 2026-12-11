@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { cleanTitle, TITLE_MAX } from "./title";
@@ -10,7 +10,7 @@ import { cleanTitle, TITLE_MAX } from "./title";
  * Scritto a mano diventa "user" e l'AI non lo tocca più; svuotato torna libero per l'AI.
  */
 export function TitleEdit({ inspectionId, title, provisional }: { inspectionId: string; title: string | null; provisional: boolean }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(provisional ? "" : (title ?? ""));
   const [saving, setSaving] = useState(false);
@@ -32,7 +32,7 @@ export function TitleEdit({ inspectionId, title, provisional }: { inspectionId: 
     setSaving(false);
     if (err || data !== true) return setError(true);
     setEditing(false);
-    router.refresh();
+    refreshData();
   }
 
   if (!editing) {

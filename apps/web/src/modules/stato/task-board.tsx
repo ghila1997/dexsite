@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
@@ -28,7 +28,7 @@ type Props = {
 
 /** Le attivita' per giorno (Scadute, Oggi, Domani, Piu' avanti, Senza data), il + per aggiungerne una e il pannello. */
 export function TaskBoard({ tasks, done, clients, jobs, today, empty, firstTime }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [error, setError] = useState(false);
   const { show: showUndo, toast } = useUndo();
@@ -41,7 +41,7 @@ export function TaskBoard({ tasks, done, clients, jobs, today, empty, firstTime 
     setError(false);
     const { error: err } = await createClient().from("inspection_items").update(patch).eq("id", id);
     if (err) setError(true);
-    router.refresh();
+    refreshData();
     return !err;
   }
 

@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
-import { createClient } from "@/lib/supabase/server";
-import { romeDay } from "@/modules/stato/due";
+import type { ReactNode } from "react";
 import { RecordFab } from "./record-fab";
+import { UrgentBadge } from "./urgent-badge";
 
 export type Section = "home" | "attivita" | "clienti" | "listino";
 
@@ -68,23 +67,6 @@ function NavLink({ it, on, badge }: { it: (typeof ITEMS)[number]; on: boolean; b
   );
 }
 
-/** Attivita' aperte scadute o per oggi (ora italiana): il numero rosso su "Attivita'". */
-async function UrgentBadge() {
-  const supabase = await createClient();
-  const { count } = await supabase
-    .from("inspection_items")
-    .select("id", { count: "exact", head: true })
-    .eq("zone", "tasks")
-    .eq("done", false)
-    .lte("due_date", romeDay(new Date()));
-  if (!count) return null;
-  return (
-    <span className="nav-badge" aria-label={`${count} da fare entro oggi`}>
-      {count > 9 ? "9+" : count}
-    </span>
-  );
-}
-
 /**
  * Barra in basso delle pagine principali: due voci per lato e, al centro, il microfono per un nuovo sopralluogo.
  * Impostazioni si apre dall'ingranaggio della Home; nel sopralluogo e nel preventivo il suo posto va a "Registra vocale".
@@ -96,11 +78,7 @@ export function BottomNav({ active }: { active: Section | null }) {
       <NavLink
         it={ITEMS[1]}
         on={active === ITEMS[1].key}
-        badge={
-          <Suspense fallback={null}>
-            <UrgentBadge />
-          </Suspense>
-        }
+        badge={<UrgentBadge />}
       />
       <span className="nav-fab-slot">
         <RecordFab />

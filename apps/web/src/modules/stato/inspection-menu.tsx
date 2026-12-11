@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/modules/aspetto/sheet";
@@ -44,6 +45,7 @@ export function reopenConfirm(inspectionId: string, quoteSent: boolean, clientNa
 /** Menu «⋯» del sopralluogo: Cambia cliente (se modificabile), Modifica il preventivo (se bloccato), Elimina. */
 export function InspectionMenu({ inspectionId, closed, clientId, address, coords, quoteSent, clientName, backHref }: Props) {
   const router = useRouter();
+  const refreshData = useRefreshData();
   const [pick, setPick] = useState<{ step: "client" | "address"; clients: PickClient[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function InspectionMenu({ inspectionId, closed, clientId, address, coords
     const err = await assignInspection(inspectionId, id, value, point);
     if (err) return err;
     setPick(null);
-    router.refresh();
+    refreshData();
     return null;
   }
 
@@ -73,7 +75,7 @@ export function InspectionMenu({ inspectionId, closed, clientId, address, coords
       err = e || !data || data.length === 0 ? "Impossibile salvare l'indirizzo. Riprova." : null;
       if (!err) {
         setPick(null);
-        router.refresh();
+        refreshData();
       }
     }
     setBusy(false);
@@ -94,7 +96,7 @@ export function InspectionMenu({ inspectionId, closed, clientId, address, coords
       label: "Modifica il preventivo",
       hint: "Sblocca righe, prezzi e vocali",
       icon: "unlock",
-      confirm: reopenConfirm(inspectionId, quoteSent, clientName, () => router.refresh()),
+      confirm: reopenConfirm(inspectionId, quoteSent, clientName, () => refreshData()),
     });
   actions.push({
     key: "delete",
@@ -111,7 +113,7 @@ export function InspectionMenu({ inspectionId, closed, clientId, address, coords
         const gone = await deleteInspection(createClient(), inspectionId);
         await forgetPending(gone);
         router.replace(backHref);
-        router.refresh();
+        refreshData();
       },
     },
   });

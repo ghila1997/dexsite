@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -22,6 +23,7 @@ const INSPECTION = /^\/app\/sopralluoghi\/([0-9a-f-]{36})$/;
  */
 export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideStep }) {
   const router = useRouter();
+  const refreshData = useRefreshData();
   const pathname = usePathname();
   const [step, setStep] = useState<GuideStep>(initial);
   const [shown, setShown] = useState<Shown>({ view: null, box: null, host: null });
@@ -120,7 +122,7 @@ export function Guide({ ownerId, initial }: { ownerId: string; initial: GuideSte
   };
 
   const skip = () => {
-    void go("finished").then(() => router.refresh());
+    void go("finished").then(() => refreshData());
   };
 
   if (step === "welcome" && pathname === "/app") return <Welcome onStart={() => void go("record")} onLater={skip} />;
@@ -237,7 +239,7 @@ function Welcome({ onStart, onLater }: { onStart: () => void; onLater: () => voi
 }
 
 function Done({ inspectionId, onKeep }: { inspectionId: string; onKeep: () => void }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,7 +252,7 @@ function Done({ inspectionId, onKeep }: { inspectionId: string; onKeep: () => vo
       const gone = await deleteInspection(createClient(), inspectionId);
       await forgetPending(gone);
       onKeep();
-      router.refresh();
+      refreshData();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossibile eliminare. Riprova.");
       setBusy(false);

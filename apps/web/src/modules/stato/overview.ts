@@ -1,5 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { rowToDocItem } from "@/modules/documento/server";
+import { rowToDocItem } from "@/modules/documento/rows";
 import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
 import { settingsFor, type ProfilePricing } from "@/modules/preventivo/settings";
 import { jobTitle, provisionalTitle } from "./title";
@@ -78,7 +78,8 @@ export type Task = {
 /** Un'attivita' libera come la restituisce il database, con il cliente incorporato. */
 export type RawFreeTask = ItemRow & { clients: { id: string; name: string } | null };
 
-const PROCESSING = ["pending", "transcribing", "extracting"];
+/** Stati di un vocale ancora in lavorazione. */
+export const PROCESSING = ["pending", "transcribing", "extracting"];
 
 export function buildOverview(
   inspections: RawInspection[],

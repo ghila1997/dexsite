@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { clearStoredTheme } from "@/modules/aspetto/boot";
 import { Icon } from "@/modules/aspetto/icons";
+import { idbBackend } from "@/modules/memoria/idb-backend";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -11,6 +12,8 @@ export function LogoutButton() {
     await createClient().auth.signOut();
     // Il prossimo che entra da questo telefono non deve vedere i colori di chi e' uscito.
     clearStoredTheme();
+    // ...ne' i suoi dati salvati nel telefono.
+    await idbBackend.del().catch(() => undefined);
     document.documentElement.removeAttribute("style");
     router.replace("/login");
     router.refresh();

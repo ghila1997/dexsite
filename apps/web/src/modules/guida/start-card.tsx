@@ -1,7 +1,7 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -9,7 +9,7 @@ import type { StartItem } from "./start";
 
 /** "Per iniziare" in Home: le caselle si spuntano da sole; la X lo chiude per sempre. */
 export function StartCard({ ownerId, items }: { ownerId: string; items: StartItem[] }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [gone, setGone] = useState(false);
   if (gone) return null;
   const done = items.filter((i) => i.done).length;
@@ -17,7 +17,7 @@ export function StartCard({ ownerId, items }: { ownerId: string; items: StartIte
   async function close() {
     setGone(true);
     await createClient().from("profiles").update({ start_hidden: true }).eq("owner_id", ownerId);
-    router.refresh();
+    refreshData();
   }
 
   return (

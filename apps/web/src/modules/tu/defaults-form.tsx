@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { PriceLevel } from "@/modules/preventivo/price-view";
@@ -27,7 +27,7 @@ const text = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
  * Si copiano nel preventivo quando nasce; per un cliente diverso si cambiano dal pannello d'invio.
  */
 export function DefaultsForm({ ownerId, initial }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [mode, setMode] = useState<GroupMode>(initial.groupMode);
   const [level, setLevel] = useState<PriceLevel>(initial.priceLevel);
@@ -52,7 +52,7 @@ export function DefaultsForm({ ownerId, initial }: Props) {
       .eq("owner_id", ownerId);
     if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
     setMessage({ ok: true, text: "Salvato. Vale per i nuovi preventivi; quelli esistenti non cambiano." });
-    router.refresh();
+    refreshData();
   }
 
   return (

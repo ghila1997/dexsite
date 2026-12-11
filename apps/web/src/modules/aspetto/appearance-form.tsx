@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import {
@@ -21,7 +21,7 @@ const START_CUSTOM = ACCENT_SETS.blu.base;
 
 /** Impostazioni → Aspetto. La scelta si vede subito su tutta la pagina; resta solo con "Salva". */
 export function AppearanceForm({ ownerId, initial }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [bg, setBg] = useState<ThemeBg>(initial.bg);
   const [accent, setAccent] = useState<string>(initial.accent);
   const [custom, setCustom] = useState<string>(isAccentKey(initial.accent) ? START_CUSTOM : initial.accent);
@@ -64,7 +64,7 @@ export function AppearanceForm({ ownerId, initial }: Props) {
     if (error) return setMessage({ ok: false, text: "Impossibile salvare l'aspetto. Riprova." });
     setSaved({ bg, accent });
     setMessage({ ok: true, text: "Salvato su tutti i tuoi dispositivi." });
-    router.refresh();
+    refreshData();
   }
 
   function pickCustom(value: string) {

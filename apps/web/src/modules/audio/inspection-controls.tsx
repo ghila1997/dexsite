@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useCallback, useEffect, useState } from "react";
 import { idbNoteStore } from "./idb-store";
 import type { PendingNote } from "./queue";
@@ -41,17 +41,17 @@ type Props = {
  * coda offline (i vocali partono appena c'e' rete) e invio del preventivo, che lo blocca.
  */
 export function InspectionControls({ ownerId, inspectionId, status, assigned, processing, clientName, quote }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [pending, setPending] = useState(0);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const refreshPending = useCallback(async () => setPending(await pendingCount(inspectionId)), [inspectionId]);
 
   const sync = useCallback(async () => {
-    const result = await syncNotes(() => router.refresh());
+    const result = await syncNotes(() => refreshData());
     await refreshPending();
-    if (result.sent.length > 0) router.refresh();
-  }, [refreshPending, router]);
+    if (result.sent.length > 0) refreshData();
+  }, [refreshPending, refreshData]);
 
   const onDone = useCallback(
     async (r: Recorded) => {
@@ -131,7 +131,7 @@ export function InspectionControls({ ownerId, inspectionId, status, assigned, pr
               <ConfirmButton
                 title="Preventivo bloccato"
                 className="dock-mic locked"
-                confirm={reopenConfirm(inspectionId, quote.sent, clientName, () => router.refresh())}
+                confirm={reopenConfirm(inspectionId, quote.sent, clientName, () => refreshData())}
               >
                 <Icon name="lock" size={28} />
                 <span className="sr-only">Preventivo bloccato: tocca per modificarlo</span>

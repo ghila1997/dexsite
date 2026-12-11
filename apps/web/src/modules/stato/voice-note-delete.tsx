@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import { Icon } from "@/modules/aspetto/icons";
@@ -8,7 +8,7 @@ import { deleteVoiceNote, summarizeVoiceNote, voiceNoteLines } from "./remove";
 
 /** Cestino accanto a un vocale: toglie audio, trascrizione e le voci nate da lui non corrette a mano. */
 export function VoiceNoteDelete({ noteId, label }: { noteId: string; label: string }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   return (
     <ConfirmButton
       title={label}
@@ -20,7 +20,7 @@ export function VoiceNoteDelete({ noteId, label }: { noteId: string; label: stri
         footnote: "Non si può annullare.",
         run: async () => {
           await deleteVoiceNote(createClient(), noteId);
-          router.refresh();
+          refreshData();
         },
       }}
     >

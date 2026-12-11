@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
@@ -44,7 +44,7 @@ type ProviderProps = {
  * Una foto in coda si vede subito; sparisce dalla coda quando il server la restituisce.
  */
 export function PhotosProvider({ inspectionId, ownerId, initial, canAdd, voci, children }: ProviderProps) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [local, setLocal] = useState<{ p: PendingPhoto; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function PhotosProvider({ inspectionId, ownerId, initial, canAdd, voci, c
     if (unreadable > 0) setError(unreadable === 1 ? "Impossibile leggere la foto." : `Impossibile leggere ${unreadable} foto.`);
     else if (list.length > room) setError(`Massimo ${MAX_PER_ITEM} foto per riga: aggiunte ${room}.`);
     const r = await syncPhotos();
-    if (r.sent.length > 0) router.refresh();
+    if (r.sent.length > 0) refreshData();
   }
 
   const viewed = photos.find((p) => p.id === viewing) ?? null;
@@ -110,7 +110,7 @@ export function PhotosProvider({ inspectionId, ownerId, initial, canAdd, voci, c
           onClose={() => setViewing(null)}
           onChanged={() => {
             setViewing(null);
-            router.refresh();
+            refreshData();
           }}
         />
       )}

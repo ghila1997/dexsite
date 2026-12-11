@@ -5178,3 +5178,27 @@ input.switch:focus-visible {
 .app-foot-links a {
   color: var(--ink2);
 }
+
+/* ===== Attesa senza sagoma (dati non ancora sul telefono) ===== */
+.waiting {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+}
+
+.waiting-mark {
+  opacity: 0.5;
+  animation: waiting-in 0.4s ease-out;
+}
+
+@keyframes waiting-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-mark {
+    animation: none;
+  }
+}

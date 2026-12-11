@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 
 /** Spunta di un'attivita' (riga `inspection_items` della zona attivita'). Si vede subito, poi si salva. */
 export function TaskTick({ id, title, done }: { id: string; title: string; done: boolean }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [checked, setChecked] = useState(done);
   const [error, setError] = useState(false);
 
@@ -18,7 +18,7 @@ export function TaskTick({ id, title, done }: { id: string; title: string; done:
       setChecked(!next);
       return setError(true);
     }
-    router.refresh();
+    refreshData();
   }
 
   return (

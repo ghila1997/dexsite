@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { createClient } from "@/lib/supabase/browser";
 import { ConfirmButton } from "@/modules/aspetto/action-pop";
 import type { currentPricingPatch } from "./settings";
@@ -10,7 +10,7 @@ import type { currentPricingPatch } from "./settings";
  * qui l'artigiano sceglie se passare ai prezzi di oggi (poi lo rimanda al cliente).
  */
 export function RepriceNotice({ quoteId, patch }: { quoteId: string; patch: ReturnType<typeof currentPricingPatch> }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   return (
     <div className="stack-xs">
       <p className="muted">Prezzi del profilo modificati dopo l&apos;invio: questo preventivo mantiene quelli applicati all&apos;invio.</p>
@@ -25,7 +25,7 @@ export function RepriceNotice({ quoteId, patch }: { quoteId: string; patch: Retu
           run: async () => {
             const { error } = await createClient().from("quotes").update(patch).eq("id", quoteId);
             if (error) throw new Error("Impossibile salvare. Riprova.");
-            router.refresh();
+            refreshData();
           },
         }}
       >

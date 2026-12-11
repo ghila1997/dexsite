@@ -1,7 +1,7 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -98,7 +98,7 @@ function BlockedSheet({ blockers, inspectionId, onClose }: { blockers: SendBlock
 }
 
 function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, onClose }: Props & { inspectionId?: string; onClose: () => void }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [ready, setReady] = useState<Ready | null>(null);
   // L'oggetto scritto nel PDF ("" se il lavoro non ha ancora un titolo); resta visibile mentre il PDF si rifa'.
   const [subject, setSubject] = useState<string | null>(null);
@@ -132,7 +132,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
         setReady({ file, url, canShare });
         setSubject(subject);
         // Il numero appena assegnato si vede anche nella pagina.
-        router.refresh();
+        refreshData();
       } catch {
         if (alive) setFailed(true);
       }
@@ -142,14 +142,14 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = null;
     };
-  }, [quoteId, attempt, router]);
+  }, [quoteId, attempt, refreshData]);
 
   async function markSent() {
     setBusy(true);
     const res = await fetch(`/api/quotes/${quoteId}/sent`, { method: "POST" }).catch(() => null);
     setBusy(false);
     if (!res?.ok) return setMsg("Preventivo inviato, ma impossibile aggiornarne lo stato. Impostalo a «Inviato» dallo stato del preventivo.");
-    router.refresh();
+    refreshData();
     onClose();
   }
 
@@ -190,7 +190,7 @@ function SendSheet({ quoteId, inspectionId, warnings, missingBusiness, options, 
             subject={subject}
             onSaved={() => {
               // L'oggetto e' scritto nel PDF: si rifa'.
-              router.refresh();
+              refreshData();
               setReady(null);
               setFailed(false);
               setAttempt((n) => n + 1);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/database.types";
@@ -86,7 +86,7 @@ export function QuoteOptions(p: QuoteOptionsProps) {
 }
 
 function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults, excludedCount, onDone }: QuoteOptionsProps & { kind: Kind; onDone: () => void }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,7 +102,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     const { error: err } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
     if (err) return setError("Impossibile salvare. Riprova.");
-    router.refresh();
+    refreshData();
     onDone();
   }
 
@@ -113,7 +113,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     setBusy(false);
     if (err) return setError("Impossibile salvare il predefinito. Riprova.");
     setNote("Salvato come predefinito per i prossimi preventivi.");
-    router.refresh();
+    refreshData();
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {

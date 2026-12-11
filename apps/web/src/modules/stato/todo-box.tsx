@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -33,7 +33,7 @@ type Props = {
  * solo righe grigie, poi tutto insieme. Completati entrambi sparisce: nome e indirizzo restano sotto il titolo.
  */
 export function TodoBox({ inspectionId, state, address, coords }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [clients, setClients] = useState<PickClient[] | null>(null);
   const [locating, setLocating] = useState<{ accuracy: number | null } | null>(null);
   const [found, setFound] = useState<Found | null>(null);
@@ -49,7 +49,7 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
     const err = await assignInspection(inspectionId, clientId, addr, c);
     if (err) return err;
     setClients(null);
-    router.refresh();
+    refreshData();
     return null;
   }
 
@@ -82,7 +82,7 @@ export function TodoBox({ inspectionId, state, address, coords }: Props) {
     setBusy(false);
     if (err || !data || data.length === 0) return setError("Impossibile salvare l'indirizzo. Riprova.");
     setFound(null);
-    router.refresh();
+    refreshData();
   }
 
   async function here() {

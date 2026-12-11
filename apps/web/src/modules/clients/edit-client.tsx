@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -15,6 +16,7 @@ type Props = { client: ClientValues & { id: string; name: string } };
 /** Matita in alto nella scheda cliente: l'anagrafica in un pannello dal basso. */
 export function EditClientButton({ client }: Props) {
   const router = useRouter();
+  const refreshData = useRefreshData();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export function EditClientButton({ client }: Props) {
     setBusy(false);
     if (err) return setError("Impossibile salvare. Riprova.");
     setOpen(false);
-    router.refresh();
+    refreshData();
   }
 
   return (
@@ -63,7 +65,7 @@ export function EditClientButton({ client }: Props) {
                 run: async () => {
                   await forgetPending(await deleteClient(createClient(), client.id));
                   router.replace("/app/clienti");
-                  router.refresh();
+                  refreshData();
                 },
               }}
             >

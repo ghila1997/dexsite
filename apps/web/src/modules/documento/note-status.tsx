@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useEffect, useRef } from "react";
 import { requestProcessing } from "./process-client";
 
@@ -14,15 +14,15 @@ const LABELS: Record<string, string> = {
 type Props = { id: string; status: string; error: string | null };
 
 export function NoteStatus({ id, status, error }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const started = useRef(false);
 
   // Un vocale ancora "in attesa" (richiesta persa, pagina riaperta) riparte da solo, una volta.
   useEffect(() => {
     if (status !== "pending" || started.current) return;
     started.current = true;
-    void requestProcessing([id]).then(() => router.refresh());
-  }, [id, status, router]);
+    void requestProcessing([id]).then(() => refreshData());
+  }, [id, status, refreshData]);
 
   if (status === "error") {
     return (
@@ -33,7 +33,7 @@ export function NoteStatus({ id, status, error }: Props) {
         <button
           type="button"
           className="secondary"
-          onClick={() => void requestProcessing([id]).then(() => router.refresh())}
+          onClick={() => void requestProcessing([id]).then(() => refreshData())}
         >
           Riprova
         </button>

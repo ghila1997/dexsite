@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -18,6 +19,7 @@ type Props = {
 
 export function NewClientForm({ assignTo, defaults, keepAddress, startInspection }: Props = {}) {
   const router = useRouter();
+  const refreshData = useRefreshData();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +48,7 @@ export function NewClientForm({ assignTo, defaults, keepAddress, startInspection
         return setError("Cliente salvato, ma non collegato al sopralluogo. Assegnalo dal sopralluogo.");
       }
       router.replace(`/app/sopralluoghi/${assignTo}`);
-      router.refresh();
+      refreshData();
       return;
     }
     if (startInspection) {
@@ -60,11 +62,11 @@ export function NewClientForm({ assignTo, defaults, keepAddress, startInspection
         return setError("Cliente salvato, ma il sopralluogo non si è aperto. Aprilo dalla scheda del cliente.");
       }
       router.replace(`/app/sopralluoghi/${insp.id}`);
-      router.refresh();
+      refreshData();
       return;
     }
     router.replace(`/app/clienti/${created.id}`);
-    router.refresh();
+    refreshData();
   }
 
   return (

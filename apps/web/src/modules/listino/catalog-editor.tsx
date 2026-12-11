@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshData } from "@/modules/memoria/refresh";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -125,7 +126,7 @@ export function entryPriceText(e: CatalogEntry): { text: string; missing: boolea
 }
 
 function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [kind, setKind] = useState<ItemKind>(entry?.kind ?? "work");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -148,7 +149,7 @@ function EntryForm({ entry, onDone }: { entry?: CatalogEntry; onDone: () => void
     setBusy(false);
     if (err) return setError(messageFor(err.code));
     onDone();
-    router.refresh();
+    refreshData();
   }
 
   return (
@@ -232,6 +233,7 @@ type Rates = { hourlyRate: number | null; dailyRate: number | null };
 
 export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rates: Rates }) {
   const router = useRouter();
+  const refreshData = useRefreshData();
   const [filter, setFilter] = useState<ItemKind | "all">("all");
   const [query, setQuery] = useState("");
   const params = useSearchParams();
@@ -249,7 +251,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
     const { error: err } = await createClient().from("catalog_items").delete().eq("id", entry.id);
     if (err) throw new Error("Impossibile eliminare. Riprova.");
     closeEntry();
-    router.refresh();
+    refreshData();
   }
 
   const present = PICK_KINDS.filter((k) => entries.some((e) => pickKind(e.kind) === k));

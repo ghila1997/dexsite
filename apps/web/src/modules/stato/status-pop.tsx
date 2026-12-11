@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { ChoiceList } from "@/modules/aspetto/choice-pop";
@@ -15,7 +15,7 @@ type Props = { quoteId: string; status: QuoteStatus; lostReason: LostReason | nu
  * "Perso" chiede il motivo nello stesso riquadro. Con la condivisione dall'app "Inviato" scatta da solo.
  */
 export function StatusPop({ quoteId, status, lostReason }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const btn = useRef<HTMLButtonElement>(null);
   const { place, open, close } = usePopPlace(btn);
   const [askReason, setAskReason] = useState(false);
@@ -34,7 +34,7 @@ export function StatusPop({ quoteId, status, lostReason }: Props) {
     const { error: err } = await createClient().from("quotes").update(statusPatch(next, why, new Date())).eq("id", quoteId);
     setBusy(false);
     if (err) return setError(true);
-    router.refresh();
+    refreshData();
   }
 
   const label = status === "lost" && lostReason ? `Rifiutato · ${LOST_REASON_LABEL[lostReason]}` : STATUS_LABEL[status];

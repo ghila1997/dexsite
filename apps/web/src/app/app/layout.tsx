@@ -6,10 +6,11 @@ import { GuideLoader } from "@/modules/guida/server";
 import { ReturningMark } from "@/modules/auth/returning";
 import { ErrorCatcher } from "@/modules/pareri/catcher";
 import { FeedbackHost } from "@/modules/pareri/feedback-host";
+import { MemoryProvider } from "@/modules/memoria/provider";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <MemoryProvider>
       <Suspense fallback={null}>
         <ThemeStyle />
       </Suspense>
@@ -26,6 +27,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Suspense>
       <FeedbackHost />
       <ReturningMark />
-    </>
+    </MemoryProvider>
   );
 }

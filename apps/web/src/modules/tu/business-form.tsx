@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { LOGO_MAX_BYTES, LOGO_TYPES, logoExt, parseBusiness, type BusinessFields } from "./business";
@@ -9,7 +9,7 @@ type Props = { ownerId: string; initial: BusinessFields; logoUrl: string | null;
 
 /** "La tua impresa": dati e logo che compariranno in cima al preventivo. */
 export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     setBusy(false);
     if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
     setMessage({ ok: true, text: "Salvato." });
-    router.refresh();
+    refreshData();
   }
 
   async function upload(file: File | undefined) {
@@ -47,7 +47,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     if (!error) await removeOld(path);
     setBusy(false);
     if (error) return setMessage({ ok: false, text: "Impossibile salvare il logo. Riprova." });
-    router.refresh();
+    refreshData();
   }
 
   async function removeOld(keep: string | null) {
@@ -63,7 +63,7 @@ export function BusinessForm({ ownerId, initial, logoUrl, initialsText }: Props)
     if (!error) await removeOld(null);
     setBusy(false);
     if (error) return setMessage({ ok: false, text: "Impossibile togliere il logo. Riprova." });
-    router.refresh();
+    refreshData();
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRefreshData } from "@/modules/memoria/refresh";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { Icon } from "@/modules/aspetto/icons";
@@ -55,7 +55,7 @@ export function FinalPriceButton({ quoteId, clientName, subtotal, discount, vatR
 }
 
 function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: startVat, onDone }: Omit<Props, "children"> & { onDone: () => void }) {
-  const router = useRouter();
+  const refreshData = useRefreshData();
   const [mode, setMode] = useState<Mode>("excl");
   const [vat, setVat] = useState<VatRate>(startVat);
   const start = totalsWith(subtotal, discount, startVat);
@@ -91,7 +91,7 @@ function FinalPriceForm({ quoteId, clientName, subtotal, discount, vatRate: star
     const { error: err } = await createClient().from("quotes").update(patch).eq("id", quoteId);
     setBusy(false);
     if (err) return setError("Impossibile salvare. Riprova.");
-    router.refresh();
+    refreshData();
     onDone();
   }
 
