@@ -1033,3 +1033,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 
 - **Cosa**: sostituisce [Sito: frasi della versione di prova finché non ci sono gli abbonamenti](#2026-12-11--sito-frasi-della-versione-di-prova-finché-non-ci-sono-gli-abbonamenti) e la parte su "30 giorni gratis e abbonamento unico" di [Pagina di presentazione su dexsite.it](#2026-12-11--pagina-di-presentazione-su-dexsiteit). La pagina parla solo della versione di prova di oggi (gratis, senza carta, avviso almeno due settimane prima degli abbonamenti); niente interruttore con le frasi degli abbonamenti già pronte. Alla tappa 11 le parti su prezzo e abbonamento si riscrivono (scelta dell'utente).
 - **Perché**: una pagina sola, semplice, che dice quello che c'è; le frasi degli abbonamenti scritte oggi invecchierebbero prima di servire (prezzi, store, condizioni cambieranno).
+
+## 2026-12-11 — Al massimo 40 vocali elaborati al giorno per account
+
+- **Cosa**: ogni account elabora (trascrizione + AI) al massimo 40 vocali al giorno, giorno italiano. Oltre il tetto il vocale resta salvato in errore con il motivo e si elabora con Riprova dal giorno dopo; ogni volta resta una riga in `app_errors`. `VOICE_DAILY_LIMIT` lo cambia (anteprime). Dettagli in [docs/documento](docs/documento/README.md).
+- **Perché**: protegge dai costi di Deepgram e OpenAI se qualcuno ne abusa; 40 è molto sopra un giorno di sopralluoghi normale, quindi chi lavora non lo tocca. Il vocale non si perde mai.
+
