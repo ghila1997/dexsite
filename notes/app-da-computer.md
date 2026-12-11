@@ -19,6 +19,13 @@ L'app è pensata per il telefono: una colonna larga al massimo 36rem (`.page` in
 - Il vocale dal computer: microfono del computer o "registra dal telefono"; da decidere.
 - Stesso account e stessi dati del telefono; nessuna funzione solo da computer, per ora.
 
+## Installarla sul computer
+
+L'app è già una PWA (`apps/web/src/app/manifest.ts`, finestra a sé): oggi si installa da Chrome ed Edge (icona "Installa" nella barra dell'indirizzo, Windows e Mac) e da Safari su Mac (File › Aggiungi al Dock, da macOS Sonoma); Firefox su computer no. Stesso codice e stesso account del telefono: niente programma separato da mantenere.
+
+- Va proposta **dall'app**, non dal sito: il browser lascia chiedere l'installazione solo alla pagina dell'app stessa (`app.dexsite.it`), e il sito è su un altro indirizzo (`dexsite.it`). Posti probabili: dopo la registrazione dal computer, e in Impostazioni ("Installa Dexsite sul computer"), con le istruzioni per Safari dove il pulsante automatico non c'è.
+- Ha senso proporla solo dopo il layout per schermi larghi: installata oggi sarebbe una finestra con la colonna del telefono.
+
 ## Da decidere
 
 - Quando farla: prima del lancio pubblico (tappa 12) è probabile che serva, perché la pagina di presentazione manda lì chi è al computer.
