@@ -122,7 +122,7 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 ## Tappa 12 — Lancio pubblico negli store (ex 9d)
 
 - Schede complete degli store (testi, immagini, categoria), revisione completa di Apple e Google, pubblicazione per tutti; i tester passano dalla versione di prova a quella pubblica.
-- `dexsite.it` mostra la pagina di presentazione, insieme alle app negli store: i passi sono in "Pagina di presentazione al lancio" qui sotto.
+- La pagina di presentazione accende gli store: i passi sono in "Pagina di presentazione al lancio" qui sotto.
 - **Finito quando**: l'app è scaricabile da tutti dagli store e si può abbonare.
 
 ## Tappa 13 — Invita un collega, fase 2 (con i primi abbonati)
@@ -145,10 +145,10 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 - Intestatario degli account Apple e Google: l'utente come persona fisica (deciso 2026-12-10); forma legale con cui incassare alla tappa 11
 - Nome e marchio scelti: **Dexsite** (decisione "Nome Dexsite e marchio" in [DECISIONS.md](DECISIONS.md)), già nell'app. Restano: comprare dexsite.app (dexsite.it c'è, con info@dexsite.it e mail.dexsite.it su Resend), deposito del marchio, e gli altri posti dove c'è ancora il vecchio nome ([notes/rebrand-dexsite.md](notes/rebrand-dexsite.md)). Prezzi su una pagina pubblica per Stripe (la presentazione non li mostra) e fattura elettronica allo SDI prima dei pagamenti veri: tappa 11 e [notes/prima-dei-pagamenti-veri.md](notes/prima-dei-pagamenti-veri.md)
 - **Pagina di presentazione al lancio** ([docs/sito](docs/sito/README.md), [notes/sito-seo.md](notes/sito-seo.md)):
-  - id vero dell'App Store in `STORE_LINKS` e store accesi in `STORES_LIVE` (`apps/web/src/modules/sito/links.ts`); controllare che il link di Google Play (`it.dexsite.app`) apra la scheda;
-  - accendere la pagina: `bash scripts/sito-online.sh on` da `apps/web` (passi in [docs/sito](docs/sito/README.md), "Al lancio");
+  - fatto il 2026-12-11: la pagina è su `dexsite.it` (`www` rimanda lì), con gli store spenti ([docs/sito](docs/sito/README.md));
+  - quando un'app è pubblica: id vero dell'App Store in `STORE_LINKS` e store acceso in `STORES_LIVE` (`apps/web/src/modules/sito/links.ts`); controllare che il link di Google Play (`it.dexsite.app`) apra la scheda;
   - prova su un iPhone vero: "Prova gratis" deve aprire l'App Store, la scena deve girare liscia in Safari;
-  - Google Search Console e Bing Webmaster: la verifica del dominio (record TXT su Aruba) si può fare già prima; la sitemap `https://dexsite.it/sitemap.xml` si invia appena la pagina è accesa; poi controllare l'anteprima del link su WhatsApp;
+  - da fare dall'utente: Google Search Console (dominio `dexsite.it`, verifica con un record TXT su Aruba) e Bing Webmaster, poi inviare la sitemap `https://dexsite.it/sitemap.xml`; controllare l'anteprima del link su WhatsApp;
   - testi delle schede negli store: bozza in [notes/schede-store.md](notes/schede-store.md);
   - badge degli store salvati sul nostro server invece che presi da Apple e Google (serve l'ok per scaricarli);
   - le domande "Come si disdice?" e "Posso usarlo anche dal computer?" devono restare vere: disdetta dall'app negli store (tappa 11) e app web per il computer (sopra);

@@ -1017,3 +1017,8 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 
 - **Cosa**: sostituisce [Pagina di presentazione online prima degli store](#2026-12-11--pagina-di-presentazione-online-prima-degli-store): `dexsite.it` resta un rimando all'app e la pagina si accende al lancio negli store, tutto insieme (scelta dell'utente). Il rimando su Vercel è stato rimesso lo stesso giorno. Restano l'interruttore `STORES_LIVE` e uno script (`apps/web/scripts/sito-online.sh on|off`) per accendere e spegnere la pagina in un passo.
 - **Perché**: il lancio è un momento solo, con sito e app pronti; una pagina che manda a registrarsi nel browser prima degli store anticipa un'esperienza che non è quella pensata.
+
+## 2026-12-11 — Sito e app web online da subito, store quando ci sono
+
+- **Cosa**: sostituisce [Pagina di presentazione online insieme agli store](#2026-12-11--pagina-di-presentazione-online-insieme-agli-store), nata da un malinteso: l'utente intendeva che sito e app web vanno online insieme, prima degli store. Quindi da oggi `dexsite.it` è il sito (`www.dexsite.it` rimanda lì) e `app.dexsite.it` l'app, come se il lancio fosse oggi. Gli store si accendono uno alla volta con `STORES_LIVE` quando le app sono pubbliche. Vale di nuovo quanto deciso in [Pagina di presentazione online prima degli store](#2026-12-11--pagina-di-presentazione-online-prima-degli-store).
+- **Perché**: un indirizzo per il sito e uno per l'app, fissi da subito; Google comincia a conoscere il sito prima del lancio negli store.
