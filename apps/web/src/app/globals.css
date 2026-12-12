@@ -227,6 +227,12 @@ h3 {
   flex: 1 1 32px;
 }
 
+/* Sopra il marchio il doppio dello spazio che c'e' tra marchio e riquadro: sui telefoni alti la scritta scende
+   verso il riquadro invece di restare in cima. */
+.auth-grow.top {
+  flex: 2 1 0;
+}
+
 .auth-head {
   display: flex;
   flex-direction: column;

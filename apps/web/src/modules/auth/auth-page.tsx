@@ -10,6 +10,8 @@ import { Icon } from "@/modules/aspetto/icons";
 export function AuthPage(props: { brand?: boolean; title?: ReactNode; sub?: string; back?: string; children: ReactNode }) {
   return (
     <main className="auth-page">
+      {/* Con il marchio: scritta e frase vicine al riquadro d'accesso, non attaccate al bordo in alto. */}
+      {props.brand && <div className="auth-grow top" />}
       {props.brand ? (
         <header className="auth-brand">
           <h1>
