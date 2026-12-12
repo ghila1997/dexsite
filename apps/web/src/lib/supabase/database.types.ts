@@ -227,9 +227,6 @@ export type Database = {
           created_at: string;
           id: string;
           material_cost: number | null;
-          kind: string;
-          included_material: string | null;
-          material_included: boolean;
           name: string;
           owner_id: string;
           price: number | null;
@@ -242,9 +239,6 @@ export type Database = {
           created_at?: string;
           id?: string;
           material_cost?: number | null;
-          kind?: string;
-          included_material?: string | null;
-          material_included?: boolean;
           name: string;
           owner_id?: string;
           price?: number | null;
@@ -256,9 +250,6 @@ export type Database = {
           created_at?: string;
           id?: string;
           material_cost?: number | null;
-          kind?: string;
-          included_material?: string | null;
-          material_included?: boolean;
           name?: string;
           owner_id?: string;
           price?: number | null;
@@ -318,14 +309,12 @@ export type Database = {
           catalog_item_id: string | null;
           material_cost: number | null;
           spoken_price: number | null;
-          kind: string | null;
           labor_qty: number | null;
           labor_unit: string | null;
           labor_included: boolean;
           labor_rate: number | null;
+          final_price: number | null;
           spoken_title: string | null;
-          included_material: string | null;
-          material_included: boolean;
           unit_price: number | null;
           created_at: string;
           detail: string | null;
@@ -356,14 +345,12 @@ export type Database = {
           catalog_item_id?: string | null;
           material_cost?: number | null;
           spoken_price?: number | null;
-          kind?: string | null;
           labor_qty?: number | null;
           labor_unit?: string | null;
           labor_included?: boolean;
           labor_rate?: number | null;
+          final_price?: number | null;
           spoken_title?: string | null;
-          included_material?: string | null;
-          material_included?: boolean;
           unit_price?: number | null;
           created_at?: string;
           detail?: string | null;
@@ -393,14 +380,12 @@ export type Database = {
           catalog_item_id?: string | null;
           material_cost?: number | null;
           spoken_price?: number | null;
-          kind?: string | null;
           labor_qty?: number | null;
           labor_unit?: string | null;
           labor_included?: boolean;
           labor_rate?: number | null;
+          final_price?: number | null;
           spoken_title?: string | null;
-          included_material?: string | null;
-          material_included?: boolean;
           unit_price?: number | null;
           created_at?: string;
           detail?: string | null;
@@ -600,7 +585,6 @@ export type Database = {
           default_vat_rate: number;
           hourly_cost: number | null;
           hourly_rate: number | null;
-          daily_rate: number | null;
           owner_id: string;
           theme_bg: string;
           vat_number: string | null;
@@ -630,7 +614,6 @@ export type Database = {
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
-          daily_rate?: number | null;
           owner_id?: string;
           theme_bg?: string;
           vat_number?: string | null;
@@ -659,7 +642,6 @@ export type Database = {
           default_vat_rate?: number;
           hourly_cost?: number | null;
           hourly_rate?: number | null;
-          daily_rate?: number | null;
           owner_id?: string;
           theme_bg?: string;
           vat_number?: string | null;
@@ -682,7 +664,6 @@ export type Database = {
           id: string;
           included_notes: string | null;
           hourly_rate: number | null;
-          daily_rate: number | null;
           material_markup: number | null;
           price_rounding: string;
           status: string;
@@ -708,7 +689,6 @@ export type Database = {
           id?: string;
           included_notes?: string | null;
           hourly_rate?: number | null;
-          daily_rate?: number | null;
           material_markup?: number | null;
           price_rounding?: string;
           status?: string;
@@ -733,7 +713,6 @@ export type Database = {
           id?: string;
           included_notes?: string | null;
           hourly_rate?: number | null;
-          daily_rate?: number | null;
           material_markup?: number | null;
           price_rounding?: string;
           status?: string;

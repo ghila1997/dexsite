@@ -5,7 +5,6 @@ export type StartFacts = {
   businessName: string | null;
   vatNumber: string | null;
   hourlyRate: number | null;
-  dailyRate: number | null;
   hasSentQuote: boolean;
 };
 
@@ -21,7 +20,7 @@ export function startItems(f: StartFacts): StartItem[] {
       done: !!f.businessName?.trim() && !!f.vatNumber?.trim(),
       href: "/app/tu/impresa",
     },
-    { key: "rates", title: "Tariffe e ricarichi", sub: "Così i prezzi si mettono da soli", done: f.hourlyRate != null || f.dailyRate != null, href: "/app/tu/tariffe" },
+    { key: "rates", title: "Tariffe e ricarichi", sub: "Così i prezzi si mettono da soli", done: f.hourlyRate != null, href: "/app/tu/tariffe" },
     { key: "sent", title: "Primo preventivo inviato", sub: "Su WhatsApp o per email", done: f.hasSentQuote, href: null },
   ];
 }

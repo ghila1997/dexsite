@@ -22,14 +22,6 @@ describe("riassunti di Prezzi e condizioni", () => {
     expect(lookSummary(s({ groupMode: "room", groupSettings: { "*gruppi": { totalOnly: true } } }), rooms)).toBe("Per ambiente · totale di ogni gruppo");
   });
 
-  it("come appare per tipo: i tipi con solo il totale", () => {
-    const kinds = [
-      { key: "tipo:work", label: "Lavori" },
-      { key: "tipo:material", label: "Materiali" },
-    ];
-    expect(lookSummary(s({ groupMode: "kind" }), [], kinds)).toBe("Per categoria · prezzo su ogni riga");
-    expect(lookSummary(s({ groupMode: "kind", groupSettings: { "tipo:material": { totalOnly: true } } }), [], kinds)).toBe("Per categoria · Materiali solo totale");
-  });
 
   it("compreso e non compreso", () => {
     expect(includedSummary(s(), 0)).toBe("Nessuna nota");
@@ -49,7 +41,7 @@ describe("riassunti di Prezzi e condizioni", () => {
 let seq = 0;
 function item(p: Partial<DocItem>): DocItem {
   seq++;
-  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, materialIncluded: false, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work", ...p };
+  return { id: `id-${seq}`, zone: "items", title: `Voce ${seq}`, detail: null, room: null, quantity: null, unit: null, visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null, spokenTitle: null, ...p };
 }
 
 describe("countWarnings", () => {
@@ -62,36 +54,32 @@ describe("countWarnings", () => {
 });
 
 describe("sendBlockers", () => {
-  it("dice cosa manca su ogni riga che blocca l'invio", () => {
+  it("blocca solo il prezzo sotto l'acquisto: l'acquisto non e' obbligatorio", () => {
     const q = buildClientQuote(
       [
-        item({ id: "m", title: "Stucco", kind: "material", quantity: 1, unitPrice: 12 }),
-        item({ id: "t", title: "Tinteggio", kind: "work", materialIncluded: true, quantity: 1, unitPrice: 9 }),
-        item({ id: "b", title: "Colla", kind: "material", quantity: 1, unitPrice: 3, materialCost: 5 }),
-        item({ id: "p", title: "Presa", kind: "work", quantity: 1, unitPrice: 55 }),
+        item({ id: "m", title: "Stucco", quantity: 1, unitPrice: 12 }),
+        item({ id: "t", title: "Tinteggio", quantity: 1, unitPrice: 9 }),
+        item({ id: "b", title: "Colla", quantity: 1, unitPrice: 3, materialCost: 5 }),
+        item({ id: "p", title: "Presa", quantity: 1, unitPrice: 55 }),
       ],
       DEFAULT_SETTINGS,
     );
-    expect(sendBlockers(q.warnings)).toEqual([
-      { id: "m", title: "Stucco", text: "manca il prezzo d'acquisto" },
-      { id: "t", title: "Tinteggio", text: "manca il costo del materiale" },
-      { id: "b", title: "Colla", text: "prezzo inferiore al costo" },
-    ]);
+    expect(sendBlockers(q.warnings)).toEqual([{ id: "b", title: "Colla", text: "prezzo inferiore all'acquisto" }]);
   });
 });
 
 describe("warningRows", () => {
-  it("la schermata dell'elettricista: niente doppioni con 'Prima di inviare', una riga per voce", () => {
+  it("la schermata dell'elettricista: una riga per voce, la voce con il tempo si paga con la Manodopera", () => {
     const q = buildClientQuote(
       [
-        item({ id: "f", title: "Sostituzione faretti", kind: "material", quantity: 2, unit: "pz", laborQty: 1.5, laborUnit: "ore" }),
-        item({ id: "p", title: "Sostituzione prese", kind: "material", quantity: 3, unit: "pz" }),
+        item({ id: "f", title: "Sostituzione faretti", quantity: 2, unit: "pz", laborQty: 1.5, laborUnit: "ore" }),
+        item({ id: "p", title: "Sostituzione prese", quantity: 3, unit: "pz" }),
       ],
       DEFAULT_SETTINGS,
     );
     const { rows, general } = warningRows(q.warnings);
-    expect(sendBlockers(q.warnings).map((b) => b.id)).toEqual(["f", "p"]);
-    expect(rows).toEqual([{ id: "p", title: "Sostituzione prese", texts: ["tempo di lavoro non indicato"] }]);
+    expect(sendBlockers(q.warnings)).toEqual([]);
+    expect(rows).toEqual([{ id: "p", title: "Sostituzione prese", texts: ["senza prezzo", "tempo di lavoro non indicato"] }]);
     expect(general).toEqual(["Tariffa oraria non impostata: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi)."]);
     expect(countWarnings(q.warnings)).toBe(2);
   });

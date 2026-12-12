@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/modules/aspetto/icons";
 import { Sheet } from "@/modules/aspetto/sheet";
-import { KIND_ICON, KIND_PLURAL, PICK_KINDS, pickKind, type ItemKind } from "@/modules/listino/kind";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { normalizeName } from "@/modules/listino/synonyms";
 import { perUnit } from "@/modules/listino/units";
@@ -53,20 +52,15 @@ export function CatalogPicker({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<ItemKind | "all">("all");
   const typed = query.trim() !== "";
   const found = useMemo(() => (typed ? searchCatalog(catalog, query, 500) : catalog), [catalog, query, typed]);
-  const present = PICK_KINDS.filter((k) => found.some((e) => pickKind(e.kind) === k));
-  const shown = (kind === "all" ? found : found.filter((e) => pickKind(e.kind) === kind)).slice();
+  const shown = found.slice();
   if (!typed) shown.sort((a, b) => a.name.localeCompare(b.name, "it"));
-  const similar = !typed && kind === "all" ? similarEntries(catalog, rowTitle, 3) : [];
+  const similar = !typed ? similarEntries(catalog, rowTitle, 3) : [];
 
   const row = (e: CatalogEntry) => (
     <li key={e.id}>
       <button type="button" className="pick-row" aria-current={e.id === current || undefined} onClick={() => onPick(e.id)}>
-        <span className="pick-kind">
-          <Icon name={KIND_ICON[e.kind]} size={15} />
-        </span>
         <span className="pick-name">
           <Marked text={e.name} query={query} />
         </span>
@@ -91,18 +85,6 @@ export function CatalogPicker({
           <Icon name="search" size={18} />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cerca nel listino" aria-label="Cerca nel listino" />
         </label>
-        {present.length > 1 && (
-          <div className="chips-row count" role="group" aria-label="Tipo di voce">
-            <button type="button" className="chip-btn" aria-pressed={kind === "all"} onClick={() => setKind("all")}>
-              Tutte {found.length}
-            </button>
-            {present.map((k) => (
-              <button key={k} type="button" className="chip-btn" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {KIND_PLURAL[k]} {found.filter((e) => pickKind(e.kind) === k).length}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="picker-list">
           {similar.length > 0 && (
             <>

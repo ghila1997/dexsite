@@ -10,7 +10,7 @@ const s = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTI
 let seq = 0;
 function voce(room: string | null, price: number): DocItem {
   seq += 1;
-  return { id: `v${seq}`, zone: "items", title: `Voce ${seq}`, includedMaterial: null, materialIncluded: false, detail: null, room, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null, kind: "work" };
+  return { id: `v${seq}`, zone: "items", title: `Voce ${seq}`, detail: null, room, quantity: 1, unit: "pz", visibility: "pdf", excluded: false, touched: false, done: false, blocksPrice: false, linkedItemId: null, sortOrder: seq, catalogItemId: null, catalogGuessId: null, unitPrice: price, materialCost: null, spokenPrice: null, spokenTitle: null };
 }
 
 /** Applica il patch come farebbe il database e rilegge le impostazioni. */
@@ -26,8 +26,6 @@ describe("come il cliente vede il preventivo: divisione e prezzi", () => {
     // I preventivi di prima "per ambiente" con qualche stanza a solo totale.
     expect(priceLevel(s({ groupMode: "room", groupSettings: { bagno: { totalOnly: true } } }))).toBe("groups");
     expect(priceLevel(s({ groupMode: "room", groupSettings: { bagno: { totalOnly: false } } }))).toBe("items");
-    // Le scelte dell'altra divisione non contano.
-    expect(priceLevel(s({ groupMode: "kind", groupSettings: { bagno: { totalOnly: true } } }))).toBe("items");
   });
 
   it("solo totale senza divisione: niente prezzi sulle voci, il totale resta giusto", () => {
@@ -78,8 +76,8 @@ describe("come il cliente vede il preventivo: divisione e prezzi", () => {
   });
 
   it("il patch si rilegge uguale dal database", () => {
-    for (const [mode, level] of [["none", "total"], ["room", "total"], ["kind", "groups"], ["room", "items"]] as const) {
-      const patch = viewPatch(mode, level, {}, [{ key: mode === "kind" ? "tipo:work" : "bagno", totalOnly: true }]);
+    for (const [mode, level] of [["none", "total"], ["room", "total"], ["room", "groups"], ["room", "items"]] as const) {
+      const patch = viewPatch(mode, level, {}, [{ key: "bagno", totalOnly: true }]);
       const row = { ...dbRow(), group_mode: patch.group_mode, group_settings: patch.group_settings };
       const back = rowToSettings(row, null);
       expect([back.groupMode, priceLevel(back)]).toEqual([mode, level]);
@@ -91,7 +89,6 @@ function dbRow(): Parameters<typeof rowToSettings>[0] {
   return {
     material_markup: null,
     hourly_rate: null,
-    daily_rate: null,
     price_rounding: "cent",
     vat_rate: 22,
     discount: null,

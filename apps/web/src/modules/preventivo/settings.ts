@@ -8,7 +8,7 @@ type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
 type QuoteInsert = Database["public"]["Tables"]["quotes"]["Insert"];
 
 /** Colonne del profilo che servono ai conti: si leggono insieme ovunque si calcola un preventivo. */
-export const PROFILE_PRICING = "hourly_cost, hourly_rate, daily_rate, default_markup, price_rounding, default_vat_rate";
+export const PROFILE_PRICING = "hourly_cost, hourly_rate, default_markup, price_rounding, default_vat_rate";
 
 /**
  * Prezzi del listino (Impostazioni › Tariffe e ricarichi): valgono per i preventivi "Da preparare".
@@ -17,7 +17,6 @@ export const PROFILE_PRICING = "hourly_cost, hourly_rate, daily_rate, default_ma
  */
 type PricingColumns = {
   hourly_rate?: number | null;
-  daily_rate?: number | null;
   default_markup?: number | null;
   price_rounding?: string | null;
   default_vat_rate?: number | null;
@@ -40,26 +39,25 @@ export function toVatRate(n: number | null | undefined): VatRate {
   return (VAT_RATES as readonly number[]).includes(n ?? -1) ? (n as VatRate) : 22;
 }
 
-/** Il livello dei prezzi predefinito ("room" e "kind" sono i valori di prima: il totale di ogni gruppo). */
+/** Il livello dei prezzi predefinito ("room" e' il valore di prima: il totale di ogni gruppo). */
 export function toPriceLevel(v: unknown): PriceLevel {
   if (v === "total") return "total";
-  return v === "groups" || v === "room" || v === "kind" ? "groups" : "items";
+  return v === "groups" || v === "room" ? "groups" : "items";
 }
 
 export function toGroupMode(v: unknown): GroupMode {
-  return v === "room" || v === "kind" ? v : "none";
+  return v === "room" ? v : "none";
 }
 
 function pricingOf(p: ProfilePricing): Pricing {
   return {
     markup: p?.default_markup ?? null,
     hourlyRate: p?.hourly_rate ?? null,
-    dailyRate: p?.daily_rate ?? null,
     rounding: toRounding(p?.price_rounding),
   };
 }
 
-type Pricing = Pick<QuoteSettings, "markup" | "hourlyRate" | "dailyRate" | "rounding">;
+type Pricing = Pick<QuoteSettings, "markup" | "hourlyRate" | "rounding">;
 
 /** Un preventivo inviato, accettato o perso ha i suoi prezzi, fissati quando e' uscito da "Da preparare". */
 export function pricesFixed(r: Pick<QuoteRow, "status">): boolean {
@@ -67,7 +65,7 @@ export function pricesFixed(r: Pick<QuoteRow, "status">): boolean {
 }
 
 function quotePricing(r: QuoteRow): Pricing {
-  return { markup: r.material_markup, hourlyRate: r.hourly_rate, dailyRate: r.daily_rate, rounding: toRounding(r.price_rounding) };
+  return { markup: r.material_markup, hourlyRate: r.hourly_rate, rounding: toRounding(r.price_rounding) };
 }
 
 /** I prezzi fissati sul preventivo sono diversi da quelli del listino di oggi? (Solo per i preventivi gia' usciti.) */
@@ -75,19 +73,19 @@ export function pricingChanged(r: QuoteRow, profile: ProfilePricing): boolean {
   if (!pricesFixed(r)) return false;
   const a = quotePricing(r);
   const b = pricingOf(profile);
-  return a.markup !== b.markup || a.hourlyRate !== b.hourlyRate || a.dailyRate !== b.dailyRate || a.rounding !== b.rounding;
+  return a.markup !== b.markup || a.hourlyRate !== b.hourlyRate || a.rounding !== b.rounding;
 }
 
 /** I valori da scrivere sul preventivo per passarlo ai prezzi del listino di oggi. */
 export function currentPricingPatch(profile: ProfilePricing) {
   const p = pricingOf(profile);
-  return { material_markup: p.markup, hourly_rate: p.hourlyRate, daily_rate: p.dailyRate, price_rounding: p.rounding };
+  return { material_markup: p.markup, hourly_rate: p.hourlyRate, price_rounding: p.rounding };
 }
 
 /** Riga di `quotes` + prezzi del listino -> impostazioni. Valori inattesi tornano ai predefiniti invece di rompere la pagina. */
 export function rowToSettings(r: QuoteRow, profile: ProfilePricing): QuoteSettings {
   return {
-    groupMode: r.group_mode === "room" || r.group_mode === "kind" ? r.group_mode : "none",
+    groupMode: r.group_mode === "room" ? "room" : "none",
     vatRate: toVatRate(r.vat_rate),
     discount: r.discount,
     includedNotes: r.included_notes,

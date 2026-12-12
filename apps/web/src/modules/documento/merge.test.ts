@@ -8,8 +8,6 @@ function item(over: Partial<DocItem> & { id: string }): DocItem {
     zone: "items",
     title: "Voce",
     detail: null,
-    includedMaterial: null,
-    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -20,7 +18,7 @@ function item(over: Partial<DocItem> & { id: string }): DocItem {
     blocksPrice: false,
     linkedItemId: null,
     sortOrder: 1000,
-    spokenTitle: null, kind: "work", catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
+    spokenTitle: null, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
     ...over,
   };
 }
@@ -30,7 +28,6 @@ const emptyAdd = {
   zone: "items",
   title: "Imbiancatura",
   said: null,
-  kind: null,
   detail: null,
   room: null,
   quantity: null,
@@ -195,8 +192,8 @@ describe("planMerge", () => {
 });
 
 const catalog: CatalogEntry[] = [
-  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, kind: "work", includedMaterial: null, materialIncluded: false, synonyms: [] },
-  { id: "cat-2", name: "Faretto a incasso", unit: "pz", price: 40, materialCost: null, kind: "work", includedMaterial: null, materialIncluded: false, synonyms: ["faretto"] },
+  { id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 8, synonyms: [] },
+  { id: "cat-2", name: "Faretto a incasso", unit: "pz", price: 40, materialCost: null, synonyms: ["faretto"] },
 ];
 
 describe("planMerge con listino e prezzi detti", () => {
@@ -253,15 +250,15 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
   it("tempo detto nei campi del tempo: la quantita' resta pezzi", () => {
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione prese", kind: "material", quantity: 3, unit: "pz", labor_qty: 1.5, labor_unit: "ore" }], update: [], labor_total: null }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione prese", quantity: 3, unit: "pz", labor_qty: 1.5, labor_unit: "ore" }], update: [], labor_total: null }),
       "n",
     );
-    expect(plan.inserts[0]).toMatchObject({ quantity: 3, unit: "pz", laborQty: 1.5, laborUnit: "ore", kind: "material" });
+    expect(plan.inserts[0]).toMatchObject({ quantity: 3, unit: "pz", laborQty: 1.5, laborUnit: "ore" });
     expect(plan.laborTotal).toBeNull();
   });
   it("tempo scritto dall'AI come quantita' di un lavoro: passa nel tempo, mai manodopera a tempo", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Sistemare il soffitto", kind: "work", quantity: 4, unit: "ore" }], update: [] }), "n");
-    expect(plan.inserts[0]).toMatchObject({ kind: "work", quantity: null, unit: null, laborQty: 4, laborUnit: "ore" });
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Sistemare il soffitto", quantity: 4, unit: "ore" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ quantity: null, unit: null, laborQty: 4, laborUnit: "ore" });
   });
   it("stesso tempo su due lavori diversi: restano tutti e due, ognuno sulla sua voce", () => {
     const labor = item({ id: "lab", title: "Ritocchi soffitto" });
@@ -292,17 +289,17 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
     expect(plan.laborTotal).toEqual({ qty: 3, unit: "giornate", price: null, seenHours: 2 });
   });
   it("tempo per tutto: diventa il totale, con le ore delle voci in quel momento", () => {
-    const existing = item({ id: "e1", title: "Quadro", kind: "material", laborQty: 1, laborUnit: "ore" });
+    const existing = item({ id: "e1", title: "Quadro", laborQty: 1, laborUnit: "ore" });
     const plan = planMerge(
       [existing],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Tracce", kind: "work" }], update: [], labor_total: { qty: 2, unit: "giornate" } }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Tracce" }], update: [], labor_total: { qty: 2, unit: "giornate" } }),
       "n",
     );
     expect(plan.laborTotal).toEqual({ qty: 2, unit: "giornate", price: null, seenHours: 1 });
     expect(plan.inserts[0].laborQty).toBeNull();
   });
   it("tempo detto a pezzo: lo moltiplica l'app per i pezzi", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Prese", kind: "material", quantity: 3, unit: "pz", labor_qty: 0.5, labor_unit: "ore", labor_per_piece: true }], update: [] }), "n");
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Prese", quantity: 3, unit: "pz", labor_qty: 0.5, labor_unit: "ore", labor_per_piece: true }], update: [] }), "n");
     expect(plan.inserts[0]).toMatchObject({ quantity: 3, laborQty: 1.5, laborUnit: "ore" });
   });
   it("manodopera detta in euro: diventa il totale in euro, nessuna nota", () => {
@@ -313,7 +310,7 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
   it("tempo con piu' persone: durata × persone, e il conto nel dettaglio", () => {
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Cappotto", kind: "work", labor_qty: 3, labor_unit: "giornate", labor_people: 2 }], update: [], labor_total: null }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Cappotto", labor_qty: 3, labor_unit: "giornate", labor_people: 2 }], update: [], labor_total: null }),
       "n",
     );
     expect(plan.inserts[0]).toMatchObject({ laborQty: 6, laborUnit: "giornate", detail: "3 giornate × 2 persone" });
@@ -332,27 +329,14 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
   it("sola fornitura: tempo 0 (nessuna manodopera), anche se l'AI scrive un tempo", () => {
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Stucco", kind: "material", quantity: 2, unit: "pz", supply_only: true, labor_qty: 1, labor_unit: "ore" }], update: [] }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Stucco", quantity: 2, unit: "pz", supply_only: true, labor_qty: 1, labor_unit: "ore" }], update: [] }),
       "n",
     );
     expect(plan.inserts[0]).toMatchObject({ laborQty: 0, laborUnit: null, quantity: 2 });
   });
-  it("una spesa a giornate (noleggio) resta spesa con la sua quantita', senza tempo", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Noleggio trabattello", kind: "expense", quantity: 3, unit: "giornate" }], update: [] }), "n");
-    expect(plan.inserts[0]).toMatchObject({ kind: "expense", quantity: 3, unit: "giornate", laborQty: null });
-  });
   it("tempo che richiede un conto: numero vuoto, unita' tenuta", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Cappotto", kind: "work", labor_qty: null, labor_unit: "giornate", detail: "una settimana in tre" }], update: [] }), "n");
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Cappotto", labor_qty: null, labor_unit: "giornate", detail: "una settimana in tre" }], update: [] }), "n");
     expect(plan.inserts[0]).toMatchObject({ laborQty: null, laborUnit: "giornate" });
-  });
-  it("una riga a tempo di prima (Manodopera 2 ore) aggiornata: ore e giornate restano la sua quantita'", () => {
-    const old = item({ id: "old", title: "Manodopera", kind: "labor", quantity: 2, unit: "ore" });
-    const plan = planMerge(
-      [old],
-      parseAiOutput({ add: [], update: [{ id: "old", title: null, detail: null, room: null, quantity: 3, unit: "ore", labor_qty: null, labor_unit: null, spoken_price: null }] }),
-      "n",
-    );
-    expect(plan.updates).toEqual([{ id: "old", patch: { quantity: 3, unit: "ore" } }]);
   });
   it("tempo detto per una voce gia' presente toccata a mano: non si tocca", () => {
     const t = item({ id: "t", title: "Prese", touched: true });
@@ -365,19 +349,19 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
     expect(plan.skippedTouched).toBe(1);
   });
   it("abbinamento per oggetto: 'Sostituzione faretti' abbinata al materiale Faretto prende il tipo e l'acquisto", () => {
-    const faretto: CatalogEntry = { id: "cat-f", name: "Faretto", unit: "pz", price: null, materialCost: 12, kind: "material", includedMaterial: null, materialIncluded: false, synonyms: [] };
+    const faretto: CatalogEntry = { id: "cat-f", name: "Faretto", unit: "pz", price: null, materialCost: 12, synonyms: [] };
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione faretti", kind: "work", quantity: 2, unit: "pz", catalog_item_id: "cat-f" }], update: [] }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione faretti", quantity: 2, unit: "pz", catalog_item_id: "cat-f" }], update: [] }),
       "n",
       [faretto],
     );
-    expect(plan.inserts[0]).toMatchObject({ title: "Sostituzione faretti", kind: "material", catalogItemId: "cat-f", materialCost: 12, quantity: 2 });
+    expect(plan.inserts[0]).toMatchObject({ title: "Sostituzione faretti", catalogItemId: "cat-f", materialCost: 12, quantity: 2 });
   });
 });
 
 describe("planMerge: unita' diverse dal listino", () => {
-  const pittura: CatalogEntry = { id: "cat-p", name: "Pittura lavabile", unit: "l", price: null, materialCost: 10, kind: "material", includedMaterial: null, materialIncluded: false, synonyms: [] };
+  const pittura: CatalogEntry = { id: "cat-p", name: "Pittura lavabile", unit: "l", price: null, materialCost: 10, synonyms: [] };
   it("50 mq abbinati dall'AI a una voce al litro: solo suggerimento, nessun valore copiato", () => {
     const plan = planMerge(
       [],
@@ -414,95 +398,25 @@ describe("planMerge: tipo di voce e parole dette", () => {
   it("abbinata al listino: il tipo viene dal listino, le parole dette restano", () => {
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [{ ...emptyAdd, title: "Presa schuko", said: "prese da incasso", kind: "material", quantity: 2, catalog_item_id: "cat-1" }], update: [] }),
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Presa schuko", said: "prese da incasso", quantity: 2, catalog_item_id: "cat-1" }], update: [] }),
       "n",
       catalog,
     );
-    expect(plan.inserts[0]).toMatchObject({ kind: "work", spokenTitle: "prese da incasso", catalogItemId: "cat-1" });
+    expect(plan.inserts[0]).toMatchObject({ spokenTitle: "prese da incasso", catalogItemId: "cat-1" });
   });
   it("voce non abbinata: le parole dette non servono", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Smaltimento macerie", said: "smaltimento delle macerie", kind: "expense" }], update: [] }), "n");
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Smaltimento macerie", said: "smaltimento delle macerie" }], update: [] }), "n");
     expect(plan.inserts[0].spokenTitle).toBeNull();
   });
   it("parole dette uguali al titolo: non si ripetono", () => {
     const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Faretto", said: " faretto " }], update: [] }), "n");
     expect(plan.inserts[0].spokenTitle).toBeNull();
   });
-  it("voce nuova: il tipo proposto dall'AI, senza tipo lavorazione", () => {
-    const plan = planMerge(
-      [],
-      parseAiOutput({ add: [{ ...emptyAdd, ref: "a", title: "Smaltimento macerie", kind: "expense" }, { ...emptyAdd, ref: "b", title: "Rasatura" }], update: [] }),
-      "n",
-    );
-    expect(plan.inserts.map((i) => i.kind)).toEqual(["expense", "work"]);
-  });
-  it("attivita' e note non hanno tipo ne' parole dette", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, zone: "tasks", title: "Richiamare", said: "richiamalo", kind: "work" }], update: [] }), "n");
-    expect(plan.inserts[0]).toMatchObject({ kind: null, spokenTitle: null });
+  it("attivita' e note non hanno parole dette", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, zone: "tasks", title: "Richiamare", said: "richiamalo" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ spokenTitle: null });
   });
 
-  describe("materiale compreso", () => {
-    const tinteggio: CatalogEntry = { id: "cat-t", name: "Tinteggio pareti", unit: "mq", price: 9, materialCost: 3, kind: "work", includedMaterial: "pittura lavabile", materialIncluded: true, synonyms: [] };
-    const upd = { id: "e1", title: null, detail: null, room: null, quantity: null, unit: null, spoken_price: null };
-
-    it("detto nel vocale: resta sulla voce di lavoro", () => {
-      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio sala", kind: "work", included_material: " lavabile bianca " }], update: [] }), "n");
-      expect(plan.inserts[0]).toMatchObject({ includedMaterial: "lavabile bianca", materialIncluded: true });
-    });
-    it("detto solo 'materiale compreso': con materiale, senza nota", () => {
-      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Presa", kind: "work", included_material: "Materiale compreso" }], update: [] }), "n");
-      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: true });
-    });
-    it("listino con materiale ma senza nota: con materiale anche la riga", () => {
-      const presa: CatalogEntry = { ...tinteggio, id: "cat-p", name: "Presa", unit: "pz", includedMaterial: null };
-      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Presa", quantity: 2, unit: "pz", catalog_item_id: "cat-p" }], update: [] }), "n", [presa]);
-      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: true });
-    });
-    it("niente detto e listino senza materiale: solo manodopera", () => {
-      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio", kind: "work" }], update: [] }), "n");
-      expect(plan.inserts[0]).toMatchObject({ includedMaterial: null, materialIncluded: false });
-    });
-    it("abbinata al listino senza materiale detto: prende quello del listino", () => {
-      const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio pareti", quantity: 30, unit: "mq", catalog_item_id: "cat-t" }], update: [] }), "n", [tinteggio]);
-      expect(plan.inserts[0].includedMaterial).toBe("pittura lavabile");
-    });
-    it("quello detto vale piu' del listino", () => {
-      const plan = planMerge(
-        [],
-        parseAiOutput({ add: [{ ...emptyAdd, title: "Tinteggio pareti", quantity: 30, unit: "mq", catalog_item_id: "cat-t", included_material: "smalto avorio" }], update: [] }),
-        "n",
-        [tinteggio],
-      );
-      expect(plan.inserts[0].includedMaterial).toBe("smalto avorio");
-    });
-    it("materiali, spese, note e attivita' non comprendono materiale", () => {
-      const plan = planMerge(
-        [],
-        parseAiOutput({
-          add: [
-            { ...emptyAdd, ref: "a", title: "Pittura", kind: "material", included_material: "pittura" },
-            { ...emptyAdd, ref: "b", title: "Noleggio", kind: "expense", included_material: "ponteggio" },
-            { ...emptyAdd, ref: "c", zone: "tasks", title: "Richiamare", included_material: "pittura" },
-          ],
-          update: [],
-        }),
-        "n",
-      );
-      expect(plan.inserts.map((i) => [i.includedMaterial, i.materialIncluded])).toEqual([
-        [null, false],
-        [null, false],
-        [null, false],
-      ]);
-    });
-    it("un aggiornamento aggiunge il materiale a una voce di lavoro non toccata", () => {
-      const plan = planMerge([item({ id: "e1", title: "Tinteggio", kind: "work" })], parseAiOutput({ add: [], update: [{ ...upd, included_material: "lavabile" }] }), "n");
-      expect(plan.updates[0].patch).toEqual({ includedMaterial: "lavabile" });
-    });
-    it("un aggiornamento non mette materiale compreso su un materiale", () => {
-      const plan = planMerge([item({ id: "e1", title: "Pittura", kind: "material" })], parseAiOutput({ add: [], update: [{ ...upd, included_material: "lavabile" }] }), "n");
-      expect(plan.updates).toEqual([]);
-    });
-  });
 });
 
 describe("voci ridette e unità diverse", () => {

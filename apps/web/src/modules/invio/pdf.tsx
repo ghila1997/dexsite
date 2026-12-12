@@ -281,9 +281,6 @@ function Line({ l, n, prices }: { l: ClientLine; n: number | undefined; prices: 
       <View style={s.lineBody}>
         <Text style={s.lineTitle}>{t(l.title)}</Text>
         {l.detail && <Text style={s.lineSub}>{cap(t(l.detail))}</Text>}
-        {l.includedMaterial !== undefined && (
-          <Text style={s.lineSub}>{l.includedMaterial ? `Materiale compreso: ${t(l.includedMaterial)}` : "Materiale compreso"}</Text>
-        )}
         {l.laborNote && <Text style={s.lineSub}>{t(l.laborNote)}</Text>}
       </View>
       <Text style={s.qty}>{quantityText(l.quantity, l.unit)}</Text>

@@ -37,7 +37,7 @@ export function ViewChoice({ mode, level, onMode, onLevel, noRooms = false }: Pr
         </div>
         <span className="small-note">
           {GROUP_HELP[mode]}
-          {noRooms && mode !== "kind" && " Per dividere per ambiente, indica l'ambiente sulle righe."}
+          {noRooms && " Per dividere per ambiente, indica l'ambiente sulle righe."}
         </span>
       </div>
       <div className="stack-xs">

@@ -85,7 +85,6 @@ export function InternalTotalsCard({ totals: t, quote: q, clientName, quoteId, a
             <div className="sum-box price-lines">
               {t.materials > 0 && <Line label="Materiali" value={t.materials} muted />}
               {t.labor > 0 && <Line label="Manodopera (al costo orario)" value={t.labor} muted />}
-              {t.expenses > 0 && <Line label="Spese" value={t.expenses} muted />}
               <Line label="Costi stimati" value={t.cost} />
               {complete(t) ? (
                 <div className="pl strong accent">

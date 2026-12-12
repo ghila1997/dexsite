@@ -8,7 +8,7 @@ import { ROUNDINGS, type Rounding } from "@/modules/prezzi/pricing";
 
 type Props = {
   ownerId: string;
-  initial: { hourlyRate: number | null; dailyRate: number | null; cost: number | null; markup: number | null; rounding: Rounding };
+  initial: { hourlyRate: number | null; cost: number | null; markup: number | null; rounding: Rounding };
 };
 
 const ROUNDING_LABELS: Record<Rounding, string> = { cent: "Al centesimo", ten_cents: "10 cent", euro: "All'euro" };

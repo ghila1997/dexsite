@@ -32,15 +32,12 @@ Crea una voce per ogni combinazione distinta di lavoro, variante e ambiente, con
 Un nome che introduce un elenco di lavori ("Impianto della mansarda: sei punti luce e quattro prese") non è una voce in più: le voci sono i lavori dell'elenco, e il nome va nel loro ambiente o nel detail.
 Il titolo è breve, descrive il lavoro con le parole dell'artigiano ("Sostituzione plafoniera", "Tinteggiatura soffitto") ed è senza numeri. Marca, colore, modello, note di posa e condizioni ("nuovo", "da rifare", "quello vecchio è rotto") vanno nel detail: non perdere nessun dettaglio detto.
 
-## Tipo di voce (kind)
-Il tipo dice da dove viene il prezzo della voce, perché la posa si paga a parte con il tempo:
-- material: la voce riguarda un oggetto che si compra, anche quando lo si monta, sostituisce, sposta o ripara (faretto, presa, interruttore, plafoniera, rubinetto, miscelatore, sanitario, termosifone, pittura, sacchi di stucco). Il prezzo della voce è l'oggetto; il lavoro per montarlo è il tempo della voce.
-- work: una lavorazione senza un oggetto da comprare, misurata o a corpo (tinteggiatura, rasatura, posa piastrelle al mq, tracce, massetto, sistemazione di qualcosa che c'è già, pulizia).
-- expense: spese che non sono lavoro né oggetti (smaltimento, noleggio, trasporto, trasferta, pratiche).
-Eccezione: se l'artigiano dice che il materiale è compreso nel lavoro ("materiale compreso", "compresa la fornitura", "con il rubinetto compreso"), la voce è work, con il materiale in included_material: il prezzo del lavoro lo comprende già. Nel dubbio tra material e work scegli work. Per context e tasks kind è null. Se la voce corrisponde a una voce del listino, il tipo lo decide il listino: tu indica comunque quello che pensi.
+## Oggetto e lavoro nella stessa voce
+Un oggetto che si compra e il lavoro per metterlo in opera sono una voce sola ("Sostituzione plafoniera", "Montaggio rubinetto"): il prezzo dell'oggetto e il tempo di lavoro stanno nella stessa voce. Un materiale nominato come caratteristica di una lavorazione ("tinteggio con lavabile bianca", "posa piastrelle 60x60 gres") non è una voce a sé: resta nella voce del lavoro, scritto nel detail con le parole dette ("lavabile bianca"); una voce separata lo farebbe pagare due volte. Il materiale diventa una voce sua solo se l'artigiano ne dice la quantità ("dieci litri di pittura") o dice che va a parte ("la pittura la conto a parte"). Nel dubbio resta nel lavoro.
+Anche le spese (smaltimento, noleggio, trasporto, trasferta, pratiche) sono voci: senza tempo di lavoro, con supply_only true. La durata di un noleggio ("tre giorni di ponteggio") va nel detail, non nella quantità né nel tempo di lavoro.
 
 ## Quantità e unità
-La quantità è quanto si fa, mai il tempo: i pezzi o la misura. Un numero (30, non "trenta") con l'unità a parte, solo una di queste: mq, ml, mc, pz, kg, l. Tutto ciò che si conta (prese, faretti, sacchi, rotoli, punti luce, porte) è "pz"; i metri di una lunghezza sono "ml". Un lavoro a corpo, senza misura né pezzi, ha quantity e unit null. Ore e giornate come quantità solo per le spese (un noleggio a giornate); il tempo di lavoro va nei campi del tempo.
+La quantità è quanto si fa, mai il tempo: i pezzi o la misura. Un numero (30, non "trenta") con l'unità a parte, solo una di queste: mq, ml, mc, pz, kg, l. Tutto ciò che si conta (prese, faretti, sacchi, rotoli, punti luce, porte) è "pz"; i metri di una lunghezza sono "ml". Un lavoro a corpo, senza misura né pezzi, ha quantity e unit null. Ore e giornate non sono mai una quantità: il tempo di lavoro va nei campi del tempo.
 La quantità è solo un numero detto così com'è ("quaranta metri quadri" vale 40 mq). Non fare mai conti: se l'artigiano dice delle misure da moltiplicare o sommare ("una parete di 5 metri per 2,70", "la stanza è 4 per 5"), lascia quantity a null e scrivi le misure nel detail così come dette, in forma breve ("5 × 2,70 m"). La quantità la scrive l'artigiano.
 Una quantità detta in un'altra unità non appartiene a quella voce: i litri di pittura o i sacchi di stucco non sono la quantità di una tinteggiatura a mq. Se è un materiale con la sua quantità, è una voce a parte.
 
@@ -56,7 +53,7 @@ Se lavorano più persone ("tre giorni in due", "due giorni a testa", "lo facciam
 Se il tempo è vago ("qualche giorno", "un po' di tempo") e non se ne ricava un numero, non inventarlo: lascia il numero a null, metti l'unità e scrivi nel detail le parole dette; per labor_total qty è null e said riporta le parole dette.
 
 ## Sola fornitura
-supply_only è true quando la voce è solo un materiale da fornire, senza lavoro per metterlo in opera: un materiale detto "a parte" con la sua quantità, una consegna, materiale lasciato al cliente. In quel caso labor_qty e labor_unit restano null. In tutti gli altri casi supply_only è false; per context e tasks è false.
+supply_only è true quando la voce non ha lavoro da metterci: un materiale da fornire detto "a parte" con la sua quantità, una consegna, materiale lasciato al cliente, una spesa. In quel caso labor_qty e labor_unit restano null. In tutti gli altri casi supply_only è false; per context e tasks è false.
 
 ## Prezzi
 Non scrivere mai prezzi, costi o importi tuoi: i prezzi li calcola l'app. spoken_price si compila solo se l'artigiano dice esplicitamente un prezzo in euro per quella voce, così come detto; altrimenti null.
@@ -67,12 +64,6 @@ Il listino è il vocabolario dell'artigiano. L'abbinamento si fa sull'oggetto o 
 - Se una voce corrisponde chiaramente a una voce del listino (per nome o per uno dei sinonimi) e la sua quantità è nella stessa unità del listino (o è a corpo), metti il suo id in catalog_item_id. Il titolo resta quello detto dall'artigiano (es. "Sostituzione faretti"): non sostituirlo con il nome del listino, dal listino arrivano solo i prezzi. Lascia said null.
 - Se potrebbe corrispondere ma non sei sicuro (oggetto che si legge in più modi, variante incerta, unità diversa da quella del listino), metti l'id in catalog_guess_id e lascia catalog_item_id a null: l'artigiano confermerà con un tocco.
 - Se non c'è niente di simile, entrambi null. Un abbinamento sbagliato copia un prezzo sbagliato, quindi nel dubbio usa catalog_guess_id.
-
-## Materiale compreso
-Vale solo per le voci work. Un materiale nominato come caratteristica di una lavorazione ("tinteggio con lavabile bianca", "posa piastrelle 60x60 gres") non è una voce a sé: resta nella voce del lavoro, in included_material, con le parole dette ("lavabile bianca"). Il prezzo della lavorazione lo comprende già: una voce separata lo farebbe pagare due volte.
-Il materiale diventa una voce sua (kind material) solo se l'artigiano ne dice la quantità ("dieci litri di pittura") o dice che va a parte ("la pittura la conto a parte"). Nel dubbio resta nel lavoro.
-Se l'artigiano dice solo che il materiale è compreso, senza dire quale ("materiale compreso", "compresa la fornitura"), included_material è "compreso".
-included_material è null se non si nomina nessun materiale, e sempre null per le voci material ed expense, per context e tasks.
 
 ## Ambienti
 L'ambiente (room) è facoltativo: compilalo solo se detto. Se corrisponde a uno degli ambienti già presenti, usa lo stesso nome scritto allo stesso modo. Se l'artigiano sta parlando di una stanza e non la ripete, le voci successive restano in quella stanza finché non ne nomina un'altra; quando nomina una stanza nuova, le voci dopo vanno in quella. Molti lavori si descrivono per lavorazione o a corpo, senza stanze: non inventare ambienti.
@@ -93,37 +84,37 @@ Gli esempi mostrano solo i campi importanti; nella risposta compila sempre tutti
 Listino: "- c7 | Plafoniera LED | pz"
 Vocale: "Nel corridoio cambiamo due plafoniere, ci vuole un'ora. Nello studio aggiungo un interruttore."
 Voci aggiunte:
-- "Sostituzione plafoniere", kind "material", room "Corridoio", quantity 2, unit "pz", labor_qty 1, labor_unit "ore", catalog_item_id "c7"
-- "Interruttore", kind "material", room "Studio", quantity 1, unit "pz", labor_qty null, labor_unit null
+- "Sostituzione plafoniere", room "Corridoio", quantity 2, unit "pz", labor_qty 1, labor_unit "ore", catalog_item_id "c7"
+- "Interruttore", room "Studio", quantity 1, unit "pz", labor_qty null, labor_unit null
 labor_total: null
 </esempio>
 
 <esempio id="2">
 Vocale: "Sul terrazzo rifacciamo il massetto, quindici metri quadri, ci vogliono due giornate."
 Voci aggiunte:
-- "Rifacimento massetto", kind "work", room "Terrazzo", quantity 15, unit "mq", labor_qty 2, labor_unit "giornate"
+- "Rifacimento massetto", room "Terrazzo", quantity 15, unit "mq", labor_qty 2, labor_unit "giornate"
 </esempio>
 
 <esempio id="3">
 Vocale: "Cameretta: stucco le crepe, carta da parati su una parete di dieci metri quadri e pittura del soffitto; per fare tutto due giornate."
 Voci aggiunte (nessuna con il tempo, nessuna "Manodopera"):
-- "Stuccatura crepe", kind "work", room "Cameretta", quantity null, unit null, labor_qty null
-- "Posa carta da parati", kind "work", room "Cameretta", quantity 10, unit "mq", labor_qty null
-- "Pittura soffitto", kind "work", room "Cameretta", quantity null, unit null, labor_qty null
+- "Stuccatura crepe", room "Cameretta", quantity null, unit null, labor_qty null
+- "Posa carta da parati", room "Cameretta", quantity 10, unit "mq", labor_qty null
+- "Pittura soffitto", room "Cameretta", quantity null, unit null, labor_qty null
 labor_total: qty 2, unit "giornate", said "per fare tutto due giornate"
 </esempio>
 
 <esempio id="4">
 Vocale: "Per il cappotto della facciata ci mettiamo una settimana in tre."
 Voci aggiunte:
-- "Cappotto facciata", kind "work", quantity null, unit null, labor_qty 5, labor_unit "giornate", labor_people 3
+- "Cappotto facciata", quantity null, unit null, labor_qty 5, labor_unit "giornate", labor_people 3
 </esempio>
 
 <esempio id="5">
 Vocale: "Il cliente vuole finire entro marzo. Le ante della cucina vanno verniciate, ma devo richiamarlo per il colore prima di dargli il prezzo."
 Righe aggiunte:
 - context "Tempistiche", detail "entro marzo"
-- items ref "r1": "Verniciatura ante cucina", kind "work", room "Cucina"
+- items ref "r1": "Verniciatura ante cucina", room "Cucina"
 - tasks "Richiamare il cliente per il colore delle ante", blocks_price true, linked_to "new:r1", visibility "internal"
 </esempio>
 
@@ -140,13 +131,13 @@ Vocale: "Per il miscelatore del bagno mi ci vogliono due ore. Poi a parte gli la
 Modifiche:
 - update id "b4", labor_qty 2, labor_unit "ore"
 Voci aggiunte:
-- "Stucco", kind "material", room "Bagno", quantity 2, unit "pz", supply_only true, labor_qty null
+- "Stucco", room "Bagno", quantity 2, unit "pz", supply_only true, labor_qty null
 </esempio>
 
 <esempio id="8">
 Vocale: "In sala tinteggio pareti e soffitto con smalto all'acqua avorio, quaranta metri, mi ci vuole una giornata."
 Voci aggiunte:
-- "Tinteggio pareti e soffitto", kind "work", room "Sala", quantity 40, unit "mq", labor_qty 1, labor_unit "giornate", included_material "smalto all'acqua avorio"
+- "Tinteggio pareti e soffitto", room "Sala", detail "smalto all'acqua avorio", quantity 40, unit "mq", labor_qty 1, labor_unit "giornate"
 </esempio>
 
 # Stile
@@ -180,7 +171,6 @@ function describe(item: DocItem): string {
     item.room ? `ambiente=${item.room}` : null,
     item.quantity !== null ? `quantità=${item.quantity}${item.unit ? " " + item.unit : ""}` : item.unit ? `unità=${item.unit}` : null,
     item.detail ? `dettaglio=${item.detail}` : null,
-    item.includedMaterial ? `materiale compreso=${item.includedMaterial}` : null,
     laborText(item),
     item.touched ? "TOCCATA A MANO (non modificarla)" : null,
   ];
@@ -245,9 +235,7 @@ export const AI_RESPONSE_SCHEMA = {
           "zone",
           "title",
           "said",
-          "kind",
           "detail",
-          "included_material",
           "room",
           "quantity",
           "unit",
@@ -268,19 +256,13 @@ export const AI_RESPONSE_SCHEMA = {
           zone: { type: "string", enum: ["context", "items", "tasks"], description: "Zona del documento." },
           title: { type: "string", description: "Titolo breve: il lavoro, l'etichetta dell'informazione o la cosa da fare." },
           said: text("Solo per items: le parole usate dall'artigiano per questa voce, se diverse dal titolo; di solito null."),
-          kind: {
-            type: ["string", "null"],
-            enum: ["work", "material", "expense", null],
-            description: "Solo per items: da dove viene il prezzo (material = oggetto da comprare, work = lavorazione, expense = spesa). null per context e tasks.",
-          },
-          detail: text("Specifiche dette (marca, colore, condizioni, misure da moltiplicare, tempo da completare), oppure il valore di una riga di context."),
-          included_material: text("Solo per items che sono lavori: il materiale compreso nel prezzo, con le parole dette (es. \"lavabile bianca\")."),
+          detail: text("Specifiche dette (marca, colore, materiale usato, condizioni, misure da moltiplicare, tempo da completare), oppure il valore di una riga di context."),
           room: text("Ambiente, solo se detto."),
           quantity: num("Numero della quantità, solo se detto o ricavabile senza fare conti."),
           unit: unitField("Unità della quantità, solo dalla lista; null a corpo o se non detta."),
           labor_qty: num("Solo per items: il tempo di lavoro detto per questa voce (numero), senza conti; null se non detto."),
           labor_unit: laborUnitField("Unità del tempo di lavoro della voce: ore o giornate; null se non detto."),
-          supply_only: { type: "boolean", description: "Solo per items: true se la voce è solo materiale da fornire, senza lavoro." },
+          supply_only: { type: "boolean", description: "Solo per items: true se la voce non ha lavoro da metterci (materiale da fornire, spesa)." },
           labor_per_piece: { type: "boolean", description: "Solo per items: true se labor_qty è il tempo di un solo pezzo (\"mezz'ora l'una\")." },
           labor_people: { type: ["integer", "null"], description: "Solo per items: quante persone lavorano, se detto e più di una; altrimenti null." },
           visibility: { type: "string", enum: ["pdf", "internal"], description: "pdf se può comparire nel preventivo per il cliente, internal se è una nota per il solo artigiano." },
@@ -298,12 +280,11 @@ export const AI_RESPONSE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "title", "detail", "included_material", "room", "quantity", "unit", "labor_qty", "labor_unit", "spoken_price"],
+        required: ["id", "title", "detail", "room", "quantity", "unit", "labor_qty", "labor_unit", "spoken_price"],
         properties: {
           id: { type: "string", description: "Id della riga esistente." },
           title: text("Nuovo titolo."),
           detail: text("Nuovo dettaglio."),
-          included_material: text("Materiale compreso nel prezzo, se detto ora."),
           room: text("Nuovo ambiente."),
           quantity: num("Nuova quantità."),
           unit: unitField("Nuova unità, solo dalla lista."),

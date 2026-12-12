@@ -13,10 +13,7 @@ function item(p: Partial<DocItem>): DocItem {
     id: `id-${seq}`,
     zone: "items",
     title: `Voce ${seq}`,
-    kind: "material",
     detail: null,
-    includedMaterial: null,
-    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -37,7 +34,7 @@ function item(p: Partial<DocItem>): DocItem {
   };
 }
 
-const settings = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, hourlyRate: 30, dailyRate: 200, ...p });
+const settings = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, hourlyRate: 30, ...p });
 const total = (p: Partial<LaborTotal>): LaborTotal => ({ ...NO_LABOR_TOTAL, ...p });
 
 const faretti = (p: Partial<DocItem> = {}) =>
@@ -115,8 +112,8 @@ describe("Fornitura e posa (tempo dentro il prezzo della voce)", () => {
   });
 
   it("lavoro senza materiale (sistemare una tapparella, 2 ore) con l'interruttore: vale il solo tempo", () => {
-    const q = buildClientQuote([item({ title: "Sistemazione tapparella", kind: "work", laborQty: 2, laborUnit: "ore", laborIncluded: true })], settings());
-    expect(lines(q)[0]).toMatchObject({ amount: 60, laborNote: "Manodopera inclusa" });
+    const q = buildClientQuote([item({ title: "Sistemazione tapparella", laborQty: 2, laborUnit: "ore", laborIncluded: true })], settings());
+    expect(lines(q)[0]).toMatchObject({ amount: 60, laborNote: "Fornitura e posa in opera" });
     expect(q.warnings.unpriced).toEqual([]);
   });
 });
@@ -165,10 +162,6 @@ describe("ore e giornate, viste del preventivo", () => {
     expect(lines(q).filter((l) => l.labor).map((l) => [l.quantity, l.unit, l.amount])).toEqual([[9.5, "ore", 285]]);
   });
 
-  it("la tariffa a giornata non conta per la manodopera calcolata", () => {
-    const q = buildClientQuote([faretti({ laborQty: 2, laborUnit: "giornate" })], settings({ dailyRate: null }));
-    expect(lines(q).find((l) => l.labor)!.amount).toBe(480);
-  });
 
   it("totale scritto in giornate: diventa ore", () => {
     const q = buildClientQuote([faretti(), prese()], settings(), total({ qty: 2, unit: "giornate", seenHours: 1.5 }));
@@ -187,17 +180,10 @@ describe("ore e giornate, viste del preventivo", () => {
     expect(q.groups.at(-1)).toMatchObject({ label: "Manodopera", total: 120 });
   });
 
-  it("per tipo: la Manodopera sta nei Lavori", () => {
-    const q = buildClientQuote([faretti(), prese()], settings({ groupMode: "kind" }));
-    expect(q.groups.map((g) => [g.label, g.lines.map((l) => l.title)])).toEqual([
-      ["Lavori", ["Manodopera"]],
-      ["Materiali", ["Sostituzione faretti", "Sostituzione prese"]],
-    ]);
-  });
 
   it("stesso totale in ogni vista", () => {
     const rows = [faretti({ laborQty: 1, laborUnit: "ore" }), prese(), faretti({ title: "Faretto bagno", room: "Bagno", laborQty: 0.5, laborUnit: "ore", laborIncluded: true })];
-    const totals = (["none", "room", "kind"] as const).map((groupMode) => buildClientQuote(rows, settings({ groupMode })).total);
+    const totals = (["none", "room"] as const).map((groupMode) => buildClientQuote(rows, settings({ groupMode })).total);
     expect(new Set(totals).size).toBe(1);
   });
 
@@ -215,22 +201,14 @@ describe("ore e giornate, viste del preventivo", () => {
   it("manca la tariffa a ora: la Manodopera resta senza importo e c'e' l'avviso", () => {
     const q = buildClientQuote([prese()], settings({ hourlyRate: null }));
     expect(lines(q).find((l) => l.labor)!.amount).toBeNull();
-    expect(q.warnings.missingRate).toEqual([{ id: "manodopera", title: "Manodopera", kind: "hour" }]);
+    expect(q.warnings.missingRate).toEqual([{ id: "manodopera", title: "Manodopera" }]);
   });
 });
 
-describe("voci di prima e manodopera a misura", () => {
-  it("una riga 'Manodopera 2 ore' di prima si paga da sola e conta come tempo presente", () => {
-    const q = buildClientQuote([faretti(), item({ title: "Manodopera", kind: "labor", quantity: 2, unit: "ore" })], settings());
-    expect(lines(q).map((l) => [l.title, l.amount, !!l.labor])).toEqual([
-      ["Sostituzione faretti", 24, false],
-      ["Manodopera", 60, false],
-    ]);
-    expect(q.warnings.noLabor).toBe(false);
-  });
+describe("prezzo finale scritto e voci senza lavoro", () => {
 
-  it("tinteggio a 9 €/m² con una giornata: il prezzo comprende il lavoro, il tempo va solo nel margine", () => {
-    const rows = [item({ title: "Tinteggio pareti", kind: "work", quantity: 40, unit: "mq", unitPrice: 9, laborQty: 1, laborUnit: "giornate" })];
+  it("tinteggio a 9 €/m² finale con una giornata: il prezzo comprende il lavoro, il tempo va solo nel margine", () => {
+    const rows = [item({ title: "Tinteggio pareti", quantity: 40, unit: "mq", finalPrice: 9, laborQty: 1, laborUnit: "giornate" })];
     const q = buildClientQuote(rows, settings());
     expect(lines(q).map((l) => [l.title, l.amount])).toEqual([["Tinteggio pareti", 360]]);
     expect(q.warnings.laborMissing).toEqual([]);
@@ -238,9 +216,9 @@ describe("voci di prima e manodopera a misura", () => {
     expect(internalTotals(rows, q, 20).labor).toBe(160);
   });
 
-  it("senza tempo sulle voci, una spesa e una manodopera a misura col prezzo non chiedono tempo", () => {
+  it("una voce solo fornitura (spesa) e una con il prezzo finale non chiedono tempo", () => {
     const q = buildClientQuote(
-      [item({ title: "Smaltimento", kind: "expense", unitPrice: 80 }), item({ title: "Tinteggio", kind: "work", quantity: 10, unit: "mq", unitPrice: 9 })],
+      [item({ title: "Smaltimento", unitPrice: 80, laborQty: 0 }), item({ title: "Tinteggio", quantity: 10, unit: "mq", finalPrice: 9 })],
       settings(),
     );
     expect(q.warnings.laborMissing).toEqual([]);

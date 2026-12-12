@@ -2985,62 +2985,7 @@ input[type="checkbox"].tick:checked::after {
 }
 
 /* Materiale compreso nel prezzo di una lavorazione */
-.row-incl {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink2);
-  font-size: 0.8rem;
-}
-
-.row-incl svg {
-  flex: none;
-}
-
 /* Listino: scelta del tipo di una voce nuova */
-.kind-pick {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-}
-
-.kind-opt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 96px;
-  padding: 10px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--tile2);
-  color: var(--ink);
-  font-weight: 400;
-  text-align: left;
-}
-
-.kind-opt b {
-  font-size: 0.95rem;
-}
-
-.kind-opt span {
-  font-size: 0.75rem;
-  color: var(--ink2);
-  line-height: 1.25;
-}
-
-.kind-opt .ico {
-  color: var(--ink2);
-}
-
-.kind-opt[aria-checked="true"] {
-  border-color: var(--acc);
-}
-
-.kind-opt[aria-checked="true"] .ico {
-  color: var(--acc);
-}
-
 .labor-row {
   color: var(--ink);
   text-decoration: none;
@@ -4744,7 +4689,8 @@ input[type="checkbox"].tick:checked::after {
   border-radius: var(--r-sm);
   overflow: hidden;
 }
-.cells[hidden] {
+.cells[hidden],
+.cells-row[hidden] {
   display: none;
 }
 .cells-row {
@@ -4826,23 +4772,31 @@ input[type="checkbox"].tick:checked::after {
   padding: 0;
   font-weight: 600;
 }
-.kind-row {
-  display: flex;
+.total-row {
+  display: flex !important;
+  flex-direction: row !important;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.kind-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
   background: var(--tile2);
+}
+.total-row input {
+  width: 9em;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: right;
+}
+.total-row input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--acc);
 }
 .sheet-title-edit {
   flex-direction: row !important;

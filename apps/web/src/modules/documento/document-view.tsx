@@ -9,15 +9,13 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KIND_ICON, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { CatalogPicker, entryHint } from "./catalog-picker";
-import { normalizeUnit, perUnit, priceLabel, quantityLabel, sameUnit, unitSymbol } from "@/modules/listino/units";
+import { normalizeUnit, perUnit, quantityLabel, sameUnit, unitSymbol } from "@/modules/listino/units";
 import { UnitSelect } from "@/modules/listino/unit-select";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, round2, type PricingContext } from "@/modules/prezzi/pricing";
-import { materialPerUnit, materialTotal } from "./material-cost";
-import { draftLaborRate, liveTotal, type RowDraft } from "./live-total";
+import { effectivePrice, isBelowCost, round2, type PricingContext } from "@/modules/prezzi/pricing";
+import { draftFinalPrice, draftLaborRate, liveTotal, type RowDraft } from "./live-total";
 import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, laborRateOf, needsLaborTime, toHours, workTimeText, type LaborTotal } from "@/modules/prezzi/labor";
 import { LaborCard } from "./labor-card";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
@@ -194,7 +192,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     if (row.saveToCatalog) {
       const { data } = await supabase
         .from("catalog_items")
-        .insert({ name: row.title, kind: row.kind, unit: row.unit, price: row.unitPrice, material_cost: row.materialCost })
+        .insert({ name: row.title, unit: row.unit, price: row.unitPrice, material_cost: row.materialCost })
         .select("id")
         .single();
       // Se non si salva nel listino (nome gia' presente, rete) la riga si aggiunge lo stesso.
@@ -211,9 +209,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       unit: row.unit,
       unit_price: row.unitPrice,
       material_cost: row.materialCost,
-      kind: zone === "items" ? row.kind : null,
-      included_material: zone === "items" ? row.includedMaterial : null,
-      material_included: zone === "items" && row.materialIncluded,
       catalog_item_id: catalogItemId,
       room: row.room,
       ...(zone === "context" ? { visibility: "internal" } : {}),
@@ -241,13 +236,11 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
     await update(item.id, {
       catalog_item_id: entry.id,
       catalog_guess_id: null,
-      kind: entry.kind,
       unit_price: entry.price ?? item.unitPrice,
       material_cost: entry.materialCost ?? item.materialCost,
       unit: item.unit ?? entry.unit,
-      // Il materiale compreso detto resta; se manca si prende quello del listino.
-      material_included: holdsMaterial(entry.kind) && (item.materialIncluded || entry.materialIncluded),
-      included_material: holdsMaterial(entry.kind) ? (item.includedMaterial ?? (entry.materialIncluded ? entry.includedMaterial : null)) : null,
+      // I prezzi arrivano dal listino: un totale scritto prima non li coprirebbe piu'.
+      final_price: null,
     });
   }
 
@@ -264,12 +257,9 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       .from("catalog_items")
       .insert({
         name: item.title,
-        kind: item.kind,
         unit: item.unit,
         price: item.unitPrice,
         material_cost: item.materialCost,
-        included_material: holdsMaterial(item.kind) ? item.includedMaterial : null,
-        material_included: holdsMaterial(item.kind) && item.materialIncluded,
       })
       .select("id")
       .single();
@@ -292,9 +282,6 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
       catalog_guess_id: null,
       unit_price: entry && item.unitPrice === entry.price ? null : item.unitPrice,
       material_cost: entry && item.materialCost === entry.materialCost ? null : item.materialCost,
-      ...(entry && entry.materialIncluded && item.materialIncluded && item.includedMaterial === entry.includedMaterial
-        ? { material_included: false, included_material: null }
-        : {}),
     });
   }
 
@@ -445,7 +432,7 @@ function GestureList({
   return <ul className={gestures.dragging ? "rows dragging" : "rows"}>{list.map((i) => render(i, gestures.row(i.id)))}</ul>;
 }
 
-type CatalogValues = Pick<DocItem, "title" | "unit" | "unitPrice" | "materialCost" | "materialIncluded" | "includedMaterial">;
+type CatalogValues = Pick<DocItem, "title" | "unit" | "unitPrice" | "materialCost">;
 
 type RowProps = {
   /** Gesti sulla riga (trascina, scorri). */
@@ -555,13 +542,10 @@ function CatalogMenu({
           <div className="cat-menu">
             {linked && (
               <div className="cat-cur">
-                <span className="pick-kind">
-                  <Icon name={KIND_ICON[linked.kind]} size={16} />
-                </span>
                 <span className="cat-cur-name">
                   <b>{linked.name}</b>
                   <span className="muted">
-                    {kindText(linked.kind, linked.materialIncluded)} · {entryHint(linked)}
+                    {entryHint(linked)}
                   </span>
                 </span>
                 <button type="button" className="link" onClick={run(onModify)}>
@@ -626,74 +610,22 @@ function CatalogMenu({
   );
 }
 
-/** Il titolo del primo blocco del pannello: cosa si vende in questa riga. */
-const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Lavoro", expense: "Spesa", labor: "Manodopera a ore" };
-
-/** "Materiale compreso" di un lavoro (tinteggio con la pittura): costo del materiale e quale. */
-function MaterialIncluded({ item, on, onChange }: { item: DocItem; on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <>
-      <label className="switch-row">
-        Materiale compreso
-        <input type="checkbox" className="switch" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      </label>
-      {on && (
-        <div className="fields">
-          <label>
-            Costo materiale (tutto) €
-            <input
-              name="material_cost"
-              inputMode="decimal"
-              defaultValue={holdsMaterial(item.kind) ? showNum(materialTotal(item.materialCost, item.quantity)) : ""}
-              placeholder="anche 0"
-            />
-          </label>
-          <label>
-            Quale materiale
-            <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="facoltativo" maxLength={200} />
-          </label>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Le voci che hanno un tempo di lavoro: lavorazioni e materiali (non spese, non manodopera a tempo di prima). */
-function hasLaborTime(kind: ItemKind): boolean {
-  return kind === "work" || kind === "material";
-}
-
-/** Il tempo sulla riga di sintesi: "1,5 ore", "posa compresa", "sola fornitura". */
+/** Il tempo sulla riga di sintesi: "1,5 ore di lavoro", "manodopera inclusa, 2 ore", "solo fornitura". */
 function laborFact(item: DocItem): string | null {
-  if (!hasLaborTime(item.kind)) return null;
   if (item.laborQty === 0) return "solo fornitura";
   if (item.laborQty === null || item.laborQty === undefined) return null;
   const time = workTimeText(laborHours(item)!);
+  if (item.finalPrice !== null && item.finalPrice !== undefined) return `${time} nel totale`;
   return item.laborIncluded ? `manodopera inclusa, ${time}` : `${time} di lavoro`;
 }
 
 /**
- * Il blocco "Lavoro" del pannello della riga, separato da quello del materiale: il tempo (ore o giornate; vuoto = non
- * detto), "Solo fornitura" (tempo 0) e "Fornitura e posa" (il tempo nel prezzo della riga). Sotto, dove va il tempo.
+ * Il blocco "Manodopera" del pannello della voce: Solo fornitura (tempo 0), A parte (nella riga Manodopera),
+ * Inclusa (nel prezzo della voce, con la sua tariffa o il suo importo). Con il totale della voce scritto a mano
+ * la manodopera e' gia' dentro: il tempo resta solo per il margine.
  */
-/** La cella del prezzo di vendita per unita' ("€/pz"): scritto, oppure calcolato e mostrato in grigio. */
-function PriceCell({ item, unit, placeholder }: { item: DocItem; unit: string | null | undefined; placeholder: string | null | undefined }) {
-  return (
-    <label className="cell">
-      {item.kind === "material" ? "Vendita €" : priceLabel(unit)}
-      <input
-        name="unit_price"
-        inputMode="decimal"
-        defaultValue={showNum(item.unitPrice)}
-        placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (placeholder ?? "—")}
-      />
-    </label>
-  );
-}
-
 function LaborFields({
   draft,
-  kind,
   pricing,
   onUnit,
   onIncluded,
@@ -703,7 +635,6 @@ function LaborFields({
   onRates,
 }: {
   draft: RowDraft;
-  kind: ItemKind;
   pricing: PricingContext;
   onUnit: (u: "ore" | "giornate") => void;
   onIncluded: (v: boolean) => void;
@@ -717,7 +648,16 @@ function LaborFields({
   const unitPrice = parseDecimal(draft.unitPrice);
   const unit = draft.laborUnit ?? "ore";
   const supply = qty === 0;
-  const plain = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
+  const finalSet = draft.total !== null && draft.total !== undefined;
+  const plain = {
+    unit: draft.unit || null,
+    unitPrice: unitPrice ?? null,
+    materialCost: null,
+    finalPrice: finalSet ? 1 : null,
+    laborQty: qty ?? null,
+    laborUnit: unit,
+    laborIncluded: draft.laborIncluded,
+  };
   const bucket = qty === undefined ? "none" : laborBucket(plain);
   // Le giornate contano 8 ore: si dice quante ore sono.
   const hours = qty ? laborHours(plain) : null;
@@ -738,11 +678,13 @@ function LaborFields({
     qty === undefined
       ? "Tempo non valido: inserisci solo numeri (es. 1,5)."
       : qty === null
-        ? "Tempo non indicato: inseriscilo qui oppure imposta il totale nella riga Manodopera."
+        ? finalSet
+          ? "Compresa nel totale che hai scritto."
+          : "Tempo non indicato: inseriscilo qui oppure imposta il totale nella riga Manodopera."
         : supply
           ? null
           : bucket === "priced"
-            ? "Tempo già compreso nel prezzo a misura: serve solo al calcolo del margine."
+            ? "Compresa nel totale che hai scritto: il tempo serve solo al calcolo del margine."
             : own === undefined
               ? "Tariffa o importo non validi (es. 35 o 52,50)."
               : rate === null
@@ -752,7 +694,7 @@ function LaborFields({
                 : null;
   const warn = qty === undefined || own === undefined || (!!qty && rate === null && bucket !== "priced");
   const mode = supply ? "supply" : draft.laborIncluded ? "included" : "apart";
-  const modes = kind === "material" ? (["supply", "apart", "included"] as const) : (["apart", "included"] as const);
+  const modes = ["supply", "apart", "included"] as const;
   const MODE_LABEL = { supply: "Solo fornitura", apart: "A parte", included: "Inclusa" } as const;
   function chooseMode(m: (typeof modes)[number]) {
     if (m === "supply") return onSupply(true);
@@ -765,16 +707,16 @@ function LaborFields({
       <h3 className="section-title">Manodopera</h3>
       <div className="seg" role="group" aria-label="Manodopera della riga">
         {modes.map((m) => (
-          <button key={m} type="button" aria-pressed={mode === m} onClick={() => chooseMode(m)}>
+          <button key={m} type="button" aria-pressed={!finalSet && mode === m} disabled={finalSet} onClick={() => chooseMode(m)}>
             {MODE_LABEL[m]}
           </button>
         ))}
       </div>
-      <div className="cells" hidden={supply}>
+      <div className="cells" hidden={supply && !finalSet}>
         <div className="cells-row">
           <label className="cell">
             Tempo
-            <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="—" readOnly={supply} />
+            <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="—" />
             {hours !== null && unit === "giornate" && <span className="cell-sub">{workTimeText(hours)}</span>}
           </label>
           <div className="cell">
@@ -788,7 +730,7 @@ function LaborFields({
             </div>
           </div>
         </div>
-        <div className="cells-row">
+        <div className="cells-row" hidden={finalSet}>
           <label className="cell">
             Tariffa €/ora
             <input
@@ -825,39 +767,37 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   // Con Salva la riga diventa una voce nuova del listino (riga non collegata: "Ricorda"; collegata: "Nuova voce" da Cambia).
   const [remember, setRemember] = useState(false);
   const router = useRouter();
-  // Le righe di prima con un costo del materiale scritto lo avevano dentro: l'interruttore parte acceso.
-  const [withMaterial, setWithMaterial] = useState(item.materialIncluded || (holdsMaterial(item.kind) && item.materialCost !== null));
   // Il pannello mentre lo si scrive: il conto si aggiorna subito, e chiudere senza Salva chiede prima.
   const [draft, setDraft] = useState<RowDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState<Place | null>(null);
   // I valori di prezzo all'apertura: "Aggiorna anche nel listino" compare solo se cambiano.
-  const [start, setStart] = useState<{ draft: RowDraft; withMaterial: boolean } | null>(null);
+  const [start, setStart] = useState<RowDraft | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const formId = useId();
 
   function openSheet() {
-    setWithMaterial(item.materialIncluded);
     setToCatalog(false);
     setRemember(false);
     setError(null);
     setDirty(false);
     setLeaving(null);
+    const final = item.finalPrice ?? null;
     const first: RowDraft = {
-      kind: item.kind,
       quantity: showNum(item.quantity),
       unit: normalizeUnit(item.unit) ?? "",
       unitPrice: showNum(item.unitPrice),
-      materialCost: holdsMaterial(item.kind) ? "" : showNum(item.materialCost),
+      materialCost: showNum(item.materialCost),
       laborQty: showNum(item.laborQty ?? null),
       laborUnit: item.laborUnit === "giornate" ? "giornate" : "ore",
       laborIncluded: item.laborIncluded ?? false,
       laborRate: item.laborIncluded ? showNum(item.laborRate === null || item.laborRate === undefined ? null : round2(item.laborRate)) : "",
       laborTotal: null,
+      total: final === null ? null : showNum(round2(final * (item.quantity ?? 1))),
     };
     setDraft(first);
-    setStart({ draft: first, withMaterial: item.materialIncluded });
+    setStart(first);
     setOpen(true);
   }
 
@@ -866,7 +806,16 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setDirty(true);
     const t = e.target as HTMLInputElement;
     const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost", labor_qty: "laborQty" } as const)[t.name as "quantity" | "unit_price" | "material_cost" | "labor_qty"];
-    if (key === "laborQty") {
+    if (key === "quantity") {
+      // Con il totale scritto il prezzo finale per unita' resta: il totale segue la quantita' (9 €/mq x 45 mq).
+      setDraft((d) => {
+        if (!d) return d;
+        const fp = draftFinalPrice(d);
+        const q = parseDecimal(t.value);
+        if (fp === null || fp === undefined || q === undefined) return { ...d, quantity: t.value };
+        return { ...d, quantity: t.value, total: showNum(round2(fp * (q ?? 1))) };
+      });
+    } else if (key === "laborQty") {
       // Cambiato il tempo con l'importo scritto a mano: resta la tariffa ricavata, l'importo si ricalcola.
       setDraft((d) => {
         if (!d) return d;
@@ -876,8 +825,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
         return { ...d, laborQty: t.value, laborRate: r ? showNum(round2(r)) : "", laborTotal: null };
       });
     } else if (key === "unitPrice" || key === "materialCost") {
-      // Prezzo o acquisto cambiati a mano: il ricarico si ricalcola da loro.
-      setDraft((d) => (d ? { ...d, [key]: t.value, markup: null } : d));
+      // Prezzo o acquisto cambiati a mano: il ricarico si ricalcola da loro, e il totale torna calcolato.
+      setDraft((d) => (d ? { ...d, [key]: t.value, markup: null, total: null } : d));
     } else if (key) setDraft((d) => (d ? { ...d, [key]: t.value } : d));
   }
 
@@ -909,27 +858,19 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       return setError("Valori non validi in quantità, prezzo, costo o tempo (es. 12,50).");
     }
     const unit = normalizeUnit(String(f.get("unit") ?? ""));
-    const kind = draft?.kind ?? item.kind;
-    // Manodopera: il materiale si scrive in totale e si salva per unita'; senza "Con materiale" niente costo.
-    let materialCost = typedCost ?? null;
-    if (holdsMaterial(kind)) {
-      const per = withMaterial ? materialPerUnit(typedCost ?? null, quantity ?? null, laborUnitOf(unit) !== null) : null;
-      if (per === "need_quantity") return setError("Indica prima la quantità (ore o giornate).");
-      materialCost = per;
-    }
-    if (item.zone === "items" && kind !== "expense") {
-      const row = { kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial };
+    const materialCost = typedCost ?? null;
+    // Totale della voce scritto a mano: si salva il prezzo finale per unita' (totale / quantita').
+    const finalPrice = item.zone === "items" && draft ? draftFinalPrice({ total: draft.total, quantity: String(f.get("quantity") ?? "") }) : null;
+    if (finalPrice === undefined) return setError("Totale della voce non valido (es. 360 o 52,50).");
+    if (item.zone === "items") {
+      const row = { unit, unitPrice: unitPrice ?? null, materialCost, finalPrice };
       const { price } = effectivePrice(row, pricing);
       if (isBelowCost(row, price) && price !== null && materialCost !== null) {
-        return setError(
-          `Prezzo unitario (${formatEuro(price)}) inferiore al costo del materiale (${formatEuro(materialCost)}).`,
-        );
+        return setError(`Prezzo (${formatEuro(price)}${perUnit(unit)}) inferiore all'acquisto (${formatEuro(materialCost)}${perUnit(unit)}).`);
       }
     }
-    const includedMaterial = withMaterial && holdsMaterial(kind) ? String(f.get("included_material") ?? "").trim().slice(0, 200) || null : null;
     if (item.zone === "items" && item.catalogItemId && toCatalog && priceChanged && !remember) {
-      const sync = catalogPatchFromRow({ kind, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial, includedMaterial });
-      if ("error" in sync) return setError(sync.error);
+      const sync = catalogPatchFromRow({ unit, unitPrice: unitPrice ?? null, materialCost });
       const failed = await onUpdateCatalog(item.catalogItemId, sync.patch);
       if (failed) return setError(failed);
     }
@@ -949,28 +890,17 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             unit,
             unit_price: unitPrice ?? null,
             material_cost: materialCost,
-            ...(kind !== item.kind ? { kind } : {}),
-            // Il tempo di lavoro: solo su lavorazioni e materiali (spese e manodopera a tempo di prima si pagano da sole).
-            ...(hasLaborTime(kind)
-              ? {
-                  labor_qty: laborQty ?? null,
-                  labor_unit: laborQty === null || laborQty === undefined ? null : (draft?.laborUnit ?? "ore"),
-                  labor_included: draft?.laborIncluded ?? false,
-                  labor_rate: ownRate,
-                }
-              : { labor_qty: null, labor_unit: null, labor_included: false, labor_rate: null }),
-            // Materiale e spesa non comprendono materiale.
-            ...(holdsMaterial(kind)
-              ? { material_included: withMaterial, included_material: includedMaterial }
-              : holdsMaterial(item.kind)
-                ? { material_included: false, included_material: null }
-                : {}),
+            final_price: finalPrice,
+            labor_qty: laborQty ?? null,
+            labor_unit: laborQty === null || laborQty === undefined ? null : (draft?.laborUnit ?? "ore"),
+            labor_included: draft?.laborIncluded ?? false,
+            labor_rate: ownRate,
           }
         : {}),
       ...(item.zone === "tasks" ? { linked_item_id: linked, blocks_price: blocks } : {}),
     });
     if (item.zone === "items" && remember) {
-      await onSaveToCatalog({ title, unit, unitPrice: unitPrice ?? null, materialCost, materialIncluded: withMaterial && holdsMaterial(kind), includedMaterial });
+      await onSaveToCatalog({ title, unit, unitPrice: unitPrice ?? null, materialCost });
     }
     setOpen(false);
   }
@@ -981,29 +911,15 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setOpen(false);
   }
 
-  const kind = draft?.kind ?? item.kind;
-  // Cambiati tipo, unita', prezzo, costo o materiale compreso (non la quantita', che e' di questo lavoro).
+  // Cambiati unita', vendita o acquisto (non la quantita', che e' di questo lavoro).
   const priceChanged =
     !!draft &&
     !!start &&
-    (draft.kind !== start.draft.kind ||
-      draft.unit.trim() !== start.draft.unit.trim() ||
-      draft.unitPrice.trim() !== start.draft.unitPrice.trim() ||
-      draft.materialCost.trim() !== start.draft.materialCost.trim() ||
-      withMaterial !== start.withMaterial);
+    (draft.unit.trim() !== start.unit.trim() ||
+      draft.unitPrice.trim() !== start.unitPrice.trim() ||
+      draft.materialCost.trim() !== start.materialCost.trim());
 
-  /** Tipo di riga cambiato: vale da Salva. La manodopera resta a tempo se la riga e' a ore o a giornate. */
-  function chooseKind(k: ItemKind) {
-    setDraft((d) => {
-      if (!d) return d;
-      const next: ItemKind = k === "work" ? (laborUnitOf(d.unit) ? "labor" : "work") : k;
-      // Il costo di materiale e spesa riparte da quello salvato (nella manodopera e' il materiale compreso).
-      return { ...d, kind: next, materialCost: holdsMaterial(next) || holdsMaterial(item.kind) ? "" : showNum(item.materialCost) };
-    });
-    setDirty(true);
-  }
-
-  /** Unita' scelta dal menu. "A corpo" e' senza quantita': il prezzo e' il totale della riga. */
+  /** Unita' scelta dal menu. "A corpo" e' senza quantita': il prezzo e' il totale della voce. */
   function chooseUnit(u: string) {
     if (!u) {
       const q = formRef.current?.elements.namedItem("quantity");
@@ -1013,9 +929,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     setDirty(true);
   }
 
-  /** Manodopera a misura (prezzo scritto) o a tempo (ore, giornate: tariffa del profilo). */
-  function chooseCount(u: "ore" | "giornate" | null) {
-    setDraft((d) => (d ? { ...d, kind: u ? "labor" : "work", unit: u ?? (laborUnitOf(d.unit) ? "" : d.unit) } : d));
+  /** Una parte della manodopera cambiata: il totale torna calcolato. */
+  function laborEdit(patch: Partial<RowDraft>) {
+    setDraft((d) => (d ? { ...d, ...patch, total: null } : d));
     setDirty(true);
   }
 
@@ -1033,9 +949,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     if (!draft) return null;
     const q = parseDecimal(draft.quantity);
     if (q === undefined || draftPrice === undefined || draftCost === undefined) return null;
-    const { price } = effectivePrice({ kind, unit: draft.unit || null, unitPrice: draftPrice ?? null, materialCost: holdsMaterial(kind) ? null : (draftCost ?? null) }, pricing);
+    const { price } = effectivePrice({ unit: draft.unit || null, unitPrice: draftPrice ?? null, materialCost: draftCost ?? null }, pricing);
     return price === null ? null : round2((q ?? 1) * price);
   })();
+  // Totale della voce scritto a mano: il prezzo finale per unita' accanto ("9,00 €/mq").
+  const finalSet = !!draft && draft.total !== null && draft.total !== undefined;
+  const finalPer = finalSet && draft ? draftFinalPrice(draft) : null;
+  const finalEach =
+    finalPer !== null && finalPer !== undefined && draft && parseDecimal(draft.quantity) ? `${formatEuro(round2(finalPer))}${perUnit(draft.unit || null) || " cad."}` : null;
   /** Ricarico scritto: il prezzo di vendita diventa acquisto + ricarico (vuoto: torna quello delle impostazioni). */
   function chooseMarkup(text: string) {
     const m = parseDecimal(text);
@@ -1045,7 +966,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       const input = formRef.current?.elements.namedItem("unit_price");
       if (input instanceof HTMLInputElement) input.value = price;
     }
-    setDraft((d) => (d ? { ...d, markup: text, ...(price !== null ? { unitPrice: price } : {}) } : d));
+    setDraft((d) => (d ? { ...d, markup: text, total: null, ...(price !== null ? { unitPrice: price } : {}) } : d));
     setDirty(true);
   }
   const guess = !item.catalogItemId && item.catalogGuessId ? catalog.find((c) => c.id === item.catalogGuessId) : undefined;
@@ -1053,17 +974,12 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
 
   // Riga di sintesi sotto il titolo: quantita', prezzo unitario o tariffa, ambiente.
   const facts: string[] = [];
-  if (isItem) facts.push(kindText(item.kind, item.materialIncluded));
   // Quantita' x prezzo unitario, come nella riga del preventivo: "3 pz × 55,00 €/pz", "6 ore × 40,00 €/ora".
   const qty = quantityLabel(item.quantity, item.unit);
-  const each =
-    isItem && figures.price !== null
-      ? `${formatEuro(figures.price)}${perUnit(item.unit) || (figures.source === "rate" ? `/${LABOR_UNIT_PER[figures.laborKind ?? "hour"]}` : "")}`
-      : null;
+  const each = isItem && figures.price !== null ? `${formatEuro(figures.price)}${perUnit(item.unit)}` : null;
   if (qty && each) facts.push(`${qty} × ${each}`);
   else if (qty) facts.push(qty);
-  // Manodopera senza ore: la tariffa c'e', si vede; l'avviso sotto dice cosa manca.
-  else if (each && figures.source === "rate") facts.push(each);
+  if (isItem && figures.source === "final") facts.push("tutto compreso");
   const time = isItem ? laborFact(item) : null;
   if (time) facts.push(time);
   if (item.room) facts.push(item.room);
@@ -1072,17 +988,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
 
   // Avvisi: sempre visibili sulla riga, sono le cose da sistemare.
   const warns: string[] = [];
-  if (isItem && figures.laborKind && figures.qty !== null && figures.price === null) warns.push(`manca la tariffa a ${LABOR_UNIT_PER[figures.laborKind]}`);
-  if (isItem && figures.laborKind && figures.qty === null) warns.push(`mancano le ${LABOR_UNIT_LABEL[figures.laborKind]}`);
   if (item.spokenPrice !== null) warns.push(`detto: ${formatEuro(item.spokenPrice)}`);
   if (item.blocksPrice) warns.push(`blocca il prezzo${linkedTitle ? `: ${linkedTitle}` : ""}`);
-  if (isItem && !item.excluded && needsPurchaseCost(item)) warns.push(item.kind === "material" ? "manca il prezzo d'acquisto" : "manca il costo del materiale");
-  if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
+  if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto l'acquisto");
   // Materiale rivenduto al prezzo d'acquisto perche' manca il ricarico: margine zero, da notare.
   if (isItem && !item.excluded && figures.source === "markup" && !pricing.markup) warns.push("senza ricarico");
   // Il tempo: dimenticato (con la manodopera automatica), o "Fornitura e posa" che non ha la posa.
   if (isItem && !item.excluded && item.visibility === "pdf" && !laborManual && needsLaborTime(item) && !item.laborIncluded) warns.push("tempo non indicato");
-  if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) !== "row" && hasLaborTime(item.kind)) warns.push("manodopera inclusa senza tempo");
+  if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) === "none" && figures.source !== "final") warns.push("manodopera inclusa senza tempo");
   if (isItem && figures.laborRateMissing) warns.push("tariffa oraria mancante");
 
   const moreActions: Action[] = [
@@ -1159,18 +1072,12 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             {(facts.length > 0 || item.detail) && (
               <span className="row-sub">{[...facts, item.detail].filter(Boolean).join(" · ")}</span>
             )}
-            {isItem && item.materialIncluded && item.includedMaterial && holdsMaterial(item.kind) && (
-              <span className="row-incl">
-                <Icon name="bucket" size={14} />
-                Materiale: {item.includedMaterial}
-              </span>
-            )}
           </span>
           {isItem && (
             <span className="row-amount num">
               {figures.revenue !== null ? (
                 formatEuro(figures.revenue)
-              ) : item.kind === "work" && laborBucket(item) === "general" ? (
+              ) : laborBucket(item) === "general" ? (
                 <span className="muted">nella Manodopera</span>
               ) : (
                 <span className="warn-text">senza prezzo</span>
@@ -1283,53 +1190,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
           <form id={formId} ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
             {isItem && (
               <div className="stack">
-                {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto.
-                    Il tipo e' il titolo del blocco: lo sceglie l'AI o il listino, «Cambia» se e' sbagliato. */}
-                <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
-                <div className="kind-row">
-                  <h3 className="section-title">Tipo di riga</h3>
-                  <ChoicePop
-                    title="Tipo di riga"
-                    className="kind-pick"
-                    options={PICK_KINDS.map((k) => ({ value: k, label: SECTION_TITLE[k] }))}
-                    current={pickKind(kind)}
-                    onPick={(v) => chooseKind(v as ItemKind)}
-                  >
-                    {SECTION_TITLE[kind]} <Icon name="chevron" size={14} />
-                  </ChoicePop>
-                </div>
-                {item.kind === "labor" && (
-                  // Righe di manodopera a ore di prima: si possono ancora passare a lavoro a misura.
-                  <div className="chips-row count" role="group" aria-label="Come si conta">
-                    <button type="button" className="chip-btn" aria-pressed={kind === "work"} onClick={() => chooseCount(null)}>
-                      A misura
-                    </button>
-                    {/* Una sola tariffa, a ora: "A giornate" resta solo sulle righe di prima che lo usano. */}
-                    {(item.kind === "labor" && laborUnitOf(item.unit) === "day" ? (["ore", "giornate"] as const) : (["ore"] as const)).map((u) => (
-                      <button key={u} type="button" className="chip-btn" aria-pressed={kind === "labor" && laborUnitOf(draft?.unit) === laborUnitOf(u)} onClick={() => chooseCount(u)}>
-                        {u === "ore" ? "A ore" : "A giornate"}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {kind === "labor" ? (
-                  <>
-                    {/* Righe di manodopera a ore di prima: ore (o giornate) per la tariffa. */}
-                    <div className="fields" data-guide="price">
-                      <label>
-                        {laborUnitOf(draft?.unit) === "day" ? "Giornate" : "Ore"}
-                        <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} />
-                      </label>
-                      <input type="hidden" name="unit" value={draft?.unit ?? ""} />
-                      <label>
-                        {laborUnitOf(draft?.unit) === "day" ? "€ a giornata" : "€ all'ora"}
-                        <input name="unit_price" inputMode="decimal" defaultValue={showNum(item.unitPrice)} placeholder={live?.placeholder ?? ""} />
-                      </label>
-                    </div>
-                    {live && <p className={live.missing ? "conto missing num" : "conto num"}>{live.formula}</p>}
-                  </>
-                ) : (
-                  // I numeri in celle: sopra cosa e quanto (quantita', unita', acquisto o prezzo), sotto cosa si fa pagare.
+                {/* Prezzo: quantita', unita', acquisto (facoltativo); sotto ricarico, vendita e importo. */}
+                <section className="sheet-section stack" aria-label="Prezzo">
+                  <h3 className="section-title">Prezzo</h3>
                   <div className="cells" data-guide="price">
                     <div className="cells-row cols-top">
                       <label className="cell">
@@ -1338,56 +1201,42 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       </label>
                       <label className="cell">
                         Unità
-                        <UnitSelect name="unit" value={draft?.unit ?? ""} onChange={chooseUnit} kind={kind} />
+                        <UnitSelect name="unit" value={draft?.unit ?? ""} onChange={chooseUnit} />
                       </label>
-                      {!holdsMaterial(kind) ? (
-                        <label className="cell">
-                          {kind === "material" ? "Acquisto €" : "Costo €"}
-                          <input name="material_cost" inputMode="decimal" defaultValue={draft?.materialCost ?? ""} placeholder={kind === "material" ? "obbligatorio" : "facoltativo"} />
-                        </label>
-                      ) : (
-                        <PriceCell item={item} unit={draft?.unit} placeholder={live?.placeholder} />
-                      )}
+                      <label className="cell">
+                        Acquisto €
+                        <input name="material_cost" inputMode="decimal" defaultValue={draft?.materialCost ?? ""} placeholder="facoltativo" />
+                      </label>
                     </div>
-                    <div className={kind === "material" ? "cells-row cols-bottom" : "cells-row"}>
-                      {kind === "material" && (
-                        <label className="cell">
-                          Ricarico %
-                          <input inputMode="decimal" value={markupText} placeholder={pricing.markup !== null ? showNum(pricing.markup) : "—"} onChange={(e) => chooseMarkup(e.target.value)} />
-                        </label>
-                      )}
-                      {!holdsMaterial(kind) && <PriceCell item={item} unit={draft?.unit} placeholder={live?.placeholder} />}
+                    <div className="cells-row cols-bottom">
+                      <label className="cell">
+                        Ricarico %
+                        <input inputMode="decimal" value={markupText} placeholder={pricing.markup !== null ? showNum(pricing.markup) : "—"} onChange={(e) => chooseMarkup(e.target.value)} />
+                      </label>
+                      <label className="cell">
+                        Vendita €
+                        <input
+                          name="unit_price"
+                          inputMode="decimal"
+                          defaultValue={showNum(item.unitPrice)}
+                          placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (live?.placeholder ?? "—")}
+                        />
+                      </label>
                       <div className="cell">
                         Importo
-                        <span className={ownAmount === null ? "cell-val muted" : "cell-val"}>{ownAmount === null ? "—" : formatEuro(ownAmount)}</span>
+                        <span className={ownAmount === null || finalSet ? "cell-val muted" : "cell-val"}>{ownAmount === null ? "—" : formatEuro(ownAmount)}</span>
                       </div>
                     </div>
                   </div>
-                )}
-                {live?.missing && kind !== "labor" && <p className="conto missing">{live.formula}</p>}
-                {holdsMaterial(kind) && <MaterialIncluded item={item} on={withMaterial} onChange={setWithMaterial} />}
                 </section>
-                {draft && hasLaborTime(kind) && (
+                {draft && (
                   <LaborFields
                     draft={draft}
-                    kind={kind}
                     pricing={pricing}
-                    onUnit={(u) => {
-                      setDraft((d) => (d ? { ...d, laborUnit: u } : d));
-                      setDirty(true);
-                    }}
-                    onIncluded={(v) => {
-                      setDraft((d) => (d ? { ...d, laborIncluded: v } : d));
-                      setDirty(true);
-                    }}
-                    onRate={(text) => {
-                      setDraft((d) => (d ? { ...d, laborRate: text, laborTotal: null } : d));
-                      setDirty(true);
-                    }}
-                    onTotal={(text) => {
-                      setDraft((d) => (d ? { ...d, laborTotal: text } : d));
-                      setDirty(true);
-                    }}
+                    onUnit={(u) => laborEdit({ laborUnit: u })}
+                    onIncluded={(v) => laborEdit({ laborIncluded: v })}
+                    onRate={(text) => laborEdit({ laborRate: text, laborTotal: null })}
+                    onTotal={(text) => laborEdit({ laborTotal: text })}
                     onRates={() => {
                       if (!canClose()) return;
                       setOpen(false);
@@ -1397,10 +1246,46 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       // Solo fornitura = tempo 0; spento torna "non indicato".
                       const input = formRef.current?.elements.namedItem("labor_qty");
                       if (input instanceof HTMLInputElement) input.value = on ? "0" : "";
-                      setDraft((d) => (d ? { ...d, laborQty: on ? "0" : "", laborIncluded: false } : d));
-                      setDirty(true);
+                      laborEdit({ laborQty: on ? "0" : "", laborIncluded: false });
                     }}
                   />
+                )}
+                {/* Totale voce: calcolato dalle parti, oppure scritto a mano (tutto compreso, per unita'). */}
+                {draft && (
+                  <section className="sheet-section stack" aria-label="Totale voce">
+                    <label className="total-row">
+                      <span className="section-title">Totale voce</span>
+                      <input
+                        className="num"
+                        inputMode="decimal"
+                        value={finalSet ? (draft.total ?? "") : live?.amount !== null && live?.amount !== undefined ? showNum(live.amount) : ""}
+                        placeholder="—"
+                        aria-label="Totale voce"
+                        onChange={(e) => {
+                          const text = e.target.value;
+                          setDraft((d) => (d ? { ...d, total: text.trim() === "" ? null : text } : d));
+                          setDirty(true);
+                        }}
+                      />
+                    </label>
+                    {finalSet ? (
+                      <p className="conto">
+                        {finalEach ? `${finalEach} · prezzo finale, tutto compreso · ` : "Prezzo finale, tutto compreso · "}
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => {
+                            setDraft((d) => (d ? { ...d, total: null } : d));
+                            setDirty(true);
+                          }}
+                        >
+                          Torna al calcolo
+                        </button>
+                      </p>
+                    ) : (
+                      live && <p className={live.missing ? "conto missing num" : "conto num"}>{live.formula}</p>
+                    )}
+                  </section>
                 )}
                 {/* Prezzi cambiati su una riga del listino: si puo' aggiornare anche la voce, per le prossime volte. */}
                 {item.catalogItemId && priceChanged && !remember && (

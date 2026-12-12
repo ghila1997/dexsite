@@ -71,7 +71,6 @@ export function HomeScreen({ banner }: { banner?: ReactNode }) {
     businessName: profile?.business_name ?? null,
     vatNumber: profile?.vat_number ?? null,
     hourlyRate: profile?.hourly_rate ?? null,
-    dailyRate: profile?.daily_rate ?? null,
     hasSentQuote: overview.jobs.some((j) => j.status !== "draft"),
   });
   // Cercando, anche quelli da assegnare stanno nell'elenco.

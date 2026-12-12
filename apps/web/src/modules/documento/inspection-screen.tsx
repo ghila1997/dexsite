@@ -114,10 +114,9 @@ export function InspectionScreen() {
     sent,
   );
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
-  // I gruppi delle due divisioni con la loro scelta di prezzo (senza "solo totale finale", che vale per tutti).
+  // I gruppi con la loro scelta di prezzo (senza "solo totale finale", che vale per tutti).
   const perGroup = { ...settings, groupSettings: { ...settings.groupSettings, [ALL_KEY]: { totalOnly: false } } };
   const rooms = buildClientQuote(items, { ...perGroup, groupMode: "room" }, laborTotal).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
-  const kinds = buildClientQuote(items, { ...perGroup, groupMode: "kind" }, laborTotal).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const mapHref = mapsUrl(inspection);
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
   const job = jobTitle(inspection.title, provisionalTitle(items, quote));
@@ -268,7 +267,6 @@ export function InspectionScreen() {
               conditions: profile?.default_conditions ?? null,
             },
             rooms,
-            kinds,
             excludedCount: quote.notIncluded.length,
           },
         }}

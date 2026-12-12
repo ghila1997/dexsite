@@ -17,7 +17,7 @@ const isHours = (a: Add) => a.labor_unit === "ore";
 const noLaborRow = (out: AiOutput) => !items(out).some((a) => /mano\s*d.?opera/i.test(a.title));
 const describe = (out: AiOutput) =>
   [
-    ...items(out).map((a) => `${a.title} [${a.kind}] ${a.quantity ?? "-"} ${a.unit ?? ""}${a.labor_qty !== null || a.labor_unit ? ` · tempo ${a.labor_qty ?? "?"} ${a.labor_unit ?? ""}` : ""}${a.room ? ` · ${a.room}` : ""}`),
+    ...items(out).map((a) => `${a.title} ${a.quantity ?? "-"} ${a.unit ?? ""}${a.labor_qty !== null || a.labor_unit ? ` · tempo ${a.labor_qty ?? "?"} ${a.labor_unit ?? ""}` : ""}${a.room ? ` · ${a.room}` : ""}`),
     out.labor_total ? `TOTALE ${out.labor_total.qty ?? "?"} ${out.labor_total.unit} «${out.labor_total.said ?? ""}»` : null,
   ]
     .filter(Boolean)
@@ -130,13 +130,13 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
-    name: "oggetto da comprare: tipo materiale anche se si sostituisce",
+    name: "oggetto e lavoro nella stessa voce",
     transcript: "Nel bagno degli ospiti va sostituito il lampadario e c'è da rifare la traccia per il nuovo punto luce.",
     check: (out) => {
-      const lamp = items(out).find((a) => /lampadar/i.test(a.title));
+      const lamp = items(out).filter((a) => /lampadar/i.test(a.title));
       const trac = items(out).find((a) => /tracc/i.test(a.title));
-      if (!lamp || !trac) return `mancano voci: ${describe(out)}`;
-      return lamp.kind === "material" && trac.kind === "work" ? null : `tipi sbagliati: ${describe(out)}`;
+      if (lamp.length !== 1 || !trac) return `voci sbagliate: ${describe(out)}`;
+      return null;
     },
   },
   {

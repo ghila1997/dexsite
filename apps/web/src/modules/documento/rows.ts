@@ -1,5 +1,4 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { inferKind, toKind } from "@/modules/listino/kind";
 import type { CatalogEntry } from "@/modules/listino/types";
 import type { LaborTotal } from "@/modules/prezzi/labor";
 import type { DocItem, Visibility, Zone } from "./types";
@@ -15,10 +14,7 @@ export function rowToDocItem(r: Row): DocItem {
     zone: r.zone as Zone,
     title: r.title,
     spokenTitle: r.spoken_title,
-    kind: toKind(r.kind) ?? inferKind({ unit: r.unit, unitPrice: r.unit_price, materialCost: r.material_cost }),
     detail: r.detail,
-    includedMaterial: r.included_material,
-    materialIncluded: r.material_included,
     room: r.room,
     quantity: r.quantity,
     unit: r.unit,
@@ -40,6 +36,7 @@ export function rowToDocItem(r: Row): DocItem {
     laborUnit: r.labor_unit,
     laborIncluded: r.labor_included,
     laborRate: r.labor_rate,
+    finalPrice: r.final_price,
   };
 }
 
@@ -67,12 +64,9 @@ export function rowToCatalogEntry(r: CatalogRow): CatalogEntry {
   return {
     id: r.id,
     name: r.name,
-    kind: toKind(r.kind) ?? "work",
     unit: r.unit,
     price: r.price,
     materialCost: r.material_cost,
-    includedMaterial: r.included_material,
-    materialIncluded: r.material_included,
     synonyms: r.synonyms,
   };
 }

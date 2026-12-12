@@ -8,8 +8,6 @@ const existing: DocItem = {
   zone: "items",
   title: "Imbiancatura pareti",
   detail: null,
-  includedMaterial: null,
-  materialIncluded: false,
   room: "Salotto",
   quantity: 30,
   unit: "mq",
@@ -20,7 +18,7 @@ const existing: DocItem = {
   blocksPrice: false,
   linkedItemId: null,
   sortOrder: 1000,
-  spokenTitle: null, kind: "work", catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
+  spokenTitle: null, catalogItemId: null, catalogGuessId: null, unitPrice: null, materialCost: null, spokenPrice: null,
 };
 
 describe("buildMessages", () => {
@@ -52,7 +50,7 @@ describe("buildMessages", () => {
     expect(user).toContain("Salotto");
   });
   it("passa il listino con id e sinonimi, mai i prezzi", () => {
-    const u = buildMessages("tre prese schuko", [], [{ id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 12, kind: "work", includedMaterial: null, materialIncluded: false, synonyms: ["presa tedesca"] }])[1].content;
+    const u = buildMessages("tre prese schuko", [], [{ id: "cat-1", name: "Presa schuko", unit: "pz", price: 55, materialCost: 12, synonyms: ["presa tedesca"] }])[1].content;
     expect(u).toContain("cat-1");
     expect(u).toContain("Presa schuko");
     expect(u).toContain("presa tedesca");

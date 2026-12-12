@@ -20,8 +20,6 @@ export type QuoteOptionsProps = {
   defaults: { includedNotes: string | null; excludedNotes: string | null; conditions: string | null };
   /** Le stanze delle voci (con "Generale" per quelle senza), come sarebbero raggruppate "Per stanza". */
   rooms: { key: string; label: string; totalOnly: boolean }[];
-  /** I tipi delle voci (Lavori, Materiali...), come sarebbero raggruppati "Per tipo". */
-  kinds: { key: string; label: string; totalOnly: boolean }[];
   excludedCount: number;
   /** Dopo un salvataggio: il PDF va rifatto. */
   onSaved?: () => void;
@@ -48,7 +46,7 @@ export function QuoteOptions(p: QuoteOptionsProps) {
   const [editing, setEditing] = useState<Kind | null>(null);
   const s = p.settings;
   const rows: { kind: Kind; summary: string }[] = [
-    { kind: "look", summary: lookSummary(s, p.rooms, p.kinds) },
+    { kind: "look", summary: lookSummary(s, p.rooms) },
     { kind: "included", summary: includedSummary(s, p.excludedCount) },
     { kind: "conditions", summary: conditionsSummary(s) },
   ];
@@ -85,7 +83,7 @@ export function QuoteOptions(p: QuoteOptionsProps) {
   );
 }
 
-function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults, excludedCount, onDone }: QuoteOptionsProps & { kind: Kind; onDone: () => void }) {
+function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, defaults, excludedCount, onDone }: QuoteOptionsProps & { kind: Kind; onDone: () => void }) {
   const refreshData = useRefreshData();
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -93,7 +91,6 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
   const [mode, setMode] = useState<GroupMode>(s.groupMode);
   const [level, setLevel] = useState<PriceLevel>(priceLevel(s));
   const [roomTotals, setRoomTotals] = useState(rooms);
-  const [kindTotals, setKindTotals] = useState(kinds);
   // "Per stanza" ha senso solo se almeno una voce ha una stanza.
   const hasRooms = rooms.some((r) => r.key !== "");
 
@@ -120,7 +117,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
     e.preventDefault();
     setError(null);
     const f = new FormData(e.currentTarget);
-    if (kind === "look") return patchQuote(viewPatch(mode, level, s.groupSettings, mode === "kind" ? kindTotals : roomTotals));
+    if (kind === "look") return patchQuote(viewPatch(mode, level, s.groupSettings, roomTotals));
     if (kind === "included") return patchQuote({ included_notes: textOrNull(f.get("included_notes")), excluded_notes: textOrNull(f.get("excluded_notes")) });
     return patchQuote({ conditions: textOrNull(f.get("conditions")) });
   }
@@ -138,7 +135,6 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
             // Scegliendo "totale di ogni gruppo" si parte con tutti i gruppi senza prezzi sulle righe.
             if (l === "groups" && level !== "groups") {
               setRoomTotals((all) => all.map((x) => ({ ...x, totalOnly: true })));
-              setKindTotals((all) => all.map((x) => ({ ...x, totalOnly: true })));
             }
             setLevel(l);
           }}
@@ -146,7 +142,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
         {level === "groups" && mode !== "none" && (
           <div>
             <span className="field-label">Prezzi sulle righe</span>
-            {(mode === "kind" ? kindTotals : roomTotals).map((r) => (
+            {roomTotals.map((r) => (
               <label key={r.key} className="check-row">
                 <span>
                   {r.label}
@@ -156,7 +152,7 @@ function EditSheet({ kind, quoteId, ownerId, settings: s, rooms, kinds, defaults
                   type="checkbox"
                   checked={!r.totalOnly}
                   onChange={(e) =>
-                    (mode === "kind" ? setKindTotals : setRoomTotals)((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))
+                    setRoomTotals((all) => all.map((x) => (x.key === r.key ? { ...x, totalOnly: !e.target.checked } : x)))
                   }
                 />
               </label>

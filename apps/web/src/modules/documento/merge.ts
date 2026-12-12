@@ -2,7 +2,6 @@ import { z } from "zod";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { findExactMatch } from "@/modules/listino/synonyms";
 import { normalizeUnit, sameUnit } from "@/modules/listino/units";
-import { KINDS, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
 import { generalLaborSum, type LaborRow } from "@/modules/prezzi/labor";
 import { canonicalRoom, knownRooms } from "./group";
@@ -15,9 +14,7 @@ const addSchema = z.object({
   zone: z.enum(["context", "items", "tasks"]),
   title: z.string(),
   said: nullableText,
-  kind: z.enum(KINDS).nullable(),
   detail: nullableText,
-  included_material: z.string().nullable().default(null),
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
@@ -38,7 +35,6 @@ const updateSchema = z.object({
   id: z.string(),
   title: nullableText,
   detail: nullableText,
-  included_material: z.string().nullable().default(null),
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
@@ -76,10 +72,7 @@ export type PlannedInsert = {
   zone: Zone;
   title: string;
   spokenTitle: string | null;
-  kind: ItemKind | null;
   detail: string | null;
-  includedMaterial: string | null;
-  materialIncluded: boolean;
   room: string | null;
   quantity: number | null;
   unit: string | null;
@@ -103,7 +96,6 @@ export type PlannedUpdate = {
   patch: {
     title?: string;
     detail?: string;
-    includedMaterial?: string | null;
     room?: string;
     quantity?: number | null;
     unit?: string | null;
@@ -131,9 +123,7 @@ const LABOR_NOTE: AiOutput["add"][number] = {
   zone: "context",
   title: "Tempo di lavoro",
   said: null,
-  kind: null,
   detail: null,
-  included_material: null,
   room: null,
   quantity: null,
   unit: null,
@@ -163,10 +153,9 @@ function isLaborTitle(title: string): boolean {
 
 /**
  * Il tempo detto per una voce, messo dove va: un tempo finito nella quantita' (ore o giornate di un lavoro o di un
- * materiale) passa nel tempo della voce. Le spese a giornate (un noleggio) e le righe a tempo di prima restano come sono.
+ * materiale) passa nel tempo della voce.
  */
 function splitTime(a: {
-  kind: string | null;
   quantity: number | null;
   unit: string | null;
   labor_qty: number | null;
@@ -179,7 +168,7 @@ function splitTime(a: {
   let unit = a.unit;
   let laborQty = a.labor_qty;
   let laborUnit = laborUnitKey(a.labor_unit);
-  const timeInQuantity = a.kind !== "expense" && laborUnitKey(a.unit) !== null;
+  const timeInQuantity = laborUnitKey(a.unit) !== null;
   if (timeInQuantity) {
     if (laborQty === null && laborUnit === null) {
       laborQty = quantity;
@@ -218,31 +207,6 @@ function rowKey(zone: string, title: string, room: string | null): string {
 /** Chiave di una voce eliminata a mano: zona e titolo (l'ambiente no, l'AI puo' dirlo in modo diverso). */
 export function removedKey(zone: string, title: string): string {
   return `${zone}|${norm(title)}`.slice(0, 400);
-}
-
-/** Parole che dicono solo "c'e' il materiale", senza dire quale: accendono "con materiale" senza nota. */
-const GENERIC_MATERIAL = new Set(["compreso", "incluso", "materiale", "materiale compreso", "materiale incluso", "materiali", "materiali compresi", "si", "sì"]);
-
-/** Il testo detto dall'AI: null se dice solo che il materiale c'e'. */
-export function materialNote(said: string | null | undefined): string | null {
-  const t = said?.trim().slice(0, 200) ?? "";
-  if (!t || GENERIC_MATERIAL.has(t.toLowerCase().replace(/[.!]+$/, ""))) return null;
-  return t;
-}
-
-/**
- * "Con materiale" e la nota su quale: quello detto nel vocale vale piu' del predefinito del listino.
- * Un materiale o una spesa non comprendono materiale.
- */
-export function materialOf(
-  kind: ItemKind | null,
-  said: string | null,
-  entry: CatalogEntry | undefined,
-): { included: boolean; note: string | null } {
-  if (!holdsMaterial(kind)) return { included: false, note: null };
-  if (said?.trim()) return { included: true, note: materialNote(said) };
-  if (entry?.materialIncluded) return { included: true, note: entry.includedMaterial?.trim() || null };
-  return { included: false, note: null };
 }
 
 /**
@@ -339,11 +303,6 @@ export function planMerge(
     // Solo unita' della lista (anche se l'AI scrivesse "sacchi" o "Mq"); sconosciuta = nessuna.
     const unit = normalizeUnit(time.unit) ?? normalizeUnit(entry?.unit) ?? null;
     const said = a.said?.trim().slice(0, 200) || null;
-    // Il tipo: dal listino se abbinata, altrimenti quello proposto dall'AI (nel dubbio lavorazione). Una spesa a giornate
-    // (un noleggio) resta spesa; le voci nuove non sono mai manodopera a tempo: il tempo sta nel tempo della voce.
-    const kind: ItemKind | null =
-      a.zone !== "items" ? null : (entry?.kind ?? (a.kind === "material" || a.kind === "expense" ? a.kind : laborUnitOf(unit) ? "labor" : "work"));
-    const material = materialOf(kind, a.included_material, entry);
     return {
       ref: a.ref,
       zone: a.zone,
@@ -351,16 +310,12 @@ export function planMerge(
       // Le parole dette restano solo per le voci abbinate al listino e se diverse dal titolo:
       // servono a vedere se l'abbinamento e' giusto.
       spokenTitle: entry && said && norm(said) !== norm(a.title) ? said : null,
-      // Il tipo: dal listino se abbinata, a tempo se a ore o a giornate, altrimenti quello proposto dall'AI.
-      kind,
       detail: [a.detail?.trim(), "peopleNote" in time ? time.peopleNote : null].filter(Boolean).join(" · ") || null,
-      includedMaterial: material.note,
-      materialIncluded: material.included,
       room: a.room?.trim() || null,
       quantity: time.quantity,
       unit,
-      laborQty: kind === "expense" || kind === "labor" ? null : time.laborQty,
-      laborUnit: kind === "expense" || kind === "labor" ? null : time.laborUnit,
+      laborQty: time.laborQty,
+      laborUnit: time.laborUnit,
       // Le note (context) nascono private: al cliente le manda solo l'artigiano, con un tocco.
       visibility: a.zone === "context" ? "internal" : a.visibility,
       blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,
@@ -388,12 +343,9 @@ export function planMerge(
     const patch: PlannedUpdate["patch"] = {};
     if (u.title && u.title.trim()) patch.title = u.title.trim();
     if (u.detail && u.detail.trim()) patch.detail = u.detail.trim();
-    if (u.included_material && u.included_material.trim() && row.zone === "items" && holdsMaterial(row.kind))
-      patch.includedMaterial = materialNote(u.included_material);
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
-    // Il tempo detto per una voce va nel suo tempo, anche se l'AI lo scrive come quantita' (tranne spese e righe a tempo
-    // di prima, dove ore e giornate sono la quantita').
-    const timeRow = row.zone === "items" && row.kind !== "expense" && row.kind !== "labor";
+    // Il tempo detto per una voce va nel suo tempo, anche se l'AI lo scrive come quantita'.
+    const timeRow = row.zone === "items";
     let laborQty = u.labor_qty;
     let laborUnit = laborUnitKey(u.labor_unit);
     let quantity = u.quantity;
@@ -445,7 +397,7 @@ export function planMerge(
           const p = updates.find((u) => u.id === i.id)?.patch;
           return p?.laborQty !== undefined ? { ...i, laborQty: p.laborQty, laborUnit: p.laborUnit ?? i.laborUnit } : i;
         }),
-      ...inserts.filter((i) => i.zone === "items" && i.visibility === "pdf" && i.kind !== null).map((i) => ({ ...i, kind: i.kind! })),
+      ...inserts.filter((i) => i.zone === "items" && i.visibility === "pdf"),
     ];
     laborTotal = { ...totalSaid, seenHours: generalLaborSum(after) };
   }

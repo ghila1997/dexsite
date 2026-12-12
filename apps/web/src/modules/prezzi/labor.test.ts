@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NO_LABOR_TOTAL, generalLaborSum, hoursFromPrice, laborAddedSince, laborAmount, laborBucket, laborLine, needsLaborTime, toHours, totalWithAdded, workDaysNote, workTimeText, type LaborRow, type LaborTotal } from "./labor";
 
 const ctx = { hourlyRate: 30 };
-const row = (r: Partial<LaborRow>): LaborRow => ({ kind: "material", unit: "pz", unitPrice: null, materialCost: null, quantity: 1, ...r });
+const row = (r: Partial<LaborRow>): LaborRow => ({ unit: "pz", unitPrice: null, materialCost: null, quantity: 1, ...r });
 const manual = (t: Partial<LaborTotal>): LaborTotal => ({ ...NO_LABOR_TOTAL, ...t });
 
 describe("laborBucket", () => {
@@ -13,12 +13,13 @@ describe("laborBucket", () => {
   it("fornitura e posa: il tempo sta nella riga", () => {
     expect(laborBucket(row({ laborQty: 1, laborUnit: "ore", laborIncluded: true }))).toBe("row");
   });
-  it("un lavoro a misura col prezzo: il tempo conta solo per il margine", () => {
-    expect(laborBucket(row({ kind: "work", unit: "mq", unitPrice: 9, laborQty: 1, laborUnit: "giornate" }))).toBe("priced");
+  it("con il prezzo finale scritto: il tempo conta solo per il margine (anche se inclusa)", () => {
+    expect(laborBucket(row({ unit: "mq", finalPrice: 9, laborQty: 1, laborUnit: "giornate" }))).toBe("priced");
+    expect(laborBucket(row({ unit: "mq", finalPrice: 9, laborQty: 1, laborUnit: "ore", laborIncluded: true }))).toBe("priced");
   });
-  it("altrimenti va nella manodopera generale; le spese mai", () => {
+  it("altrimenti va nella manodopera generale, anche con la vendita scritta", () => {
     expect(laborBucket(row({ laborQty: 2, laborUnit: "ore" }))).toBe("general");
-    expect(laborBucket(row({ kind: "expense", laborQty: 2, laborUnit: "ore" }))).toBe("none");
+    expect(laborBucket(row({ unitPrice: 9, laborQty: 2, laborUnit: "ore" }))).toBe("general");
   });
 });
 
@@ -26,7 +27,7 @@ describe("needsLaborTime", () => {
   it("chiede il tempo solo se non e' stato detto (0 = sola fornitura)", () => {
     expect(needsLaborTime(row({ laborQty: null }))).toBe(true);
     expect(needsLaborTime(row({ laborQty: 0 }))).toBe(false);
-    expect(needsLaborTime(row({ kind: "expense" }))).toBe(false);
+    expect(needsLaborTime(row({ finalPrice: 360 }))).toBe(false);
   });
 });
 

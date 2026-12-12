@@ -22,10 +22,10 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 // Il listino di un elettricista, come quello vero: i pezzi sono materiali.
 const CATALOG: CatalogEntry[] = [
-  { id: "cat-faretto", name: "Faretto", kind: "material", unit: "pz", price: null, materialCost: 12, includedMaterial: null, materialIncluded: false, synonyms: [] },
-  { id: "cat-presa", name: "Presa Schuko", kind: "material", unit: "pz", price: null, materialCost: 8, includedMaterial: null, materialIncluded: false, synonyms: [] },
-  { id: "cat-punto", name: "Punto luce", kind: "material", unit: "pz", price: null, materialCost: 15, includedMaterial: null, materialIncluded: false, synonyms: [] },
-  { id: "cat-interr", name: "Interruttore", kind: "material", unit: "pz", price: null, materialCost: 6, includedMaterial: null, materialIncluded: false, synonyms: [] },
+  { id: "cat-faretto", name: "Faretto", unit: "pz", price: null, materialCost: 12, synonyms: [] },
+  { id: "cat-presa", name: "Presa Schuko", unit: "pz", price: null, materialCost: 8, synonyms: [] },
+  { id: "cat-punto", name: "Punto luce", unit: "pz", price: null, materialCost: 15, synonyms: [] },
+  { id: "cat-interr", name: "Interruttore", unit: "pz", price: null, materialCost: 6, synonyms: [] },
 ];
 
 type State = { items: DocItem[]; total: LaborTotal; plans: MergePlan[] };
@@ -46,10 +46,7 @@ function apply(state: State, plan: MergePlan): State {
       zone: ins.zone,
       title: ins.title,
       spokenTitle: ins.spokenTitle,
-      kind: ins.kind ?? "work",
       detail: ins.detail,
-      includedMaterial: ins.includedMaterial,
-      materialIncluded: ins.materialIncluded,
       room: ins.room,
       quantity: ins.quantity,
       unit: ins.unit,
@@ -93,13 +90,13 @@ const show = (r: Result) =>
   `${r.voci
     .map(
       (v) =>
-        `${v.title} [${v.kind}${v.quantity !== null ? ` · ${v.quantity} ${v.unit ?? ""}` : ""}${v.laborQty !== null && v.laborQty !== undefined ? ` · tempo ${v.laborQty} ${v.laborUnit ?? ""}` : ""}${v.catalogItemId ? ` · ${v.catalogItemId}` : v.catalogGuessId ? ` · forse ${v.catalogGuessId}` : ""}${v.materialIncluded ? " · con materiale" : ""}]`,
+        `${v.title} [${v.quantity !== null ? ` · ${v.quantity} ${v.unit ?? ""}` : ""}${v.laborQty !== null && v.laborQty !== undefined ? ` · tempo ${v.laborQty} ${v.laborUnit ?? ""}` : ""}${v.catalogItemId ? ` · ${v.catalogItemId}` : v.catalogGuessId ? ` · forse ${v.catalogGuessId}` : ""}]`,
     )
     .join("; ")} || totale ${r.total.price !== null ? `${r.total.price} €` : `${r.total.qty ?? "-"} ${r.total.unit ?? ""}`} || manodopera ${r.labor ? `${r.labor.quantity} ore = ${r.labor.amount} €` : "nessuna"}`;
 
 const find = (r: Result, re: RegExp) => r.voci.find((v) => re.test(v.title.toLowerCase()));
 const linked = (v: DocItem | undefined, id: string) => !!v && (v.catalogItemId === id || v.catalogGuessId === id);
-const noLaborRow = (r: Result) => (r.voci.some((v) => /mano\s*d.?opera/i.test(v.title) || v.kind === "labor") ? `voce Manodopera creata: ${show(r)}` : null);
+const noLaborRow = (r: Result) => (r.voci.some((v) => /mano\s*d.?opera/i.test(v.title)) ? `voce Manodopera creata: ${show(r)}` : null);
 const laborHours = (r: Result, hours: number) => (r.labor?.quantity === hours && r.labor.amount === hours * RATE ? null : `manodopera attesa ${hours} ore: ${show(r)}`);
 
 const CASES: Case[] = [
@@ -163,7 +160,7 @@ const CASES: Case[] = [
     check: (r) => {
       const v = r.voci[0];
       if (!v || r.voci.length !== 1) return `attesa 1 voce: ${show(r)}`;
-      if (v.kind !== "material" || v.quantity !== 10) return `tipo o quantità sbagliati: ${show(r)}`;
+      if (v.quantity !== 10) return `quantità sbagliata: ${show(r)}`;
       return v.laborQty === 0 && !r.labor ? null : `attesa sola fornitura: ${show(r)}`;
     },
   },
@@ -213,7 +210,6 @@ const CASES: Case[] = [
     check: (r) => {
       const v = r.voci[0];
       if (!v || r.voci.length !== 1) return `attesa 1 voce: ${show(r)}`;
-      if (v.kind !== "work" || !v.materialIncluded) return `atteso lavoro con materiale compreso: ${show(r)}`;
       return noLaborRow(r) ?? laborHours(r, 4);
     },
   },

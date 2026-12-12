@@ -12,8 +12,6 @@ function item(p: Partial<DocItem>): DocItem {
     zone: "items",
     title: `Voce ${seq}`,
     detail: null,
-    includedMaterial: null,
-    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -30,7 +28,6 @@ function item(p: Partial<DocItem>): DocItem {
     materialCost: null,
     spokenPrice: null,
     spokenTitle: null,
-    kind: "work",
     ...p,
   };
 }
@@ -170,11 +167,6 @@ describe("changedSince e materiale compreso", () => {
     // Le copie vecchie non hanno la chiave: devono restare uguali alle righe di oggi senza materiale.
     const old = JSON.parse(JSON.stringify(sent));
     expect(changedSince(data([item({ id: "a", title: "Presa", unitPrice: 50 })]), old)).toBe(false);
-  });
-  it("aggiungere il materiale compreso dopo l'invio: modificato", () => {
-    const sent = data([item({ id: "a", title: "Tinteggio", unitPrice: 50 })]);
-    const now = data([item({ id: "a", title: "Tinteggio", unitPrice: 50, materialIncluded: true, includedMaterial: "lavabile" })]);
-    expect(changedSince(now, sent)).toBe(true);
   });
 });
 

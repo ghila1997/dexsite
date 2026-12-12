@@ -137,10 +137,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               zone: i.zone,
               title: i.title,
               spoken_title: i.spokenTitle,
-              kind: i.kind,
               detail: i.detail,
-              included_material: i.includedMaterial,
-              material_included: i.materialIncluded,
               room: i.room,
               quantity: i.quantity,
               unit: i.unit,
@@ -173,12 +170,11 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
 
       // 2) modifiche: la condizione touched=false protegge anche se l'utente ha toccato la riga un attimo fa
       for (const u of plan.updates) {
-        const { spokenPrice, includedMaterial, laborQty, laborUnit, ...rest } = u.patch;
+        const { spokenPrice, laborQty, laborUnit, ...rest } = u.patch;
         const patch = {
           ...rest,
           ...(spokenPrice !== undefined ? { spoken_price: spokenPrice } : {}),
           ...(laborQty !== undefined ? { labor_qty: laborQty, labor_unit: laborUnit ?? "ore" } : {}),
-          ...(includedMaterial !== undefined ? { included_material: includedMaterial, material_included: true } : {}),
         };
         await supabase.from("inspection_items").update(patch).eq("id", u.id).eq("touched", false);
       }

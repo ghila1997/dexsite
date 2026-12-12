@@ -1,9 +1,9 @@
-import type { LaborUnit, Rounding } from "@/modules/prezzi/pricing";
+import type { Rounding } from "@/modules/prezzi/pricing";
 
 export const VAT_RATES = [22, 10, 4, 0] as const;
 export type VatRate = (typeof VAT_RATES)[number];
 
-export type GroupMode = "none" | "room" | "kind";
+export type GroupMode = "none" | "room";
 
 /** Impostazioni di un gruppo della vista scelta. Chiave: nome dell'ambiente normalizzato (o ALL_KEY). */
 export type GroupSettings = Record<string, { totalOnly: boolean }>;
@@ -22,7 +22,6 @@ export type QuoteSettings = {
   markup: number | null;
   /** Tariffe al cliente di questo lavoro (copiate dal profilo alla nascita). */
   hourlyRate: number | null;
-  dailyRate: number | null;
   rounding: Rounding;
 };
 
@@ -36,7 +35,6 @@ export const DEFAULT_SETTINGS: QuoteSettings = {
   groupSettings: {},
   markup: null,
   hourlyRate: null,
-  dailyRate: null,
   rounding: "cent",
 };
 
@@ -45,11 +43,6 @@ export type ClientLine = {
   id: string;
   title: string;
   detail: string | null;
-  /**
-   * Materiale compreso nel prezzo: il nome, o "" se non si e' detto quale. Senza materiale la chiave manca (non null): cosi' le copie
-   * dei preventivi inviati prima restano uguali e non risultano "modificate dopo l'invio".
-   */
-  includedMaterial?: string;
   quantity: number | null;
   unit: string | null;
   unitPrice: number | null;
@@ -57,10 +50,7 @@ export type ClientLine = {
   amount: number | null;
   /** false nei gruppi "solo totale": la riga si elenca senza prezzo. */
   showPrice: boolean;
-  /**
-   * "Fornitura e posa in opera" (o "Manodopera compresa"): il tempo della voce e' nel suo prezzo. La chiave c'e' solo
-   * se vale, come `includedMaterial`.
-   */
+  /** "Fornitura e posa in opera": la manodopera della voce e' nel suo prezzo. La chiave c'e' solo se vale. */
   laborNote?: string;
   /** Riga "Manodopera" calcolata dall'app (non e' una riga del documento). */
   labor?: true;
@@ -85,26 +75,21 @@ export type ClientGroup = {
 export type QuoteWarnings = {
   empty: boolean;
   unpriced: { id: string; title: string }[];
-  /** Voci di manodopera senza ore o giornate: fuori dal totale. */
-  missingQuantity: { id: string; title: string }[];
-  /** Manodopera a ore (o a giornate) senza la tariffa di quell'unita'. */
-  missingRate: { id: string; title: string; kind: LaborUnit }[];
+  /** Manodopera (inclusa in una voce, o la riga Manodopera) senza la tariffa a ora. */
+  missingRate: { id: string; title: string }[];
   blockingTasks: { id: string; title: string; itemTitle: string }[];
   /** Voci interne con un prezzo: non compaiono e non entrano nel totale. */
   internalPriced: { id: string; title: string }[];
   discountTooHigh: boolean;
-  /** Materiali (e manodopera "Con materiale") senza costo d'acquisto: bloccano l'invio. */
-  missingPurchase: { id: string; title: string; material: boolean }[];
   /** Prezzo al cliente sotto il costo d'acquisto: blocca l'invio. */
   belowCost: { id: string; title: string }[];
   /** Voci senza tempo di lavoro con la manodopera generale automatica: forse dimenticato. */
   laborMissing?: { id: string; title: string }[];
   /** Nessun tempo da nessuna parte, ma ci sono voci che ne avrebbero bisogno. */
   noLabor?: boolean;
-  /** Ore o giornate arrivate dalle voci dopo che la manodopera generale e' stata scritta a mano. */
   /** Ore arrivate dalle voci dopo il totale scritto a mano. */
   laborAdded?: number | null;
-  /** "Fornitura e posa" senza tempo: la posa non e' nel prezzo. */
+  /** Manodopera inclusa senza tempo: non e' nel prezzo. */
   includedNoTime?: { id: string; title: string }[];
 };
 

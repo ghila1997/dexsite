@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUnit, perUnit, priceLabel, sameUnit, unitsFor } from "./units";
+import { QUANTITY_UNITS, normalizeUnit, perUnit, priceLabel, sameUnit } from "./units";
 
 describe("sameUnit", () => {
   it("riconosce le stesse unita' scritte in modi diversi", () => {
@@ -37,13 +37,9 @@ describe("sameUnit", () => {
     expect(priceLabel("mq")).not.toContain("mq");
   });
 
-  it("ogni tipo offre solo le sue unita'", () => {
-    expect(unitsFor("work")).not.toContain("l");
-    expect(unitsFor("work")).not.toContain("ore");
-    expect(unitsFor("work", true)).toContain("giornate");
-    expect(unitsFor("material")).toContain("kg");
-    expect(unitsFor("material")).not.toContain("giornate");
-    expect(unitsFor("expense")).toContain("giornate");
-    expect(unitsFor("expense")).toContain("mc");
+  it("la quantita' non e' mai a ore o a giornate", () => {
+    expect(QUANTITY_UNITS).toContain("kg");
+    expect(QUANTITY_UNITS).not.toContain("ore");
+    expect(QUANTITY_UNITS).not.toContain("giornate");
   });
 });

@@ -1,38 +1,14 @@
 /**
  * Le unita' dell'app: una lista chiusa, uguale per righe, listino e AI (DECISIONS 2026-12-10).
- * Si scelgono da un menu, mai scritte a mano. Ore e giornate: nella manodopera i tasti "A ore", "A giornate";
- * nel menu di materiale, spesa e listino (es. noleggio a giornata).
+ * Si scelgono da un menu, mai scritte a mano. Ore e giornate sono solo l'unita' del tempo di lavoro.
  * "A corpo" non e' un'unita': e' una riga senza quantita' e senza unita'.
  */
 export const MEASURE_UNITS = ["mq", "ml", "mc", "pz", "kg", "l"] as const;
 export const UNITS = [...MEASURE_UNITS, "ore", "giornate"] as const;
 export type Unit = (typeof UNITS)[number];
 
-/**
- * Un vocabolario unico, ma il menu offre per ogni tipo solo le unita' che hanno senso
- * (DECISIONS 2026-12-10): nessuno tinteggia al litro, un materiale non si compra a ore.
- * Nel dubbio un'unita' resta: se manca, la riga non si puo' scrivere. La spesa e' larga
- * (noleggi a giornate, smaltimenti a m³ o kg, ponteggio a m², viaggi a pz).
- */
-const WORK_UNITS = ["mq", "ml", "mc", "pz"] as const satisfies readonly Unit[];
-const TIME_UNITS = ["ore", "giornate"] as const satisfies readonly Unit[];
-const MATERIAL_UNITS = ["mq", "ml", "mc", "pz", "kg", "l"] as const satisfies readonly Unit[];
-
-/**
- * Le unita' del menu per un tipo di voce. `withTime`: anche ore e giornate per la manodopera
- * (nel listino; nelle righe la manodopera a tempo ha i tasti "A ore" e "A giornate").
- */
-export function unitsFor(kind: "work" | "labor" | "material" | "expense" | null, withTime = false): readonly Unit[] {
-  switch (kind) {
-    case "work":
-    case "labor":
-      return withTime ? [...WORK_UNITS, ...TIME_UNITS] : WORK_UNITS;
-    case "material":
-      return MATERIAL_UNITS;
-    default:
-      return UNITS;
-  }
-}
+/** Le unita' della quantita' di una voce: ore e giornate no, sono il tempo di lavoro (decisione 2026-12-12, voce unica). */
+export const QUANTITY_UNITS: readonly Unit[] = MEASURE_UNITS;
 
 /**
  * Come si scrive davanti all'artigiano e al cliente: le sigle ufficiali, che non si confondono

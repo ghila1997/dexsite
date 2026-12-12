@@ -53,7 +53,7 @@ export const searchQuery = (q: string) =>
     enabled: q.length > 0,
   });
 
-export const ME_COLUMNS = "owner_id, first_name, business_name, vat_number, hourly_rate, daily_rate, guide_step, start_hidden, logo_path";
+export const ME_COLUMNS = "owner_id, first_name, business_name, vat_number, hourly_rate, guide_step, start_hidden, logo_path";
 
 /** Il profilo per Home e Listino (nome, impresa, tariffe, guida, logo). */
 export const meQuery = queryOptions({

@@ -18,8 +18,6 @@ function item(p: Partial<DocItem>): DocItem {
     zone: "items",
     title: `Voce ${seq}`,
     detail: null,
-    includedMaterial: null,
-    materialIncluded: false,
     room: null,
     quantity: null,
     unit: null,
@@ -36,7 +34,6 @@ function item(p: Partial<DocItem>): DocItem {
     materialCost: null,
     spokenPrice: null,
     spokenTitle: null,
-    kind: "work",
     ...p,
   };
 }
@@ -164,7 +161,7 @@ describe("renderQuotePdf", () => {
   it("un preventivo corto sta in una pagina, anche con il logo", async () => {
     const items = [
       item({ title: "Punto luce", detail: "sul soffitto", room: "Cucina", quantity: 2, unit: "pz", unitPrice: 70 }),
-      item({ title: "Tinteggio pareti", room: "Cucina", quantity: 25, unit: "mq", unitPrice: 9, materialIncluded: true }),
+      item({ title: "Tinteggio pareti", room: "Cucina", quantity: 25, unit: "mq", unitPrice: 9 }),
       item({ title: "Sostituzione rubinetto", room: "Bagno", quantity: 1, unit: "pz", unitPrice: 120 }),
     ];
     const settings = { ...DEFAULT_SETTINGS, groupMode: "room" as const, conditions: "Validità 30 giorni." };
@@ -238,29 +235,6 @@ describe("renderQuotePdf", () => {
     expect(text(await renderQuotePdf(old, null))).not.toContain("dexsite");
   });
 
-  it("materiale compreso sotto la voce, in ogni vista", async () => {
-    const items = [
-      item({ title: "Tinteggio pareti", kind: "work", quantity: 30, unit: "mq", unitPrice: 9, materialIncluded: true, includedMaterial: "pittura lavabile bianca" }),
-      item({ title: "Stucco", kind: "material", quantity: 2, unit: "sacchi", unitPrice: 12 }),
-    ];
-    for (const groupMode of ["none", "room", "kind"] as const) {
-      for (const totalOnly of [false, true]) {
-        const settings = { ...DEFAULT_SETTINGS, groupMode, groupSettings: { "*": { totalOnly }, "tipo:work": { totalOnly } } };
-        const d = buildPdfData({
-          quote: buildClientQuote(items, settings),
-          settings,
-          business: { business_name: "Rossi" },
-          client: { name: "Anna", address: null },
-          workAddress: null,
-          number: "2026-001",
-          now: new Date("2026-12-07T10:00:00Z"),
-        });
-        const out = text(await renderQuotePdf(d, null));
-        expect(out).toContain("Materiale compreso: pittura lavabile bianca");
-        if (groupMode === "kind") expect(out).toContain("Materiali");
-      }
-    }
-  }, 20_000);
 
   it("il totale non resta mai da solo in cima a una pagina", async () => {
     for (let n = 14; n <= 40; n += 2) {

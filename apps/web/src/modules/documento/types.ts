@@ -7,7 +7,6 @@ export const ZONE_LABELS: Record<Zone, string> = {
   tasks: "Attività",
 };
 
-import type { ItemKind } from "@/modules/listino/kind";
 
 export type Visibility = "pdf" | "internal";
 
@@ -21,13 +20,7 @@ export type DocItem = {
   dueTime?: string | null;
   /** Le parole dette, quando il titolo e' diverso (righe di prima: l'AI metteva come titolo il nome del listino). */
   spokenTitle: string | null;
-  /** Tipo di voce (per le righe di Attivita' e Note non conta). */
-  kind: ItemKind;
   detail: string | null;
-  /** Materiale che sta dentro il prezzo di questa voce ("pittura lavabile bianca"): si vede nella scheda e nel PDF. */
-  includedMaterial: string | null;
-  /** "Con materiale": la manodopera comprende anche il materiale ("Lavoro + materiale"). */
-  materialIncluded: boolean;
   room: string | null;
   quantity: number | null;
   unit: string | null;
@@ -55,4 +48,6 @@ export type DocItem = {
   laborIncluded?: boolean;
   /** Tariffa a ora della posa inclusa nella riga; null = quella delle impostazioni. */
   laborRate?: number | null;
+  /** Prezzo finale per unita' scritto a mano, tutto compreso; null = calcolato. */
+  finalPrice?: number | null;
 };

@@ -3,7 +3,7 @@ import type { GroupMode, GroupSettings, QuoteSettings } from "./types";
 
 /**
  * Come il cliente vede il preventivo: due scelte indipendenti.
- * - Divisione delle righe: nessuna, per ambiente, per categoria.
+ * - Divisione delle righe: nessuna o per ambiente.
  * - Prezzi: su ogni riga, totale di ogni gruppo (scegliendo quali gruppi), solo totale finale.
  * Si salva nei campi che c'erano gia' (group_mode, group_settings): "solo totale finale" e' ALL_KEY,
  * "totale di ogni gruppo" e' GROUPS_KEY (vale anche per i gruppi che arrivano dopo) con le eccezioni per gruppo.
@@ -13,7 +13,6 @@ export type PriceLevel = "items" | "groups" | "total";
 export const GROUP_LABELS: Record<GroupMode, string> = {
   none: "Nessuna",
   room: "Per ambiente",
-  kind: "Per categoria",
 };
 
 export const PRICE_LABELS: Record<PriceLevel, string> = {
@@ -25,7 +24,6 @@ export const PRICE_LABELS: Record<PriceLevel, string> = {
 export const GROUP_HELP: Record<GroupMode, string> = {
   none: "Un solo elenco di righe.",
   room: "Le righe sotto il nome del loro ambiente.",
-  kind: "Le righe divise in lavori, materiali e spese.",
 };
 
 export const PRICE_HELP: Record<PriceLevel, string> = {
@@ -34,17 +32,16 @@ export const PRICE_HELP: Record<PriceLevel, string> = {
   total: "Le righe senza prezzi e senza totali dei gruppi: solo il totale finale in fondo.",
 };
 
-/** Le chiavi dei gruppi della divisione scelta (quelle per categoria hanno il prefisso "tipo:"). */
-function ofMode(mode: GroupMode, key: string): boolean {
-  if (key === ALL_KEY || key === GROUPS_KEY) return false;
-  return mode === "kind" ? key.startsWith("tipo:") : !key.startsWith("tipo:");
+/** Le chiavi dei gruppi (gli ambienti), senza quelle generali. */
+function isGroupKey(key: string): boolean {
+  return key !== ALL_KEY && key !== GROUPS_KEY;
 }
 
 export function priceLevel(s: Pick<QuoteSettings, "groupMode" | "groupSettings">): PriceLevel {
   if (s.groupSettings[ALL_KEY]?.totalOnly) return "total";
   if (s.groupMode === "none") return "items";
   if (s.groupSettings[GROUPS_KEY]?.totalOnly) return "groups";
-  const some = Object.entries(s.groupSettings).some(([k, v]) => ofMode(s.groupMode, k) && v.totalOnly);
+  const some = Object.entries(s.groupSettings).some(([k, v]) => isGroupKey(k) && v.totalOnly);
   return some ? "groups" : "items";
 }
 
@@ -66,7 +63,7 @@ export function viewPatch(
       for (const g of groups) next[g.key] = { totalOnly: g.totalOnly };
     } else if (lvl === "items") {
       next[GROUPS_KEY] = { totalOnly: false };
-      for (const k of Object.keys(next)) if (ofMode(mode, k)) next[k] = { totalOnly: false };
+      for (const k of Object.keys(next)) if (isGroupKey(k)) next[k] = { totalOnly: false };
       for (const g of groups) next[g.key] = { totalOnly: false };
     }
   }

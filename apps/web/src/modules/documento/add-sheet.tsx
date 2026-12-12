@@ -6,8 +6,7 @@ import { Sheet } from "@/modules/aspetto/sheet";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_PER, laborUnitOf, type PricingContext } from "@/modules/prezzi/pricing";
-import { holdsMaterial, inferKind, KIND_ICON, kindText, type ItemKind } from "@/modules/listino/kind";
+import { type PricingContext } from "@/modules/prezzi/pricing";
 import { UnitSelect } from "@/modules/listino/unit-select";
 import { normalizeUnit, perUnit, priceLabel, unitSymbol } from "@/modules/listino/units";
 import { searchCatalog, stepQuantity } from "./add-search";
@@ -20,11 +19,6 @@ export type NewRow = {
   unit: string | null;
   unitPrice: number | null;
   materialCost: number | null;
-  /** Tipo: dal listino, manodopera per ore e giornate, altrimenti dedotto dai valori. */
-  kind: ItemKind;
-  /** Con materiale e quale: dalla voce di listino scelta. */
-  materialIncluded: boolean;
-  includedMaterial: string | null;
   catalogItemId: string | null;
   room: string | null;
   /** Riga scritta a mano con il prezzo: salvala anche nel listino. */
@@ -33,7 +27,6 @@ export type NewRow = {
 
 type Choice =
   | { kind: "catalog"; entry: CatalogEntry }
-  | { kind: "labor"; unit: "giornate" | "ore" }
   | { kind: "free"; title: string };
 
 type Props = {
@@ -82,7 +75,7 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
     if (!title) return;
     if (zone === "items") return setPick({ kind: "free", title });
     setBusy(true);
-    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, kind: "work", materialIncluded: false, includedMaterial: null, catalogItemId: null, room: null, saveToCatalog: false });
+    const ok = await onAdd({ title, quantity: null, unit: null, unitPrice: null, materialCost: null, catalogItemId: null, room: null, saveToCatalog: false });
     setBusy(false);
     if (ok) onClose();
   }
@@ -118,22 +111,12 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
         </button>
       ) : (
         <>
-          {!typed && (
-            <div className="chips-row">
-              <button type="button" className="chip-btn" onClick={() => setPick({ kind: "labor", unit: "ore" })}>
-                + Ore{pricing.hourlyRate !== null ? ` · ${formatEuro(pricing.hourlyRate)}` : ""}
-              </button>
-            </div>
-          )}
           <ul className="suggest" aria-label={typed ? "Proposte" : "Il tuo listino"}>
             {!typed && found.length > 0 && <li className="field-label">Il tuo listino</li>}
             {typed && found.length > 0 && <li className="field-label">Dal tuo listino</li>}
             {found.map((c) => (
               <li key={c.id}>
                 <button type="button" className="suggest-row" onClick={() => setPick({ kind: "catalog", entry: c })}>
-                  <span className="kind-mark" title={kindText(c.kind, c.materialIncluded)}>
-                    <Icon name={KIND_ICON[c.kind]} size={18} label={kindText(c.kind, c.materialIncluded)} />
-                  </span>
                   <span className="settings-t">
                     <b>{c.name}</b>
                     <span className="muted">{catalogPriceText(c, pricing)}</span>
@@ -190,9 +173,7 @@ function QuantityStep({
   const base =
     pick.kind === "catalog"
       ? { title: pick.entry.name, unit: pick.entry.unit, unitPrice: pick.entry.price, materialCost: pick.entry.materialCost, catalogItemId: pick.entry.id }
-      : pick.kind === "labor"
-        ? { title: "Manodopera", unit: pick.unit, unitPrice: null, materialCost: null, catalogItemId: null }
-        : { title: pick.title, unit: null, unitPrice: null, materialCost: null, catalogItemId: null };
+      : { title: pick.title, unit: null, unitPrice: null, materialCost: null, catalogItemId: null };
 
   const [qtyText, setQtyText] = useState("1");
   const [unit, setUnit] = useState(base.unit ?? "");
@@ -208,8 +189,6 @@ function QuantityStep({
   const price = free ? parseDecimal(priceText) : base.unitPrice;
   const finalUnit = free ? normalizeUnit(unit) : base.unit || null;
   const figures = rowFigures({ quantity: qty ?? null, unit: finalUnit, unitPrice: price ?? null, materialCost: base.materialCost }, pricing);
-  const labor = laborUnitOf(finalUnit);
-  const unitWord = finalUnit ?? "";
   const sameName = free && catalog.some((c) => c.name.trim().toLowerCase() === base.title.trim().toLowerCase());
 
   async function submit(e: FormEvent) {
@@ -224,9 +203,6 @@ function QuantityStep({
       unit: finalUnit,
       unitPrice: price,
       materialCost: base.materialCost,
-      kind: pick.kind === "catalog" ? pick.entry.kind : inferKind({ unit: finalUnit, unitPrice: price, materialCost: base.materialCost }),
-      materialIncluded: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) && pick.entry.materialIncluded,
-      includedMaterial: pick.kind === "catalog" && holdsMaterial(pick.entry.kind) && pick.entry.materialIncluded ? pick.entry.includedMaterial : null,
       catalogItemId: base.catalogItemId,
       room: chosenRoom,
       saveToCatalog: free && saveToCatalog && price !== null && !sameName,
@@ -238,11 +214,7 @@ function QuantityStep({
   const subtitle =
     pick.kind === "catalog"
       ? `Dal listino · ${catalogPriceText(pick.entry, pricing)}`
-      : labor
-        ? figures.price !== null
-          ? `Tariffa ${formatEuro(figures.price)} al ${LABOR_UNIT_PER[labor]}`
-          : `Tariffa a ${LABOR_UNIT_PER[labor]} non impostata (Impostazioni › Tariffe e ricarichi)`
-        : "Riga nuova";
+      : "Riga nuova";
 
   return (
     <form className="form add-qty" onSubmit={submit} noValidate>
@@ -255,7 +227,7 @@ function QuantityStep({
       </div>
 
       <div className="stack-xs">
-        <span className="field-label">{labor ? `Quante ${unitWord}?` : finalUnit ? `Quantità (${unitSymbol(finalUnit)})` : "Quantità"}</span>
+        <span className="field-label">{finalUnit ? `Quantità (${unitSymbol(finalUnit)})` : "Quantità"}</span>
         <div className="qty-stepper">
           <button type="button" className="cb" aria-label="Meno" onClick={() => setQtyText(showNum(stepQuantity(qty ?? null, -1)))}>
             <span aria-hidden="true" className="minus">−</span>
@@ -271,10 +243,10 @@ function QuantityStep({
         <div className="fields">
           <label>
             Unità
-            <UnitSelect value={unit} onChange={setUnit} kind={null} />
+            <UnitSelect value={unit} onChange={setUnit} />
           </label>
           <label>
-            Prezzo {priceLabel(finalUnit)}
+            Vendita {priceLabel(finalUnit)}
             <input value={priceText} onChange={(e) => setPriceText(e.target.value)} inputMode="decimal" placeholder="facoltativo" />
           </label>
         </div>

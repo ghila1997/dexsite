@@ -6,9 +6,6 @@ const entry = (over: Partial<CatalogEntry> & { id: string; name: string }): Cata
   unit: "pz",
   price: 50,
   materialCost: null,
-  kind: "work",
-  includedMaterial: null,
-  materialIncluded: false,
   synonyms: [],
   ...over,
 });
@@ -20,7 +17,7 @@ describe("normalizeName", () => {
 });
 
 describe("findExactMatch", () => {
-  const catalog = [entry({ id: "a", name: "Faretto a incasso", kind: "work", synonyms: ["faretto", "spot"] }), entry({ id: "b", name: "Presa schuko" })];
+  const catalog = [entry({ id: "a", name: "Faretto a incasso", synonyms: ["faretto", "spot"] }), entry({ id: "b", name: "Presa schuko" })];
   it("trova per nome o per sinonimo, senza badare a maiuscole", () => {
     expect(findExactMatch(catalog, "presa Schuko")?.id).toBe("b");
     expect(findExactMatch(catalog, "Faretto")?.id).toBe("a");
@@ -37,7 +34,7 @@ describe("withSynonym", () => {
   });
   it("niente da aggiungere se e' il nome stesso, se c'e' gia' o se e' vuoto", () => {
     expect(withSynonym(entry({ id: "a", name: "Faretto" }), " faretto ")).toBeNull();
-    expect(withSynonym(entry({ id: "a", name: "X", kind: "work", synonyms: ["Spot"] }), "spot")).toBeNull();
+    expect(withSynonym(entry({ id: "a", name: "X", synonyms: ["Spot"] }), "spot")).toBeNull();
     expect(withSynonym(entry({ id: "a", name: "X" }), "  ")).toBeNull();
   });
   it("massimo 20 sinonimi per voce", () => {

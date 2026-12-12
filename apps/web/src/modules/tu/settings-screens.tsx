@@ -158,7 +158,6 @@ export function RatesScreen() {
       ownerId={user.id}
       initial={{
         hourlyRate: p?.hourly_rate ?? null,
-        dailyRate: p?.daily_rate ?? null,
         cost: p?.hourly_cost ?? null,
         markup: p?.default_markup ?? null,
         rounding: toRounding(p?.price_rounding),

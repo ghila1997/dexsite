@@ -10,14 +10,13 @@ import type { QuoteSettings, QuoteWarnings } from "./types";
 export function lookSummary(
   s: QuoteSettings,
   rooms: { key: string; label: string }[],
-  kinds: { key: string; label: string }[] = [],
 ): string {
   const level = priceLevel(s);
   if (s.groupMode === "none") return level === "total" ? "Solo totale finale" : "Prezzo su ogni riga";
   const name = GROUP_LABELS[s.groupMode];
   if (level === "total") return `${name} · solo totale finale`;
   if (level === "items") return `${name} · prezzo su ogni riga`;
-  const groups = s.groupMode === "room" ? rooms : kinds;
+  const groups = rooms;
   const byGroup = s.groupSettings[GROUPS_KEY]?.totalOnly ?? false;
   const only = groups.filter((r) => s.groupSettings[r.key]?.totalOnly ?? byGroup).map((r) => r.label);
   if (only.length === 0 || only.length === groups.length) return `${name} · totale di ogni gruppo`;
@@ -62,10 +61,9 @@ export function warningRows(w: QuoteWarnings): { rows: RowWarning[]; general: st
   };
   const general: string[] = [];
   for (const u of w.unpriced) if (!blocked.has(u.id)) add(u.id, u.title, "senza prezzo");
-  for (const m of w.missingQuantity) add(m.id, m.title, "quantità mancante, esclusa dal preventivo");
   for (const m of w.missingRate) {
     if (m.id === LABOR_ID) general.push("Tariffa oraria non impostata: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi).");
-    else add(m.id, m.title, m.kind === "day" ? "tariffa giornaliera mancante" : "tariffa oraria mancante");
+    else add(m.id, m.title, "tariffa oraria mancante");
   }
   for (const m of w.laborMissing ?? []) add(m.id, m.title, "tempo di lavoro non indicato");
   for (const m of w.includedNoTime ?? []) add(m.id, m.title, "manodopera inclusa senza tempo");
@@ -87,17 +85,7 @@ export function countWarnings(w: QuoteWarnings): number {
 /** Una cosa che impedisce l'invio, con la riga a cui porta. */
 export type SendBlocker = { id: string; title: string; text: string };
 
-/**
- * Cio' che blocca l'invio: un materiale senza prezzo d'acquisto o un prezzo sotto il costo (si andrebbe in perdita).
- * Gli altri avvisi (in `countWarnings`) non bloccano.
- */
+/** Cio' che blocca l'invio: un prezzo sotto l'acquisto (si andrebbe in perdita). Gli altri avvisi (in `countWarnings`) non bloccano. */
 export function sendBlockers(w: QuoteWarnings): SendBlocker[] {
-  return [
-    ...w.missingPurchase.map((m) => ({
-      id: m.id,
-      title: m.title,
-      text: m.material ? "manca il prezzo d'acquisto" : "manca il costo del materiale",
-    })),
-    ...w.belowCost.map((b) => ({ id: b.id, title: b.title, text: "prezzo inferiore al costo" })),
-  ];
+  return w.belowCost.map((b) => ({ id: b.id, title: b.title, text: "prezzo inferiore all'acquisto" }));
 }

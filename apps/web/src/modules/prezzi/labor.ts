@@ -1,4 +1,4 @@
-import { HOURS_PER_DAY, laborKind, laborUnitOf, round2, type PricedInput, type PricingContext } from "./pricing";
+import { HOURS_PER_DAY, laborUnitOf, round2, type PricedInput, type PricingContext } from "./pricing";
 
 /**
  * Manodopera calcolata (decisione 2026-12-12).
@@ -37,28 +37,17 @@ export function laborHours(row: LaborFields): number | null {
   return row.laborQty !== null && row.laborQty !== undefined && row.laborQty > 0 ? toHours(row.laborQty, row.laborUnit) : null;
 }
 
-/** Una manodopera a misura con il suo prezzo scritto: il lavoro e' gia' nel prezzo. */
-function pricedWork(row: LaborRow): boolean {
-  return row.kind === "work" && row.unitPrice !== null;
-}
-
-/** Dove finisce il tempo di una voce. */
+/** Dove finisce il tempo di una voce: con il prezzo finale scritto serve solo al margine. */
 export function laborBucket(row: LaborRow): LaborBucket {
-  if (laborKind(row) || row.kind === "expense") return "none";
   if (laborHours(row) === null) return "none";
+  if (row.finalPrice !== null && row.finalPrice !== undefined) return "priced";
   if (row.laborIncluded) return "row";
-  if (pricedWork(row)) return "priced";
   return "general";
 }
 
-/**
- * Voce che si aspetta un tempo e non l'ha: un lavoro o un materiale senza tempo, non a misura con prezzo,
- * non spesa, non manodopera a tempo. 0 vuol dire "nessuna manodopera" ed e' una risposta.
- */
+/** Voce che si aspetta un tempo e non l'ha. 0 vuol dire "nessuna manodopera" ed e' una risposta; il prezzo finale scritto comprende gia' tutto. */
 export function needsLaborTime(row: LaborRow): boolean {
-  if (laborKind(row) || row.kind === "expense") return false;
-  if (row.kind !== "work" && row.kind !== "material") return false;
-  if (pricedWork(row) && !row.laborIncluded) return false;
+  if (row.finalPrice !== null && row.finalPrice !== undefined) return false;
   return row.laborQty === null || row.laborQty === undefined;
 }
 

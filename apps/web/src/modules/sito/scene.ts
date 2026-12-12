@@ -4,7 +4,6 @@
  * delle righe le fanno le stesse funzioni dell'app.
  */
 
-import { kindText } from "@/modules/listino/kind";
 import { perUnit, quantityLabel } from "@/modules/listino/units";
 import { formatEuro } from "@/modules/prezzi/format";
 
@@ -21,14 +20,13 @@ export type SceneRow = {
   price: number;
   /** Quanto costa all'artigiano (materiale e tempo): serve al margine. */
   cost: number;
-  materialIncluded: boolean;
   room: string | null;
 };
 
 export const SCENE_ROWS: SceneRow[] = [
-  { title: "Rasatura pareti", unit: "mq", qty: 20, price: 12, cost: 50, materialIncluded: true, room: "Bagno" },
-  { title: "Pittura lavabile bianca", unit: "mq", qty: 20, price: 9.5, cost: 70, materialIncluded: true, room: "Bagno" },
-  { title: "Stuccatura crepa sul soffitto", unit: null, qty: null, price: 80, cost: 20, materialIncluded: false, room: "Bagno" },
+  { title: "Rasatura pareti", unit: "mq", qty: 20, price: 12, cost: 50, room: "Bagno" },
+  { title: "Pittura lavabile bianca", unit: "mq", qty: 20, price: 9.5, cost: 70, room: "Bagno" },
+  { title: "Stuccatura crepa sul soffitto", unit: null, qty: null, price: 80, cost: 20, room: "Bagno" },
 ];
 
 export const SCENE_TASK = "Richiamare Anna Bianchi per il colore";
@@ -37,9 +35,9 @@ export function rowAmount(r: SceneRow): number {
   return r.qty === null ? r.price : r.qty * r.price;
 }
 
-/** La riga sotto il titolo, come nella scheda: "Lavoro + materiale · 20 m² × 12,00 €/m² · Bagno". */
+/** La riga sotto il titolo, come nella scheda: "20 m² × 12,00 €/m² · Bagno". */
 export function rowFacts(r: SceneRow): string {
-  const facts = [kindText("work", r.materialIncluded)];
+  const facts: string[] = [];
   const qty = quantityLabel(r.qty, r.unit);
   if (qty) facts.push(`${qty} × ${formatEuro(r.price)}${perUnit(r.unit)}`);
   if (r.room) facts.push(r.room);

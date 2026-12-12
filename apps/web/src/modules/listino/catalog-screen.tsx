@@ -14,7 +14,7 @@ export function CatalogScreen() {
   return (
     <CatalogEditor
       entries={catalog.data.map(rowToCatalogEntry)}
-      rates={{ hourlyRate: me.data?.hourly_rate ?? null, dailyRate: me.data?.daily_rate ?? null }}
+      rates={{ hourlyRate: me.data?.hourly_rate ?? null }}
     />
   );
 }
