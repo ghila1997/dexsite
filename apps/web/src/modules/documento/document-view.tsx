@@ -9,7 +9,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { CatalogEntry } from "@/modules/listino/types";
 import { rowFigures } from "@/modules/prezzi/calc";
 import { withSynonym } from "@/modules/listino/synonyms";
-import { KIND_ICON, KIND_LABEL, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
+import { KIND_ICON, PICK_KINDS, holdsMaterial, kindText, pickKind, type ItemKind } from "@/modules/listino/kind";
 import { CatalogPicker, entryHint } from "./catalog-picker";
 import { normalizeUnit, perUnit, priceLabel, quantityLabel, sameUnit, unitSymbol } from "@/modules/listino/units";
 import { UnitSelect } from "@/modules/listino/unit-select";
@@ -634,7 +634,15 @@ function CatalogMenu({
 }
 
 /** Il titolo del primo blocco del pannello: cosa si vende in questa riga. */
-const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Prezzo del lavoro", expense: "Spesa", labor: "Manodopera a ore" };
+const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Lavoro a misura o a corpo", expense: "Spesa", labor: "Manodopera a ore" };
+
+/** Le scelte di «Cambia»: cosa e' la riga, detto da come si fa il prezzo. */
+const KIND_CHOICE: Record<ItemKind, string> = {
+  material: "Materiale · acquisto + ricarico",
+  work: "Lavoro a misura o a corpo · prezzo tuo",
+  expense: "Spesa · al costo",
+  labor: "Manodopera a ore",
+};
 
 /** "Materiale compreso" di un lavoro (tinteggio con la pittura): costo del materiale e quale. */
 function MaterialIncluded({ item, on, onChange }: { item: DocItem; on: boolean; onChange: (v: boolean) => void }) {
@@ -1171,18 +1179,23 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
           <form id={formId} ref={formRef} className="form" onSubmit={save} onInput={edited} onChange={() => setDirty(true)} noValidate>
             {isItem && (
               <div className="stack" role="tabpanel" hidden={tab !== "price"}>
-                <div className="stack-xs">
-                  <span className="field-label">Tipo</span>
-                  <div className="seg" role="group" aria-label="Tipo di riga">
-                    {PICK_KINDS.map((k) => (
-                      <button key={k} type="button" aria-pressed={pickKind(kind) === k} onClick={() => chooseKind(k)}>
-                        {KIND_LABEL[k]}
-                      </button>
-                    ))}
-                  </div>
+                {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto.
+                    Il tipo e' il titolo del blocco: lo sceglie l'AI o il listino, «Cambia» se e' sbagliato. */}
+                <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
+                <div className="section-head">
+                  <h3 className="section-title">{SECTION_TITLE[kind]}</h3>
+                  <ChoicePop
+                    title="Che cos'è questa riga"
+                    className="link"
+                    options={PICK_KINDS.map((k) => ({ value: k, label: KIND_CHOICE[k] }))}
+                    current={pickKind(kind)}
+                    onPick={(v) => chooseKind(v as ItemKind)}
+                  >
+                    Cambia
+                  </ChoicePop>
                 </div>
-                {pickKind(kind) === "work" && (
-                  // Manodopera a misura (prezzo scritto) o a tempo (tariffa del profilo, che si vede nel conto).
+                {item.kind === "labor" && (
+                  // Righe di manodopera a ore di prima: si possono ancora passare a lavoro a misura.
                   <div className="chips-row count" role="group" aria-label="Come si conta">
                     <button type="button" className="chip-btn" aria-pressed={kind === "work"} onClick={() => chooseCount(null)}>
                       A misura
@@ -1195,9 +1208,6 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     ))}
                   </div>
                 )}
-                {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto. */}
-                <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
-                <h3 className="section-title">{SECTION_TITLE[kind]}</h3>
                 {/* I numeri di fila: lavoro a misura su una riga (quantita', unita', prezzo), materiale e spesa su due. */}
                 <div className={kind === "work" ? "fields three" : "fields"} data-guide="price">
                   <label key="qty">

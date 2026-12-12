@@ -4723,6 +4723,13 @@ input[type="checkbox"].tick:checked::after {
   color: var(--ink2);
 }
 
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 /* Tempo: la casella e Ore / Giornate sulla stessa linea */
 .time-row {
   display: grid;
