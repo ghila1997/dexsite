@@ -629,14 +629,6 @@ function CatalogMenu({
 /** Il titolo del primo blocco del pannello: cosa si vende in questa riga. */
 const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Lavoro", expense: "Spesa", labor: "Manodopera a ore" };
 
-/** Come si fa il prezzo di ogni tipo: accanto al tipo nella tendina e nelle sue scelte. */
-const KIND_HOW: Record<ItemKind, string> = {
-  material: "acquisto + ricarico",
-  work: "a misura o a corpo",
-  expense: "al costo",
-  labor: "tariffa a ora",
-};
-
 /** "Materiale compreso" di un lavoro (tinteggio con la pittura): costo del materiale e quale. */
 function MaterialIncluded({ item, on, onChange }: { item: DocItem; on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -693,7 +685,7 @@ function PriceCell({ item, unit, placeholder }: { item: DocItem; unit: string | 
         name="unit_price"
         inputMode="decimal"
         defaultValue={showNum(item.unitPrice)}
-        placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (placeholder ?? "")}
+        placeholder={item.spokenPrice !== null ? `dettato: ${item.spokenPrice}` : (placeholder ?? "—")}
       />
     </label>
   );
@@ -708,6 +700,7 @@ function LaborFields({
   onSupply,
   onRate,
   onTotal,
+  onRates,
 }: {
   draft: RowDraft;
   kind: ItemKind;
@@ -717,6 +710,8 @@ function LaborFields({
   onSupply: (v: boolean) => void;
   onRate: (text: string) => void;
   onTotal: (text: string) => void;
+  /** Porta alle impostazioni della tariffa oraria. */
+  onRates: () => void;
 }) {
   const qty = parseDecimal(draft.laborQty ?? "");
   const unitPrice = parseDecimal(draft.unitPrice);
@@ -753,7 +748,7 @@ function LaborFields({
               : rate === null
                 ? included
                   ? "Inserisci la tariffa o l'importo, oppure imposta la tariffa oraria nelle impostazioni."
-                  : "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)."
+                  : null
                 : null;
   const warn = qty === undefined || own === undefined || (!!qty && rate === null && bucket !== "priced");
   const mode = supply ? "supply" : draft.laborIncluded ? "included" : "apart";
@@ -779,39 +774,44 @@ function LaborFields({
         <div className="cells-row">
           <label className="cell">
             Tempo
-            <span className="cell-time">
-              <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="—" readOnly={supply} />
-              <span className="unit-mini" role="group" aria-label="Unità del tempo">
-                {(["ore", "giornate"] as const).map((u) => (
-                  <button key={u} type="button" aria-pressed={unit === u} onClick={() => onUnit(u)}>
-                    {u}
-                  </button>
-                ))}
-              </span>
-            </span>
+            <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="—" readOnly={supply} />
             {hours !== null && unit === "giornate" && <span className="cell-sub">{workTimeText(hours)}</span>}
           </label>
+          <div className="cell">
+            Unità
+            <div className="seg seg-sm" role="group" aria-label="Unità del tempo">
+              {(["ore", "giornate"] as const).map((u) => (
+                <button key={u} type="button" aria-pressed={unit === u} onClick={() => onUnit(u)}>
+                  {u === "ore" ? "Ore" : "Giornate"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="cells-row">
           <label className="cell">
             Tariffa €/ora
             <input
               inputMode="decimal"
               value={showRate ? rateText : ""}
-              placeholder={included ? (pricing.hourlyRate !== null ? showNum(pricing.hourlyRate) : "da inserire") : pricing.hourlyRate !== null ? showNum(pricing.hourlyRate) : "—"}
+              placeholder={included && pricing.hourlyRate !== null ? showNum(pricing.hourlyRate) : "—"}
               readOnly={!included}
               onChange={(e) => onRate(e.target.value)}
             />
-            {showRate && !included && <span className="cell-sub">dalle impostazioni</span>}
+            {pricing.hourlyRate === null ? (
+              <button type="button" className="link cell-sub" onClick={onRates}>
+                Imposta la tariffa ›
+              </button>
+            ) : (
+              showRate && !included && <span className="cell-sub">dalle impostazioni</span>
+            )}
+          </label>
+          <label className="cell">
+            Importo €
+            <input inputMode="decimal" value={showRate ? totalText : ""} placeholder="—" readOnly={!included} onChange={(e) => onTotal(e.target.value)} />
+            {importoSub && <span className="cell-sub">{importoSub}</span>}
           </label>
         </div>
-        {showRate && (
-          <div className="cells-row">
-            <label className="cell">
-              Importo €
-              <input inputMode="decimal" value={totalText} placeholder="—" readOnly={!included} onChange={(e) => onTotal(e.target.value)} />
-              {importoSub && <span className="cell-sub">{importoSub}</span>}
-            </label>
-          </div>
-        )}
       </div>
       {note && <p className={warn ? "conto missing" : "conto"}>{note}</p>}
     </section>
@@ -1220,10 +1220,18 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
 
       {open && (
         <Sheet title={number ? `${number}. ${item.title}` : item.title} onClose={() => setOpen(false)} beforeClose={canClose}>
-          <strong className="sheet-title">
-            {number ? `${number}. ` : ""}
-            {item.title}
-          </strong>
+          {isItem ? (
+            // Il nome della riga si modifica qui, dove si legge (va nel modulo con form=).
+            <label className="sheet-title sheet-title-edit">
+              {number ? <span>{number}.</span> : null}
+              <input name="title" form={formId} defaultValue={item.title} aria-label="Descrizione della riga" onChange={() => setDirty(true)} />
+            </label>
+          ) : (
+            <strong className="sheet-title">
+              {number ? `${number}. ` : ""}
+              {item.title}
+            </strong>
+          )}
           {/* Il listino in una riga sotto il nome: da dove vengono i prezzi, o "ricordala" per la prossima volta. */}
           {isItem && (
             <div className="catalog-line">
@@ -1278,18 +1286,16 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto.
                     Il tipo e' il titolo del blocco: lo sceglie l'AI o il listino, «Cambia» se e' sbagliato. */}
                 <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
-                <div className="stack-xs">
-                  <span className="field-label">Tipo</span>
+                <div className="kind-row">
+                  <h3 className="section-title">Tipo di riga</h3>
                   <ChoicePop
                     title="Tipo di riga"
-                    options={PICK_KINDS.map((k) => ({ value: k, label: `${SECTION_TITLE[k]} · ${KIND_HOW[k]}` }))}
+                    className="kind-pick"
+                    options={PICK_KINDS.map((k) => ({ value: k, label: SECTION_TITLE[k] }))}
                     current={pickKind(kind)}
                     onPick={(v) => chooseKind(v as ItemKind)}
                   >
-                    <span>{SECTION_TITLE[kind]}</span>
-                    <span className="choice-val">
-                      {KIND_HOW[kind]} <Icon name="chevron" size={16} />
-                    </span>
+                    {SECTION_TITLE[kind]} <Icon name="chevron" size={14} />
                   </ChoicePop>
                 </div>
                 {item.kind === "labor" && (
@@ -1325,7 +1331,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 ) : (
                   // I numeri in celle: sopra cosa e quanto (quantita', unita', acquisto o prezzo), sotto cosa si fa pagare.
                   <div className="cells" data-guide="price">
-                    <div className="cells-row">
+                    <div className="cells-row cols-top">
                       <label className="cell">
                         Quantità
                         <input name="quantity" inputMode="decimal" defaultValue={showNum(item.quantity)} placeholder="1" />
@@ -1337,17 +1343,17 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       {!holdsMaterial(kind) ? (
                         <label className="cell">
                           {kind === "material" ? "Acquisto €" : "Costo €"}
-                          <input name="material_cost" inputMode="decimal" defaultValue={draft?.materialCost ?? ""} placeholder={kind === "material" ? "da inserire" : "facoltativo"} />
+                          <input name="material_cost" inputMode="decimal" defaultValue={draft?.materialCost ?? ""} placeholder={kind === "material" ? "obbligatorio" : "facoltativo"} />
                         </label>
                       ) : (
                         <PriceCell item={item} unit={draft?.unit} placeholder={live?.placeholder} />
                       )}
                     </div>
-                    <div className="cells-row">
+                    <div className={kind === "material" ? "cells-row cols-bottom" : "cells-row"}>
                       {kind === "material" && (
                         <label className="cell">
                           Ricarico %
-                          <input inputMode="decimal" value={markupText} placeholder={pricing.markup !== null ? showNum(pricing.markup) : "0"} onChange={(e) => chooseMarkup(e.target.value)} />
+                          <input inputMode="decimal" value={markupText} placeholder={pricing.markup !== null ? showNum(pricing.markup) : "—"} onChange={(e) => chooseMarkup(e.target.value)} />
                         </label>
                       )}
                       {!holdsMaterial(kind) && <PriceCell item={item} unit={draft?.unit} placeholder={live?.placeholder} />}
@@ -1382,6 +1388,11 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       setDraft((d) => (d ? { ...d, laborTotal: text } : d));
                       setDirty(true);
                     }}
+                    onRates={() => {
+                      if (!canClose()) return;
+                      setOpen(false);
+                      router.push("/app/tu/tariffe");
+                    }}
                     onSupply={(on) => {
                       // Solo fornitura = tempo 0; spento torna "non indicato".
                       const input = formRef.current?.elements.namedItem("labor_qty");
@@ -1407,10 +1418,12 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             <div className={isItem ? "sheet-section stack" : "stack"}>
               {isItem && <h3 className="section-title">Dettagli</h3>}
               <div className={isItem ? "cells" : "stack"}>
-              <label className={isItem ? "cell" : undefined}>
-                Descrizione
-                <input name="title" defaultValue={item.title} />
-              </label>
+              {!isItem && (
+                <label>
+                  Descrizione
+                  <input name="title" defaultValue={item.title} />
+                </label>
+              )}
               <label className={isItem ? "cell" : undefined}>
                 {isItem ? "Note per il cliente" : "Dettagli"}
                 <input name="detail" defaultValue={item.detail ?? ""} />

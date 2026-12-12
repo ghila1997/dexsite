@@ -4806,28 +4806,67 @@ input[type="checkbox"].tick:checked::after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cell-time {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.cells-row.cols-top {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.4fr);
 }
-.unit-mini {
-  display: flex;
-  flex: none;
+.cells-row.cols-bottom {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.cell .seg-sm {
+  margin-top: 2px;
   padding: 2px;
-  border-radius: 8px;
   background: var(--tile);
 }
-.unit-mini button {
-  padding: 3px 7px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--ink2);
+.cell .seg-sm button {
+  min-height: 30px;
+  font-size: 0.82rem;
 }
-.unit-mini button[aria-pressed="true"] {
-  background: var(--line);
+.cell button.cell-sub {
+  align-self: flex-start;
+  padding: 0;
+  font-weight: 600;
+}
+.kind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kind-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--tile2);
   color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.sheet-title-edit {
+  flex-direction: row !important;
+  align-items: baseline;
+  gap: 6px !important;
+  color: var(--ink) !important;
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+}
+.sheet-title-edit input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.sheet-title-edit input:focus-visible {
+  outline: none;
+  border-bottom: 1px solid var(--acc);
 }
 
 .conto {
