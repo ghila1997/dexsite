@@ -10,6 +10,7 @@ import {
   laborBucket,
   laborHoursForCost,
   laborLine as laborLineOf,
+  workDaysNote,
   needsLaborTime,
   type LaborLine,
   type LaborTotal,
@@ -89,7 +90,7 @@ function laborLine(l: LaborLine, key: string, showPrice: boolean): ClientLine {
   return {
     id: `manodopera:${key}`,
     title: LABOR_TITLE,
-    detail: null,
+    detail: l.qty !== null ? workDaysNote(l.qty) : null,
     quantity: l.qty,
     unit: l.unit,
     unitPrice: l.unitPrice,

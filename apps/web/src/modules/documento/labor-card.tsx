@@ -15,6 +15,7 @@ import {
   laborLine,
   toHours,
   totalWithAdded,
+  workTimeText,
   type LaborRow,
   type LaborTotal,
 } from "@/modules/prezzi/labor";
@@ -29,12 +30,12 @@ type InspectionUpdate = Pick<
 
 /** "11 ore"; "nessun tempo" se zero. */
 export function hoursText(hours: number): string {
-  return hours > 0 ? (quantityLabel(hours, "ore") ?? "") : "nessun tempo";
+  return hours > 0 ? workTimeText(hours) : "nessun tempo";
 }
 
 /** Il totale scritto in tempo: "2 giornate (16 ore)", "6 ore". */
 function totalText(qty: number, unit: string | null): string {
-  return unit === "giornate" ? `${quantityLabel(qty, "giornate")} (${quantityLabel(toHours(qty, unit), "ore")})` : (quantityLabel(qty, "ore") ?? "");
+  return workTimeText(toHours(qty, unit));
 }
 
 const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
@@ -133,7 +134,7 @@ export function LaborCard({
                 {nextTotal && (
                   <button type="button" className="btn small" onClick={() => void addNew()}>
                     Aggiungi:{" "}
-                    {nextTotal.price !== null ? formatEuro(nextTotal.price) : quantityLabel(nextTotal.qty, "ore")}
+                    {nextTotal.price !== null ? formatEuro(nextTotal.price) : workTimeText(nextTotal.qty!)}
                   </button>
                 )}
                 {!nextTotal && (
@@ -209,7 +210,7 @@ function LaborSheet({
               : "Imposta la tariffa a ora per sapere quante ore sono (servono per il margine)."
             : rate === null
               ? "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi)."
-              : `${mode === "giornate" ? `${quantityLabel(n, "giornate")} = ` : ""}${quantityLabel(hours!, "ore")} × ${formatEuro(rate)} = ${formatEuro(hours! * rate)}`;
+              : `${workTimeText(hours!)} × ${formatEuro(rate)} = ${formatEuro(hours! * rate)}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

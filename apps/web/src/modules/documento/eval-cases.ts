@@ -50,6 +50,16 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
+    name: "mese: 20 giornate",
+    transcript: "Per ristrutturare tutto l'appartamento mi serve circa un mese di lavoro.",
+    check: (out) => {
+      const ok = (qty: number | null, unit: string | null) => (qty === 20 && unit === "giornate") || (qty === 160 && unit === "ore");
+      if (out.labor_total) return ok(out.labor_total.qty, out.labor_total.unit) ? null : `mese non a 20 giornate nel totale: ${describe(out)}`;
+      const t = timed(out);
+      return t.length === 1 && ok(t[0].labor_qty, t[0].labor_unit) ? null : `mese non a 20 giornate: ${describe(out)}`;
+    },
+  },
+  {
     name: "giorni e ore insieme: tutto in ore",
     transcript: "Per rifare l'impianto del bagno ci vogliono un giorno e quattro ore.",
     check: (out) => {

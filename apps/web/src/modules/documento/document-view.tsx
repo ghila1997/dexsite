@@ -18,7 +18,7 @@ import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
 import { liveTotal, type RowDraft } from "./live-total";
-import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, needsLaborTime, type LaborTotal } from "@/modules/prezzi/labor";
+import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, needsLaborTime, workTimeText, type LaborTotal } from "@/modules/prezzi/labor";
 import { LaborCard } from "./labor-card";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
 import { placeItem } from "./order";
@@ -643,7 +643,7 @@ function laborFact(item: DocItem): string | null {
   if (!hasLaborTime(item.kind)) return null;
   if (item.laborQty === 0) return "sola fornitura";
   if (item.laborQty === null || item.laborQty === undefined) return null;
-  const time = quantityLabel(item.laborQty, item.laborUnit === "giornate" ? "giornate" : "ore");
+  const time = workTimeText(laborHours(item)!);
   return item.laborIncluded ? `${time} di posa compresa` : `${time} di lavoro`;
 }
 
@@ -674,7 +674,7 @@ function LaborFields({
   const amount = qty ? laborAmount(row, pricing) : null;
   // Le giornate contano 8 ore: si dice quante ore sono.
   const hours = qty ? laborHours(row) : null;
-  const time = qty ? (unit === "giornate" ? `${quantityLabel(qty, "giornate")} (${quantityLabel(hours!, "ore")})` : quantityLabel(qty, "ore")) : null;
+  const time = hours ? workTimeText(hours) : null;
   const note =
     qty === undefined
       ? "Scrivi solo numeri (es. 1,5)."

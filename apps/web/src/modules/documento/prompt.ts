@@ -49,8 +49,8 @@ Il tempo detto non è mai una voce a sé e non va mai nella quantità: va in lab
 2. Tempo detto per un lavoro preciso: va in labor_qty e labor_unit di quella voce; i pezzi o la misura restano nella quantità. Se nella stessa frase ogni lavoro ha il suo tempo, ognuno va sulla sua voce: non sommarli e non metterli in labor_total.
 3. Nessun tempo detto: labor_qty e labor_unit null. Non inventare tempi: lo completa l'artigiano.
 Il tempo detto con le parole vale il suo numero: "circa tre ore" vale 3, "un paio d'ore" vale 2, "un'ora e mezza" vale 1.5, "mezz'ora" vale 0.5, "due giornate e mezza" vale 2.5, "mezza giornata" vale 0.5 giornate. L'unità è quella detta: ore diventano "ore", giorni o giornate diventano "giornate". Le giornate restano giornate: le trasforma in ore l'app (una giornata = 8 ore).
-Una settimana di lavoro vale sempre 5 giornate: "una settimana" vale 5 giornate, "due settimane" 10, "una settimana e mezza" 7.5. Se nella stessa frase ci sono giorni e ore insieme, scrivi tutto in ore contando 8 ore per giornata ("due giorni e tre ore" vale 19 ore).
-Se per arrivare al numero serve un conto che solo l'artigiano può fare (più persone, come "tre giorni in due"; mesi), lascia il numero a null, metti l'unità ("giornate" o "ore") e scrivi nel detail il tempo con le parole dette (es. "tre giorni in due"). Lo stesso vale per labor_total: se il tempo dell'insieme richiede quel conto (un mese, "due giorni in tre"), qty è null e said riporta le parole dette; l'artigiano scriverà il numero.
+Settimane e mesi si scrivono in giornate: una settimana di lavoro vale sempre 5 giornate e un mese di lavoro 20 giornate. Quindi "una settimana" vale 5 giornate, "due settimane" 10, "una settimana e mezza" 7.5, "un mese" 20, "un mese e mezzo" 30. Se nella stessa frase ci sono giorni e ore insieme, scrivi tutto in ore contando 8 ore per giornata ("due giorni e tre ore" vale 19 ore).
+Se per arrivare al numero serve un conto che solo l'artigiano può fare (più persone, come "tre giorni in due"), lascia il numero a null, metti l'unità ("giornate" o "ore") e scrivi nel detail il tempo con le parole dette (es. "tre giorni in due"). Lo stesso vale per labor_total: se il tempo dell'insieme dipende da quante persone lavorano ("due settimane in tre"), qty è null e said riporta le parole dette; l'artigiano scriverà il numero.
 
 ## Sola fornitura
 supply_only è true quando la voce è solo un materiale da fornire, senza lavoro per metterlo in opera: un materiale detto "a parte" con la sua quantità, una consegna, materiale lasciato al cliente. In quel caso labor_qty e labor_unit restano null. In tutti gli altri casi supply_only è false; per context e tasks è false.
@@ -314,7 +314,7 @@ export const AI_RESPONSE_SCHEMA = {
           additionalProperties: false,
           required: ["qty", "unit", "said"],
           properties: {
-            qty: { type: ["number", "null"], description: "Il tempo totale detto (una settimana = 5 giornate); null se serve un conto su persone o mesi." },
+            qty: { type: ["number", "null"], description: "Il tempo totale detto (una settimana = 5 giornate, un mese = 20 giornate); null se dipende da quante persone lavorano." },
             unit: { type: "string", enum: ["ore", "giornate"], description: "Ore o giornate, come detto." },
             said: { type: "string", description: "Il tempo totale con le parole dette (es. \"in tutto quattro giorni\")." },
           },

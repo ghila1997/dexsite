@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_LABOR_TOTAL, generalLaborSum, hoursFromPrice, laborAddedSince, laborAmount, laborBucket, laborLine, needsLaborTime, toHours, totalWithAdded, type LaborRow, type LaborTotal } from "./labor";
+import { NO_LABOR_TOTAL, generalLaborSum, hoursFromPrice, laborAddedSince, laborAmount, laborBucket, laborLine, needsLaborTime, toHours, totalWithAdded, workDaysNote, workTimeText, type LaborRow, type LaborTotal } from "./labor";
 
 const ctx = { hourlyRate: 30 };
 const row = (r: Partial<LaborRow>): LaborRow => ({ kind: "material", unit: "pz", unitPrice: null, materialCost: null, quantity: 1, ...r });
@@ -54,5 +54,20 @@ describe("totali", () => {
     expect(totalWithAdded(manual({ qty: 2, unit: "giornate" }), 3, ctx)).toEqual({ qty: 19, unit: "ore", price: null });
     expect(totalWithAdded(manual({ price: 300 }), 2, ctx)).toEqual({ qty: null, unit: null, price: 360 });
     expect(totalWithAdded(manual({ price: 300 }), 2, { hourlyRate: null })).toBeNull();
+  });
+});
+
+describe("il tempo in giornate", () => {
+  it("sotto le 8 ore in ore, poi giornate con le ore tra parentesi", () => {
+    expect(workTimeText(3)).toBe("3 ore");
+    expect(workTimeText(8)).toBe("1 giornata (8 ore)");
+    expect(workTimeText(11)).toBe("1 giornata e 3 ore (11 ore)");
+    expect(workTimeText(160)).toBe("20 giornate (160 ore)");
+    expect(workTimeText(9.5)).toBe("1 giornata e 1,5 ore (9,5 ore)");
+  });
+  it("sotto la riga del preventivo: le giornate da 8 ore", () => {
+    expect(workDaysNote(3)).toBeNull();
+    expect(workDaysNote(160)).toBe("pari a 20 giornate da 8 ore");
+    expect(workDaysNote(12)).toBe("pari a 1,5 giornate da 8 ore");
   });
 });

@@ -160,3 +160,24 @@ export function totalWithAdded(
   if (total.qty === null || !laborUnitOf(total.unit)) return null;
   return { qty: round2(toHours(total.qty, total.unit) + addedHours), unit: "ore", price: null };
 }
+
+const num = (n: number) => String(round2(n)).replace(".", ",");
+const days = (n: number) => `${num(n)} ${n === 1 ? "giornata" : "giornate"}`;
+const hrs = (n: number) => `${num(n)} ${n === 1 ? "ora" : "ore"}`;
+
+/**
+ * Il tempo come lo pensa l'artigiano: in giornate da HOURS_PER_DAY ore, con le ore tra parentesi per il conto.
+ * "3 ore", "1 giornata (8 ore)", "1 giornata e 3 ore (11 ore)", "20 giornate (160 ore)".
+ */
+export function workTimeText(hours: number): string {
+  if (hours < HOURS_PER_DAY) return hrs(hours);
+  const full = Math.floor(round2(hours) / HOURS_PER_DAY);
+  const rest = round2(hours - full * HOURS_PER_DAY);
+  return `${days(full)}${rest > 0 ? ` e ${hrs(rest)}` : ""} (${hrs(hours)})`;
+}
+
+/** Sotto la riga Manodopera del preventivo, da 8 ore in su: "pari a 20 giornate da 8 ore". */
+export function workDaysNote(hours: number): string | null {
+  if (hours < HOURS_PER_DAY) return null;
+  return `pari a ${days(round2(hours / HOURS_PER_DAY))} da ${HOURS_PER_DAY} ore`;
+}

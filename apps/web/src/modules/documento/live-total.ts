@@ -2,7 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
-import { laborBucket, laborHours } from "@/modules/prezzi/labor";
+import { laborBucket, laborHours, workTimeText } from "@/modules/prezzi/labor";
 import { perUnit, quantityLabel } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
@@ -48,7 +48,7 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const f = rowFigures(row, pricing);
   // Una sola tariffa, a ora: le giornate contano 8 ore.
   const rate = pricing.hourlyRate;
-  const time = `${quantityLabel(laborHours(row)!, "ore")} di posa`;
+  const time = `${workTimeText(laborHours(row)!)} di posa`;
   if (rate === null) {
     const text = "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi).";
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
