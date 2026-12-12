@@ -633,6 +633,38 @@ function CatalogMenu({
   );
 }
 
+/** Il titolo del primo blocco del pannello: cosa si vende in questa riga. */
+const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Prezzo del lavoro", expense: "Spesa", labor: "Manodopera a ore" };
+
+/** "Materiale compreso" di un lavoro (tinteggio con la pittura): costo del materiale e quale. */
+function MaterialIncluded({ item, on, onChange }: { item: DocItem; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <>
+      <label className="switch-row">
+        Materiale compreso
+        <input type="checkbox" className="switch" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+      {on && (
+        <div className="fields">
+          <label>
+            Costo materiale (tutto) €
+            <input
+              name="material_cost"
+              inputMode="decimal"
+              defaultValue={holdsMaterial(item.kind) ? showNum(materialTotal(item.materialCost, item.quantity)) : ""}
+              placeholder="anche 0"
+            />
+          </label>
+          <label>
+            Quale materiale
+            <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="facoltativo" maxLength={200} />
+          </label>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Le voci che hanno un tempo di lavoro: lavorazioni e materiali (non spese, non manodopera a tempo di prima). */
 function hasLaborTime(kind: ItemKind): boolean {
   return kind === "work" || kind === "material";
@@ -648,8 +680,8 @@ function laborFact(item: DocItem): string | null {
 }
 
 /**
- * Il tempo di lavoro nel pannello della riga: ore o giornate (vuoto = non detto, 0 = nessuno) e "Fornitura e posa".
- * Sotto, dove va a finire il tempo: nella Manodopera, nel prezzo della riga, o solo nel margine (a misura col prezzo).
+ * Il blocco "Lavoro" del pannello della riga, separato da quello del materiale: il tempo (ore o giornate; vuoto = non
+ * detto), "Solo fornitura" (tempo 0) e "Fornitura e posa" (il tempo nel prezzo della riga). Sotto, dove va il tempo.
  */
 function LaborFields({
   draft,
@@ -657,18 +689,19 @@ function LaborFields({
   pricing,
   onUnit,
   onIncluded,
-  onNone,
+  onSupply,
 }: {
   draft: RowDraft;
   kind: ItemKind;
   pricing: PricingContext;
   onUnit: (u: "ore" | "giornate") => void;
   onIncluded: (v: boolean) => void;
-  onNone: () => void;
+  onSupply: (v: boolean) => void;
 }) {
   const qty = parseDecimal(draft.laborQty ?? "");
   const unitPrice = parseDecimal(draft.unitPrice);
   const unit = draft.laborUnit ?? "ore";
+  const supply = qty === 0;
   const row = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
   const bucket = qty === undefined ? "none" : laborBucket(row);
   const amount = qty ? laborAmount(row, pricing) : null;
@@ -680,48 +713,48 @@ function LaborFields({
       ? "Scrivi solo numeri (es. 1,5)."
       : qty === null
         ? "Non indicato: scrivilo qui, oppure il totale nella riga Manodopera."
-        : qty === 0
-          ? "Nessuna manodopera: sola fornitura."
+        : supply
+          ? "Nessun lavoro: solo il materiale."
           : bucket === "priced"
             ? `${time}: già pagati nel prezzo a misura, contano solo per il margine.`
             : amount === null
-              ? "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi)."
+              ? "Manca la tariffa a ora (Impostazioni › Tariffe e ricarichi)."
               : bucket === "row"
-                ? `${time} nel prezzo della riga: ${formatEuro(amount)}.`
-                : `${time} vanno nella riga Manodopera: ${formatEuro(amount)}.`;
+                ? `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, nel prezzo di questa riga.`
+                : `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, nella riga Manodopera.`;
   return (
-    <div className="stack-xs labor-fields">
-      <div className="fields three">
-        <label>
-          Tempo di lavoro
-          <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="non indicato" />
+    <section className="sheet-section stack" aria-label="Lavoro">
+      <h3 className="section-title">{kind === "material" ? "Lavoro per montarlo" : "Tempo di lavoro"}</h3>
+      {kind === "material" && (
+        <label className="switch-row">
+          Solo fornitura, nessun lavoro
+          <input type="checkbox" className="switch" checked={supply} onChange={(e) => onSupply(e.target.checked)} />
         </label>
-        <div className="stack-xs">
-          <span className="field-label">In</span>
-          <div className="seg" role="group" aria-label="Unità del tempo">
-            {(["ore", "giornate"] as const).map((u) => (
-              <button key={u} type="button" aria-pressed={unit === u} onClick={() => onUnit(u)}>
-                {u === "ore" ? "Ore" : "Giornate"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="stack-xs">
-          <span className="field-label">&nbsp;</span>
-          <button type="button" className="btn small ghost" onClick={onNone} aria-pressed={qty === 0}>
-            Nessuno
-          </button>
+      )}
+      <div className="time-row" hidden={supply}>
+        <label>
+          Tempo
+          <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="non indicato" readOnly={supply} />
+        </label>
+        <div className="seg" role="group" aria-label="Unità del tempo">
+          {(["ore", "giornate"] as const).map((u) => (
+            <button key={u} type="button" aria-pressed={unit === u} onClick={() => onUnit(u)}>
+              {u === "ore" ? "Ore" : "Giornate"}
+            </button>
+          ))}
         </div>
       </div>
-      <p className={qty === undefined ? "conto missing" : "conto"}>{note}</p>
-      <label className="switch-row">
-        <span className="stack-sm">
-          <span>{kind === "material" ? "Fornitura e posa" : "Manodopera compresa"}</span>
-          <span className="muted small-note">Il tempo entra nel prezzo di questa riga, non nella Manodopera</span>
-        </span>
-        <input type="checkbox" className="switch" checked={!!draft.laborIncluded} onChange={(e) => onIncluded(e.target.checked)} />
-      </label>
-    </div>
+      <p className={qty === undefined || (qty && amount === null && bucket !== "priced") ? "conto missing" : "conto"}>{note}</p>
+      {!supply && (
+        <label className="switch-row">
+          <span className="stack-sm">
+            <span>{kind === "material" ? "Fornitura e posa" : "Manodopera compresa nel prezzo"}</span>
+            <span className="muted small-note">Il tempo si paga in questa riga, non nella Manodopera</span>
+          </span>
+          <input type="checkbox" className="switch" checked={!!draft.laborIncluded} onChange={(e) => onIncluded(e.target.checked)} />
+        </label>
+      )}
+    </section>
   );
 }
 
@@ -1162,7 +1195,10 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     ))}
                   </div>
                 )}
-                {/* I numeri di fila: manodopera a misura su una riga (quantita', unita', prezzo), materiale e spesa su due. */}
+                {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto. */}
+                <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
+                <h3 className="section-title">{SECTION_TITLE[kind]}</h3>
+                {/* I numeri di fila: lavoro a misura su una riga (quantita', unita', prezzo), materiale e spesa su due. */}
                 <div className={kind === "work" ? "fields three" : "fields"} data-guide="price">
                   <label key="qty">
                     {kind === "labor" ? (laborUnitOf(draft?.unit) === "day" ? "Giornate" : "Ore") : "Quantità"}
@@ -1198,6 +1234,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     {live.formula}
                   </p>
                 )}
+                {holdsMaterial(kind) && <MaterialIncluded item={item} on={withMaterial} onChange={setWithMaterial} />}
+                </section>
                 {draft && hasLaborTime(kind) && (
                   <LaborFields
                     draft={draft}
@@ -1211,38 +1249,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                       setDraft((d) => (d ? { ...d, laborIncluded: v } : d));
                       setDirty(true);
                     }}
-                    onNone={() => {
+                    onSupply={(on) => {
+                      // Solo fornitura = tempo 0; spento torna "non indicato".
                       const input = formRef.current?.elements.namedItem("labor_qty");
-                      if (input instanceof HTMLInputElement) input.value = "0";
-                      setDraft((d) => (d ? { ...d, laborQty: "0", laborIncluded: false } : d));
+                      if (input instanceof HTMLInputElement) input.value = on ? "0" : "";
+                      setDraft((d) => (d ? { ...d, laborQty: on ? "0" : "", laborIncluded: false } : d));
                       setDirty(true);
                     }}
                   />
-                )}
-                {holdsMaterial(kind) && (
-                  <>
-                    <label className="switch-row">
-                      Materiale compreso
-                      <input type="checkbox" className="switch" checked={withMaterial} onChange={(e) => setWithMaterial(e.target.checked)} />
-                    </label>
-                    {withMaterial && (
-                      <div className="fields">
-                        <label>
-                          Costo materiale (tutto) €
-                          <input
-                            name="material_cost"
-                            inputMode="decimal"
-                            defaultValue={holdsMaterial(item.kind) ? showNum(materialTotal(item.materialCost, item.quantity)) : ""}
-                            placeholder="anche 0"
-                          />
-                        </label>
-                        <label>
-                          Quale materiale
-                          <input name="included_material" defaultValue={item.includedMaterial ?? ""} placeholder="facoltativo" maxLength={200} />
-                        </label>
-                      </div>
-                    )}
-                  </>
                 )}
                 {/* Prezzi cambiati su una riga del listino: si puo' aggiornare anche la voce, per le prossime volte. */}
                 {item.catalogItemId && priceChanged && !remember && (

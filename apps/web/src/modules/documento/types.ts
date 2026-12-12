@@ -26,7 +26,7 @@ export type DocItem = {
   detail: string | null;
   /** Materiale che sta dentro il prezzo di questa voce ("pittura lavabile bianca"): si vede nella scheda e nel PDF. */
   includedMaterial: string | null;
-  /** "Con materiale": la manodopera comprende anche il materiale ("Manodopera + materiale"). */
+  /** "Con materiale": la manodopera comprende anche il materiale ("Lavoro + materiale"). */
   materialIncluded: boolean;
   room: string | null;
   quantity: number | null;

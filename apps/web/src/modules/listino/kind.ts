@@ -12,19 +12,19 @@ export const KINDS = ["work", "material", "labor", "expense"] as const;
 export type ItemKind = (typeof KINDS)[number];
 
 /**
- * Come lo legge l'artigiano: cosa c'e' nel prezzo. Lavoro a misura (work) e a tempo (labor) sono tutti e due
- * "Manodopera": li distingue solo il calcolo (prezzo scritto o tariffa), dall'unita'.
+ * Come lo legge l'artigiano: cosa c'e' nel prezzo. Una lavorazione (work) e' "Lavoro"; "Manodopera" e' la riga che
+ * l'app calcola dai tempi (decisione 2026-12-12) e le righe a tempo di prima (labor).
  */
 export const KIND_LABEL: Record<ItemKind, string> = {
-  work: "Manodopera",
+  work: "Lavoro",
   material: "Materiale",
   labor: "Manodopera",
   expense: "Spesa",
 };
 
-/** Plurale, per i filtri del listino (manodopera a misura e a tempo insieme). */
+/** Plurale, per i filtri del listino (lavori a misura e manodopera a tempo insieme). */
 export const KIND_PLURAL: Record<ItemKind, string> = {
-  work: "Manodopera",
+  work: "Lavori",
   material: "Materiali",
   labor: "Manodopera",
   expense: "Spese",
@@ -38,9 +38,9 @@ export function pickKind(kind: ItemKind): ItemKind {
   return kind === "labor" ? "work" : kind;
 }
 
-/** La parola sulla riga: "Manodopera + materiale" quando il materiale e' compreso. */
+/** La parola sulla riga: "Lavoro + materiale" quando il materiale e' compreso. */
 export function kindText(kind: ItemKind, materialIncluded: boolean): string {
-  return holdsMaterial(kind) && materialIncluded ? "Manodopera + materiale" : KIND_LABEL[kind];
+  return holdsMaterial(kind) && materialIncluded ? "Lavoro + materiale" : KIND_LABEL[kind];
 }
 
 /** Oggetti del mestiere: cazzuola, barattolo, orologio, scontrino. */

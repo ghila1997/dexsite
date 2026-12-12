@@ -4704,6 +4704,37 @@ input[type="checkbox"].tick:checked::after {
   grid-template-columns: 1fr 0.8fr 1.1fr;
 }
 
+/* Pannello della riga: un blocco per cosa si vende e uno per il lavoro, separati da una linea */
+.sheet-section {
+  gap: 10px;
+}
+
+.sheet-section + .sheet-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink2);
+}
+
+/* Tempo: la casella e Ore / Giornate sulla stessa linea */
+.time-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.time-row[hidden] {
+  display: none;
+}
+
 /* Il conto della riga, sotto i numeri (il totale sta in fondo, accanto a Salva) */
 .conto {
   margin: -4px 0 0;

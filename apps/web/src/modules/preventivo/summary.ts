@@ -42,21 +42,46 @@ function firstLine(text: string, max: number): string {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
-/** Quante cose "Da controllare": si ricordano nel pannello d'invio, non lo bloccano. */
+/** Una voce con le cose da controllare, tutte insieme: "Sostituzione prese: senza prezzo, senza tempo di lavoro". */
+export type RowWarning = { id: string; title: string; texts: string[] };
+
+/** Id della riga Manodopera negli avvisi (vedi build.ts). */
+const LABOR_ID = "manodopera";
+
+/**
+ * Gli avvisi che non bloccano, raccolti per voce (una riga per voce, nell'ordine in cui arrivano) piu' quelli generali.
+ * Una voce gia' in "Prima di inviare" non ripete "senza prezzo": il motivo e' lo stesso.
+ */
+export function warningRows(w: QuoteWarnings): { rows: RowWarning[]; general: string[] } {
+  const blocked = new Set(sendBlockers(w).map((b) => b.id));
+  const rows = new Map<string, RowWarning>();
+  const add = (id: string, title: string, text: string) => {
+    const r = rows.get(id) ?? { id, title, texts: [] };
+    if (!r.texts.includes(text)) r.texts.push(text);
+    rows.set(id, r);
+  };
+  const general: string[] = [];
+  for (const u of w.unpriced) if (!blocked.has(u.id)) add(u.id, u.title, "senza prezzo");
+  for (const m of w.missingQuantity) add(m.id, m.title, "manca la quantità, non va nel preventivo");
+  for (const m of w.missingRate) {
+    if (m.id === LABOR_ID) general.push("Manca la tariffa a ora: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi).");
+    else add(m.id, m.title, m.kind === "day" ? "manca la tariffa a giornata" : "manca la tariffa a ora");
+  }
+  for (const m of w.laborMissing ?? []) add(m.id, m.title, "senza tempo di lavoro");
+  for (const m of w.includedNoTime ?? []) add(m.id, m.title, "«Fornitura e posa» senza tempo");
+  for (const t of w.blockingTasks) add(t.id, t.title, `prezzo di «${t.itemTitle}» in sospeso`);
+  for (const u of w.internalPriced) add(u.id, u.title, "interna con prezzo, fuori dal totale");
+  if (w.empty) general.unshift("Preventivo vuoto: aggiungi delle righe.");
+  if (w.noLabor) general.push("Nessuna voce ha un tempo di lavoro: il preventivo non ha manodopera.");
+  if (w.laborAdded) general.push(`Un vocale ha aggiunto ${String(w.laborAdded).replace(".", ",")} ore dopo il totale che hai scritto: controlla la Manodopera.`);
+  if (w.discountTooHigh) general.push("Sconto superiore al totale: ridotto al totale.");
+  return { rows: [...rows.values()], general };
+}
+
+/** Quante cose "Da controllare": una per voce e una per ogni avviso generale. Non bloccano l'invio. */
 export function countWarnings(w: QuoteWarnings): number {
-  return (
-    (w.empty ? 1 : 0) +
-    w.unpriced.length +
-    w.missingQuantity.length +
-    w.missingRate.length +
-    w.blockingTasks.length +
-    w.internalPriced.length +
-    (w.discountTooHigh ? 1 : 0) +
-    ((w.laborMissing?.length ?? 0) > 0 ? 1 : 0) +
-    (w.noLabor ? 1 : 0) +
-    (w.laborAdded ? 1 : 0) +
-    (w.includedNoTime?.length ?? 0)
-  );
+  const { rows, general } = warningRows(w);
+  return rows.length + general.length;
 }
 
 /** Una cosa che impedisce l'invio, con la riga a cui porta. */

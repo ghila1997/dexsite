@@ -37,7 +37,7 @@ export function rowAmount(r: SceneRow): number {
   return r.qty === null ? r.price : r.qty * r.price;
 }
 
-/** La riga sotto il titolo, come nella scheda: "Manodopera + materiale · 20 m² × 12,00 €/m² · Bagno". */
+/** La riga sotto il titolo, come nella scheda: "Lavoro + materiale · 20 m² × 12,00 €/m² · Bagno". */
 export function rowFacts(r: SceneRow): string {
   const facts = [kindText("work", r.materialIncluded)];
   const qty = quantityLabel(r.qty, r.unit);

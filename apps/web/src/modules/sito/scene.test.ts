@@ -7,8 +7,8 @@ describe("scena della pagina di presentazione", () => {
   });
 
   it("le righe sono scritte come nella scheda dell'app", () => {
-    expect(rowFacts(SCENE_ROWS[0])).toBe("Manodopera + materiale · 20 m² × 12,00\u00a0€/m² · Bagno");
-    expect(rowFacts(SCENE_ROWS[2])).toBe("Manodopera · Bagno");
+    expect(rowFacts(SCENE_ROWS[0])).toBe("Lavoro + materiale · 20 m² × 12,00\u00a0€/m² · Bagno");
+    expect(rowFacts(SCENE_ROWS[2])).toBe("Lavoro · Bagno");
   });
 
   it("i passi seguono la scena: Parli, Controlli, Invii", () => {

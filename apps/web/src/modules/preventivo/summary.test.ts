@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildClientQuote } from "./build";
 import type { DocItem } from "@/modules/documento/types";
-import { countWarnings, conditionsSummary, includedSummary, lookSummary, sendBlockers } from "./summary";
+import { warningRows, countWarnings, conditionsSummary, includedSummary, lookSummary, sendBlockers } from "./summary";
 import { DEFAULT_SETTINGS, type QuoteSettings } from "./types";
 
 const s = (p: Partial<QuoteSettings> = {}): QuoteSettings => ({ ...DEFAULT_SETTINGS, ...p });
@@ -77,5 +77,22 @@ describe("sendBlockers", () => {
       { id: "t", title: "Tinteggio", text: "manca il costo del materiale" },
       { id: "b", title: "Colla", text: "prezzo inferiore al costo" },
     ]);
+  });
+});
+
+describe("warningRows", () => {
+  it("la schermata dell'elettricista: niente doppioni con 'Prima di inviare', una riga per voce", () => {
+    const q = buildClientQuote(
+      [
+        item({ id: "f", title: "Sostituzione faretti", kind: "material", quantity: 2, unit: "pz", laborQty: 1.5, laborUnit: "ore" }),
+        item({ id: "p", title: "Sostituzione prese", kind: "material", quantity: 3, unit: "pz" }),
+      ],
+      DEFAULT_SETTINGS,
+    );
+    const { rows, general } = warningRows(q.warnings);
+    expect(sendBlockers(q.warnings).map((b) => b.id)).toEqual(["f", "p"]);
+    expect(rows).toEqual([{ id: "p", title: "Sostituzione prese", texts: ["senza tempo di lavoro"] }]);
+    expect(general).toEqual(["Manca la tariffa a ora: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi)."]);
+    expect(countWarnings(q.warnings)).toBe(2);
   });
 });
