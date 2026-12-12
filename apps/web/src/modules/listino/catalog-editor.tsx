@@ -259,7 +259,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
   const shown = query.trim() ? searchCatalog(byKind, query, 200) : byKind;
   const unpriced = entries.filter((e) => entryPriceText(e).missing).length;
   // Una sola tariffa, a ora (una giornata = 8 ore).
-  const rateText = rates.hourlyRate === null ? "tariffa a ora non impostata" : `${formatEuro(rates.hourlyRate)}/ora`;
+  const rateText = rates.hourlyRate === null ? "tariffa oraria non impostata" : `${formatEuro(rates.hourlyRate)}/ora`;
 
   return (
     <section className="stack">

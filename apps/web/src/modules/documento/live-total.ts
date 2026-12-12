@@ -48,9 +48,9 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const f = rowFigures(row, pricing);
   // Una sola tariffa, a ora: le giornate contano 8 ore.
   const rate = pricing.hourlyRate;
-  const time = `${workTimeText(laborHours(row)!)} di posa`;
+  const time = `posa ${workTimeText(laborHours(row)!)}`;
   if (rate === null) {
-    const text = "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi).";
+    const text = "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi).";
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
   }
   const posa = `${time} × ${formatEuro(rate)}/ora`;

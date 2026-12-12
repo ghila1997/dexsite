@@ -62,18 +62,18 @@ export function warningRows(w: QuoteWarnings): { rows: RowWarning[]; general: st
   };
   const general: string[] = [];
   for (const u of w.unpriced) if (!blocked.has(u.id)) add(u.id, u.title, "senza prezzo");
-  for (const m of w.missingQuantity) add(m.id, m.title, "manca la quantità, non va nel preventivo");
+  for (const m of w.missingQuantity) add(m.id, m.title, "quantità mancante, esclusa dal preventivo");
   for (const m of w.missingRate) {
-    if (m.id === LABOR_ID) general.push("Manca la tariffa a ora: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi).");
-    else add(m.id, m.title, m.kind === "day" ? "manca la tariffa a giornata" : "manca la tariffa a ora");
+    if (m.id === LABOR_ID) general.push("Tariffa oraria non impostata: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi).");
+    else add(m.id, m.title, m.kind === "day" ? "tariffa giornaliera mancante" : "tariffa oraria mancante");
   }
-  for (const m of w.laborMissing ?? []) add(m.id, m.title, "senza tempo di lavoro");
-  for (const m of w.includedNoTime ?? []) add(m.id, m.title, "«Fornitura e posa» senza tempo");
+  for (const m of w.laborMissing ?? []) add(m.id, m.title, "tempo di lavoro non indicato");
+  for (const m of w.includedNoTime ?? []) add(m.id, m.title, "posa senza tempo indicato");
   for (const t of w.blockingTasks) add(t.id, t.title, `prezzo di «${t.itemTitle}» in sospeso`);
-  for (const u of w.internalPriced) add(u.id, u.title, "interna con prezzo, fuori dal totale");
-  if (w.empty) general.unshift("Preventivo vuoto: aggiungi delle righe.");
-  if (w.noLabor) general.push("Nessuna voce ha un tempo di lavoro: il preventivo non ha manodopera.");
-  if (w.laborAdded) general.push(`Un vocale ha aggiunto ${String(w.laborAdded).replace(".", ",")} ore dopo il totale che hai scritto: controlla la Manodopera.`);
+  for (const u of w.internalPriced) add(u.id, u.title, "riga interna con prezzo, esclusa dal totale");
+  if (w.empty) general.unshift("Preventivo vuoto: aggiungi almeno una riga.");
+  if (w.noLabor) general.push("Nessun tempo di lavoro indicato: il preventivo è senza manodopera.");
+  if (w.laborAdded) general.push(`Un vocale ha aggiunto ${String(w.laborAdded).replace(".", ",")} ore dopo il totale impostato: verifica la Manodopera.`);
   if (w.discountTooHigh) general.push("Sconto superiore al totale: ridotto al totale.");
   return { rows: [...rows.values()], general };
 }

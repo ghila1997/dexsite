@@ -91,8 +91,8 @@ describe("warningRows", () => {
     );
     const { rows, general } = warningRows(q.warnings);
     expect(sendBlockers(q.warnings).map((b) => b.id)).toEqual(["f", "p"]);
-    expect(rows).toEqual([{ id: "p", title: "Sostituzione prese", texts: ["senza tempo di lavoro"] }]);
-    expect(general).toEqual(["Manca la tariffa a ora: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi)."]);
+    expect(rows).toEqual([{ id: "p", title: "Sostituzione prese", texts: ["tempo di lavoro non indicato"] }]);
+    expect(general).toEqual(["Tariffa oraria non impostata: la Manodopera è senza prezzo (Impostazioni › Tariffe e ricarichi)."]);
     expect(countWarnings(q.warnings)).toBe(2);
   });
 });

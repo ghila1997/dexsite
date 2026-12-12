@@ -58,7 +58,7 @@ function groupByKind(rows: DocItem[]): { key: string; label: string | null; rows
 
 /** La dicitura per il cliente di una voce con il tempo dentro il prezzo. */
 export function laborNoteOf(row: Pick<DocItem, "kind">): string {
-  return row.kind === "material" ? "Fornitura e posa in opera" : "Manodopera compresa";
+  return row.kind === "material" ? "Fornitura e posa in opera" : "Manodopera inclusa";
 }
 
 function toLine(row: DocItem, showPrice: boolean, ctx: PricingContext): ClientLine {

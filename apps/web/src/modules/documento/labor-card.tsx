@@ -78,9 +78,9 @@ export function LaborCard({
 
   const what = manual
     ? total.price !== null
-      ? `Scritta da te · ${formatEuro(total.price)}${hoursFromPrice(total.price, pricing.hourlyRate) !== null ? ` ≈ ${quantityLabel(hoursFromPrice(total.price, pricing.hourlyRate), "ore")}` : ""}`
-      : `Scritta da te · ${totalText(total.qty!, total.unit)}`
-    : `Somma delle voci · ${hoursText(sum)}${pricing.hourlyRate !== null ? ` × ${formatEuro(pricing.hourlyRate)}` : ""}`;
+      ? `Impostata a mano · ${formatEuro(total.price)}${hoursFromPrice(total.price, pricing.hourlyRate) !== null ? ` (circa ${quantityLabel(hoursFromPrice(total.price, pricing.hourlyRate), "ore")})` : ""}`
+      : `Impostata a mano · ${totalText(total.qty!, total.unit)}`
+    : `Calcolata dalle voci · ${hoursText(sum)}${pricing.hourlyRate !== null ? ` × ${formatEuro(pricing.hourlyRate)}` : ""}`;
 
   async function save(patch: InspectionUpdate) {
     setError(null);
@@ -122,28 +122,28 @@ export function LaborCard({
           </div>
           {missingRate && (
             <div className="chips">
-              <span className="chip warn">manca la tariffa (Impostazioni › Tariffe e ricarichi)</span>
+              <span className="chip warn">tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)</span>
             </div>
           )}
           {added && !locked && (
             <div className="guess" role="status">
               <span>
-                <strong>Un vocale ha aggiunto {hoursText(added)}.</strong> La manodopera è ferma a quella che hai scritto tu.
+                <strong>Un vocale ha aggiunto {hoursText(added)}.</strong> La Manodopera resta quella impostata a mano.
               </span>
               <span className="guess-btns">
                 {nextTotal && (
                   <button type="button" className="btn small" onClick={() => void addNew()}>
-                    Aggiungi:{" "}
+                    Aggiorna a{" "}
                     {nextTotal.price !== null ? formatEuro(nextTotal.price) : workTimeText(nextTotal.qty!)}
                   </button>
                 )}
                 {!nextTotal && (
                   <button type="button" className="btn small" onClick={() => setOpen(true)}>
-                    Scrivi il nuovo totale
+                    Imposta il nuovo totale
                   </button>
                 )}
                 <button type="button" className="btn small ghost" onClick={() => void save(seen)}>
-                  Lascia {total.price !== null ? formatEuro(total.price) : totalText(total.qty!, total.unit)}
+                  Mantieni {total.price !== null ? formatEuro(total.price) : totalText(total.qty!, total.unit)}
                 </button>
               </span>
             </div>
@@ -199,23 +199,23 @@ function LaborSheet({
   const hours = n ? toHours(n, mode) : null;
   const preview =
     mode === "auto"
-      ? `La somma dei tempi delle voci: ${hoursText(sum)}.`
+      ? `Somma dei tempi delle voci: ${hoursText(sum)}.`
       : n === undefined
-        ? "Scrivi solo numeri (es. 6 o 300)."
+        ? "Inserisci solo numeri (es. 6 o 300)."
         : n === null
-          ? "Scrivi il totale."
+          ? "Inserisci il totale."
           : mode === "euro"
             ? hoursFromPrice(n, pricing.hourlyRate) !== null
-              ? `≈ ${quantityLabel(hoursFromPrice(n, pricing.hourlyRate), "ore")} con la tua tariffa (servono per il margine).`
-              : "Imposta la tariffa a ora per sapere quante ore sono (servono per il margine)."
+              ? `Circa ${quantityLabel(hoursFromPrice(n, pricing.hourlyRate), "ore")} alla tua tariffa oraria (per il calcolo del margine).`
+              : "Imposta la tariffa oraria per stimare le ore (per il calcolo del margine)."
             : rate === null
-              ? "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi)."
+              ? "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)."
               : `${workTimeText(hours!)} × ${formatEuro(rate)} = ${formatEuro(hours! * rate)}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (mode === "auto") return onSave({ labor_total_qty: null, labor_total_unit: null, labor_total_price: null });
-    if (n === undefined || n === null) return setError("Scrivi il totale (es. 6 o 300).");
+    if (n === undefined || n === null) return setError("Inserisci il totale (es. 6 o 300).");
     if (mode === "euro") return onSave({ labor_total_qty: null, labor_total_unit: null, labor_total_price: n });
     return onSave({ labor_total_qty: n, labor_total_unit: mode, labor_total_price: null });
   }
@@ -225,12 +225,12 @@ function LaborSheet({
       <strong className="sheet-title">Manodopera</strong>
       <form className="form" onSubmit={submit} noValidate>
         <p className="muted">
-          Dalle voci: <b>{hoursText(sum)}</b>. Una giornata conta 8 ore. Le voci con «Fornitura e posa» hanno il tempo nel loro prezzo e qui non contano.
+          Tempi delle voci: <b>{hoursText(sum)}</b>. Una giornata vale 8 ore. Le voci con posa inclusa nel prezzo non rientrano in questo totale.
         </p>
         <div className="seg" role="group" aria-label="Come si calcola">
           {(
             [
-              ["auto", "Somma delle voci"],
+              ["auto", "Automatica"],
               ["ore", "Ore"],
               ["giornate", "Giornate"],
               ["euro", "Euro"],
@@ -252,12 +252,12 @@ function LaborSheet({
         </div>
         {mode !== "auto" && (
           <label>
-            {mode === "euro" ? "Totale manodopera €" : mode === "ore" ? "Ore in tutto" : "Giornate in tutto"}
+            {mode === "euro" ? "Totale manodopera (€)" : mode === "ore" ? "Ore totali" : "Giornate totali"}
             <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={mode === "euro" ? "es. 300" : "es. 6"} />
           </label>
         )}
         <p className={n === undefined && mode !== "auto" ? "conto missing num" : "conto num"}>{preview}</p>
-        {mode !== "auto" && <p className="muted small-note">Il totale comprende già i tempi delle voci: non si somma a loro.</p>}
+        {mode !== "auto" && <p className="muted small-note">Il totale impostato sostituisce la somma dei tempi delle voci.</p>}
         {error && (
           <p role="alert" className="error">
             {error}

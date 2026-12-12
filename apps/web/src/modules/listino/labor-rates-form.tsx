@@ -67,7 +67,7 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
         <input name="hourly_rate" inputMode="decimal" defaultValue={show(initial.hourlyRate)} placeholder="es. 40" />
       </label>
       <span className="muted">
-        Tariffa di vendita della manodopera. Una giornata conta 8 ore, una settimana 5 giornate. Ricarico, arrotondamento e
+        Tariffa oraria di vendita della manodopera. Una giornata vale 8 ore, una settimana 5 giornate. Ricarico, arrotondamento e
         tariffa si applicano ai preventivi non ancora inviati.
       </span>
 

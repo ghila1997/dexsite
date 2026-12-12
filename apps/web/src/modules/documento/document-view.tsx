@@ -681,10 +681,10 @@ function hasLaborTime(kind: ItemKind): boolean {
 /** Il tempo sulla riga di sintesi: "1,5 ore", "posa compresa", "sola fornitura". */
 function laborFact(item: DocItem): string | null {
   if (!hasLaborTime(item.kind)) return null;
-  if (item.laborQty === 0) return "sola fornitura";
+  if (item.laborQty === 0) return "solo fornitura";
   if (item.laborQty === null || item.laborQty === undefined) return null;
   const time = workTimeText(laborHours(item)!);
-  return item.laborIncluded ? `${time} di posa compresa` : `${time} di lavoro`;
+  return item.laborIncluded ? `posa inclusa, ${time}` : `${time} di lavoro`;
 }
 
 /**
@@ -718,24 +718,24 @@ function LaborFields({
   const time = hours ? workTimeText(hours) : null;
   const note =
     qty === undefined
-      ? "Scrivi solo numeri (es. 1,5)."
+      ? "Inserisci solo numeri (es. 1,5)."
       : qty === null
-        ? "Non indicato: scrivilo qui, oppure il totale nella riga Manodopera."
+        ? "Tempo non indicato: inseriscilo qui oppure imposta il totale nella riga Manodopera."
         : supply
-          ? "Nessun lavoro: solo il materiale."
+          ? "Solo fornitura: nessuna posa in opera."
           : bucket === "priced"
-            ? `${time}: già pagati nel prezzo a misura, contano solo per il margine.`
+            ? `${time}, già compresi nel prezzo a misura: servono solo al calcolo del margine.`
             : amount === null
-              ? "Manca la tariffa a ora (Impostazioni › Tariffe e ricarichi)."
+              ? "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)."
               : bucket === "row"
-                ? `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, nel prezzo di questa riga.`
-                : `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, nella riga Manodopera.`;
+                ? `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, incluso nel prezzo della riga.`
+                : `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, conteggiato nella Manodopera.`;
   return (
-    <section className="sheet-section stack" aria-label="Lavoro">
-      <h3 className="section-title">{kind === "material" ? "Lavoro per montarlo" : "Tempo di lavoro"}</h3>
+    <section className="sheet-section stack" aria-label="Posa in opera">
+      <h3 className="section-title">{kind === "material" ? "Posa in opera" : "Tempo di lavoro"}</h3>
       {kind === "material" && (
         <label className="switch-row">
-          Solo fornitura, nessun lavoro
+          Solo fornitura (senza posa)
           <input type="checkbox" className="switch" checked={supply} onChange={(e) => onSupply(e.target.checked)} />
         </label>
       )}
@@ -756,8 +756,8 @@ function LaborFields({
       {!supply && (
         <label className="switch-row">
           <span className="stack-sm">
-            <span>{kind === "material" ? "Fornitura e posa" : "Manodopera compresa nel prezzo"}</span>
-            <span className="muted small-note">Il tempo si paga in questa riga, non nella Manodopera</span>
+            <span>{kind === "material" ? "Fornitura e posa in opera" : "Manodopera inclusa nel prezzo"}</span>
+            <span className="muted small-note">Il tempo è incluso nel prezzo della riga e non nella Manodopera</span>
           </span>
           <input type="checkbox" className="switch" checked={!!draft.laborIncluded} onChange={(e) => onIncluded(e.target.checked)} />
         </label>
@@ -840,7 +840,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
     const laborQty = parseDecimal(String(f.get("labor_qty") ?? ""));
     if ([quantity, unitPrice, typedCost, laborQty].includes(undefined)) {
-      return setError("Quantità, prezzo, costo e tempo non validi (es. 12,50).");
+      return setError("Valori non validi in quantità, prezzo, costo o tempo (es. 12,50).");
     }
     const unit = normalizeUnit(String(f.get("unit") ?? ""));
     const kind = draft?.kind ?? item.kind;
@@ -989,8 +989,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   if (isItem && !item.excluded && figures.source === "markup" && !pricing.markup) warns.push("senza ricarico");
   // Il tempo: dimenticato (con la manodopera automatica), o "Fornitura e posa" che non ha la posa.
   if (isItem && !item.excluded && item.visibility === "pdf" && !laborManual && needsLaborTime(item) && !item.laborIncluded) warns.push("tempo non indicato");
-  if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) !== "row" && hasLaborTime(item.kind)) warns.push("fornitura e posa senza tempo");
-  if (isItem && figures.laborRateMissing) warns.push("manca la tariffa a ora");
+  if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) !== "row" && hasLaborTime(item.kind)) warns.push("posa senza tempo");
+  if (isItem && figures.laborRateMissing) warns.push("tariffa oraria mancante");
 
   const moreActions: Action[] = [
     ...(isItem
@@ -1078,7 +1078,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
               {figures.revenue !== null ? (
                 formatEuro(figures.revenue)
               ) : item.kind === "work" && laborBucket(item) === "general" ? (
-                <span className="muted">in manodopera</span>
+                <span className="muted">nella Manodopera</span>
               ) : (
                 <span className="warn-text">senza prezzo</span>
               )}
@@ -1172,7 +1172,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                         router.push("/app/listino");
                       }}
                     >
-                      Listino vuoto: aggiungi voci ›
+                      Il listino è vuoto · Aggiungi voci ›
                     </button>
                   )}
                 </>
@@ -1198,7 +1198,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 <div className="stack-xs">
                   <span className="field-label">Tipo</span>
                   <ChoicePop
-                    title="Che cos'è questa riga"
+                    title="Tipo di riga"
                     options={PICK_KINDS.map((k) => ({ value: k, label: `${SECTION_TITLE[k]} · ${KIND_HOW[k]}` }))}
                     current={pickKind(kind)}
                     onPick={(v) => chooseKind(v as ItemKind)}

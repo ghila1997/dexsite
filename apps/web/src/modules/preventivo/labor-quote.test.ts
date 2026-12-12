@@ -116,7 +116,7 @@ describe("Fornitura e posa (tempo dentro il prezzo della voce)", () => {
 
   it("lavoro senza materiale (sistemare una tapparella, 2 ore) con l'interruttore: vale il solo tempo", () => {
     const q = buildClientQuote([item({ title: "Sistemazione tapparella", kind: "work", laborQty: 2, laborUnit: "ore", laborIncluded: true })], settings());
-    expect(lines(q)[0]).toMatchObject({ amount: 60, laborNote: "Manodopera compresa" });
+    expect(lines(q)[0]).toMatchObject({ amount: 60, laborNote: "Manodopera inclusa" });
     expect(q.warnings.unpriced).toEqual([]);
   });
 });
