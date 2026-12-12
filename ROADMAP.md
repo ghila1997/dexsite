@@ -110,14 +110,16 @@ Decisione e motivi: [DECISIONS.md](DECISIONS.md), voce "App negli store (Android
 
 ## Tappa M — Monitoraggio (pannello unico)
 
-Decisione: [DECISIONS.md](DECISIONS.md), voce "Monitoraggio: pannello unico su PostHog e costo di ogni vocale nel database".
+Decisioni: [DECISIONS.md](DECISIONS.md), voci "Monitoraggio: pannello unico su PostHog e costo di ogni vocale nel database" e "Errori automatici su PostHog al posto di quelli fatti in casa".
 
 - **M1 (insieme alla tappa 10, prima dei tester).**
   - Dopo ogni vocale l'app salva nel database il consumo (secondi di audio per Deepgram, token per OpenAI) e il costo in euro, con `owner_id` e il vocale di origine. Oggi questo dato non viene salvato.
   - PostHog (server in Europa) con un pannello unico: registrati, attivi (oggi, 7 e 30 giorni), percorso registrato → primo vocale → primo preventivo inviato, chi torna dopo 1, 2 e 4 settimane, spesa per ogni utente e spesa totale del mese. L'utente si identifica con il suo id, mai con la mail; registrazione delle sessioni spenta; una riga nella privacy.
   - Tetto di spesa e avviso via mail sui pannelli di Deepgram e OpenAI (senza codice).
-  - **Sblocca**: sapere quanto costa davvero un artigiano al mese prima di fissare i prezzi della tappa 11. **Non serve ancora**: incassi, disdette.
-  - **Finito quando**: dal pannello vedo quanti tester usano l'app e quanto è costato ognuno questo mese.
+  - Errori su PostHog al posto di `ErrorCatcher` e `app_errors` (modulo Pareri): browser e server, lavori in sottofondo compresi (trascrizione, estrazione, PDF); source map caricate a ogni deploy; invii dal nostro dominio (proxy) per non farli fermare dai blocchi pubblicità; niente mail né testi dei vocali dentro gli errori; mail per ogni errore nuovo o che torna. La pagina di errore tiene "Segnala il problema" e allega il codice dell'errore di PostHog. Primo passo: provare che un errore del server di Next.js arrivi leggibile (file e riga veri); se no, Sentry con una nuova voce in DECISIONS. `app_errors`, i suoi trigger e `ErrorCatcher` si tolgono dopo che PostHog riceve errori veri in produzione.
+  - Crash nativi dell'app degli store: si leggono dalle console di Google Play e App Store Connect (senza codice).
+  - **Sblocca**: sapere quanto costa davvero un artigiano al mese prima di fissare i prezzi della tappa 11, e accorgersi degli errori dei tester prima che li segnalino. **Non serve ancora**: incassi, disdette.
+  - **Finito quando**: dal pannello vedo quanti tester usano l'app e quanto è costato ognuno questo mese, e un errore finto del server mi arriva per mail con file e riga veri.
 - **M2 (dopo la tappa 11, prima del lancio pubblico).**
   - RevenueCat collegato a PostHog: nuovi abbonati, disdette, incasso del mese, guadagno per utente (quanto paga meno quanto costa).
   - Avviso sul telefono se app.dexsite.it non risponde (UptimeRobot o simile, gratuito).
