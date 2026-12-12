@@ -634,14 +634,14 @@ function CatalogMenu({
 }
 
 /** Il titolo del primo blocco del pannello: cosa si vende in questa riga. */
-const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Lavoro a misura o a corpo", expense: "Spesa", labor: "Manodopera a ore" };
+const SECTION_TITLE: Record<ItemKind, string> = { material: "Materiale", work: "Lavoro", expense: "Spesa", labor: "Manodopera a ore" };
 
-/** Le scelte di «Cambia»: cosa e' la riga, detto da come si fa il prezzo. */
-const KIND_CHOICE: Record<ItemKind, string> = {
-  material: "Materiale · acquisto + ricarico",
-  work: "Lavoro a misura o a corpo · prezzo tuo",
-  expense: "Spesa · al costo",
-  labor: "Manodopera a ore",
+/** Come si fa il prezzo di ogni tipo: accanto al tipo nella tendina e nelle sue scelte. */
+const KIND_HOW: Record<ItemKind, string> = {
+  material: "acquisto + ricarico",
+  work: "a misura o a corpo",
+  expense: "al costo",
+  labor: "tariffa a ora",
 };
 
 /** "Materiale compreso" di un lavoro (tinteggio con la pittura): costo del materiale e quale. */
@@ -1159,8 +1159,21 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   <label className="check" data-guide="catalog">
                     <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ricorda nel listino
                   </label>
-                  {catalog.length > 0 && (
+                  {catalog.length > 0 ? (
                     <CatalogTake catalog={catalog} rowTitle={item.title} onPick={(id) => void act(() => onLinkCatalog(id))} />
+                  ) : (
+                    // Listino vuoto: il collegamento c'e' lo stesso, e porta a riempirlo (prima le modifiche non salvate).
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        if (!canClose()) return;
+                        setOpen(false);
+                        router.push("/app/listino");
+                      }}
+                    >
+                      Listino vuoto: aggiungi voci ›
+                    </button>
                   )}
                 </>
               )}
@@ -1182,16 +1195,18 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                 {/* Il primo blocco: cosa si vende (il materiale, il lavoro a misura, la spesa); il tempo sta nel blocco sotto.
                     Il tipo e' il titolo del blocco: lo sceglie l'AI o il listino, «Cambia» se e' sbagliato. */}
                 <section className="sheet-section stack" aria-label={SECTION_TITLE[kind]}>
-                <div className="section-head">
-                  <h3 className="section-title">{SECTION_TITLE[kind]}</h3>
+                <div className="stack-xs">
+                  <span className="field-label">Tipo</span>
                   <ChoicePop
                     title="Che cos'è questa riga"
-                    className="link"
-                    options={PICK_KINDS.map((k) => ({ value: k, label: KIND_CHOICE[k] }))}
+                    options={PICK_KINDS.map((k) => ({ value: k, label: `${SECTION_TITLE[k]} · ${KIND_HOW[k]}` }))}
                     current={pickKind(kind)}
                     onPick={(v) => chooseKind(v as ItemKind)}
                   >
-                    Cambia
+                    <span>{SECTION_TITLE[kind]}</span>
+                    <span className="choice-val">
+                      {KIND_HOW[kind]} <Icon name="chevron" size={16} />
+                    </span>
                   </ChoicePop>
                 </div>
                 {item.kind === "labor" && (
