@@ -25,17 +25,15 @@ const describe = (out: AiOutput) =>
 
 export const EVAL_CASES: EvalCase[] = [
   {
-    name: "più persone: niente conto sbagliato",
+    name: "più persone: durata e persone, il conto lo fa l'app",
     transcript: "Per tinteggiare il salone servono due giorni in due.",
     check: (out) => {
       const t = timed(out);
-      if (t.length === 1) {
-        const q = t[0].labor_qty;
-        return q === null || q === 4 ? null : `tempo ${q} (atteso vuoto o 4): ${describe(out)}`;
-      }
-      // Detto come tempo dell'insieme: va bene solo senza conto sbagliato.
-      if (t.length === 0 && (out.labor_total === null || out.labor_total.qty === null || out.labor_total.qty === 4)) return null;
-      return `atteso 1 tempo senza conto: ${describe(out)}`;
+      // La durata (2 giornate) con 2 persone; oppure gia' il tempo di tutti (4 giornate) senza persone.
+      const ok = (qty: number | null, people: number | null) => (qty === 2 && people === 2) || (qty === 4 && !people);
+      if (t.length === 1) return ok(t[0].labor_qty, t[0].labor_people) ? null : `tempo sbagliato: ${describe(out)}`;
+      if (t.length === 0 && out.labor_total) return ok(out.labor_total.qty, out.labor_total.people) ? null : `totale sbagliato: ${describe(out)}`;
+      return `atteso 1 tempo: ${describe(out)}`;
     },
   },
   {

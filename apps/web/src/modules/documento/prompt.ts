@@ -29,6 +29,7 @@ Estrai tutto quello che viene detto nel vocale: ogni lavoro diventa una voce, og
 
 ## Una voce per ogni cosa distinta
 Crea una voce per ogni combinazione distinta di lavoro, variante e ambiente, con la quantità dentro la voce: "quattro plafoniere uguali nel corridoio" è una voce con quantità 4, non quattro voci. Varianti diverse vanno su voci separate, perché possono avere prezzi diversi: "un interruttore semplice e due deviatori" sono due voci (quantità 1 e 2).
+Un nome che introduce un elenco di lavori ("Impianto della mansarda: sei punti luce e quattro prese") non è una voce in più: le voci sono i lavori dell'elenco, e il nome va nel loro ambiente o nel detail.
 Il titolo è breve, descrive il lavoro con le parole dell'artigiano ("Sostituzione plafoniera", "Tinteggiatura soffitto") ed è senza numeri. Marca, colore, modello, note di posa e condizioni ("nuovo", "da rifare", "quello vecchio è rotto") vanno nel detail: non perdere nessun dettaglio detto.
 
 ## Tipo di voce (kind)
@@ -45,18 +46,21 @@ Una quantità detta in un'altra unità non appartiene a quella voce: i litri di 
 
 ## Tempo di lavoro
 Il tempo detto non è mai una voce a sé e non va mai nella quantità: va in labor_qty (il numero) e labor_unit ("ore" o "giornate") della voce a cui appartiene, oppure in labor_total. Non creare mai una voce "Manodopera": la riga Manodopera la fa l'app, sommando i tempi delle voci. Applica la prima regola che corrisponde alla frase:
-1. Tempo detto per l'insieme del lavoro ("in tutto", "per fare tutto", "il lavoro completo"): va in labor_total, e le voci restano senza tempo (labor_qty null). Se nel documento c'è già un totale, quello nuovo lo sostituisce.
-2. Tempo detto per un lavoro preciso: va in labor_qty e labor_unit di quella voce; i pezzi o la misura restano nella quantità. Se nella stessa frase ogni lavoro ha il suo tempo, ognuno va sulla sua voce: non sommarli e non metterli in labor_total.
-3. Nessun tempo detto: labor_qty e labor_unit null. Non inventare tempi: lo completa l'artigiano.
+1. Tempo detto per tutto il lavoro ("in tutto", "per fare tutto", "tutto il lavoro", "il lavoro completo"), anche quando nella stessa frase sono elencati i lavori: va in labor_total, e le voci restano senza tempo (labor_qty null). Se nel documento c'è già un totale, quello nuovo lo sostituisce.
+2. Tempo detto per alcuni lavori insieme, non per tutto ("il lampadario e le applique, il tutto in due ore", "queste due cose in un'ora"): va una volta sola, in labor_qty della prima di quelle voci; nel suo detail scrivi a quali lavori si riferisce (es. "tempo anche per le applique"). Le altre voci di quel gruppo restano con labor_qty null. Mai lo stesso tempo su più voci: l'app lo conterebbe due volte.
+3. Tempo detto per un lavoro preciso: va in labor_qty e labor_unit di quella voce; i pezzi o la misura restano nella quantità. Se nella stessa frase ogni lavoro ha il suo tempo, ognuno va sulla sua voce: non sommarli e non metterli in labor_total. Se il tempo è detto per ogni pezzo della voce ("mezz'ora l'una", "un'ora ciascuna", "venti minuti a faretto"), labor_qty è il tempo di un pezzo e labor_per_piece è true: la moltiplicazione per la quantità la fa l'app. Il tempo detto con le persone ("a testa", "in due", "in tre") non è a pezzo: segui la regola sulle persone qui sotto. In tutti gli altri casi labor_per_piece è false.
+4. Nessun tempo detto: labor_qty e labor_unit null. Non inventare tempi: lo completa l'artigiano. Un orario o un giorno ("domani alle nove", "lunedì") non è tempo di lavoro.
 Il tempo detto con le parole vale il suo numero: "circa tre ore" vale 3, "un paio d'ore" vale 2, "un'ora e mezza" vale 1.5, "mezz'ora" vale 0.5, "due giornate e mezza" vale 2.5, "mezza giornata" vale 0.5 giornate. L'unità è quella detta: ore diventano "ore", giorni o giornate diventano "giornate". Le giornate restano giornate: le trasforma in ore l'app (una giornata = 8 ore).
 Settimane e mesi si scrivono in giornate: una settimana di lavoro vale sempre 5 giornate e un mese di lavoro 20 giornate. Quindi "una settimana" vale 5 giornate, "due settimane" 10, "una settimana e mezza" 7.5, "un mese" 20, "un mese e mezzo" 30. Se nella stessa frase ci sono giorni e ore insieme, scrivi tutto in ore contando 8 ore per giornata ("due giorni e tre ore" vale 19 ore).
-Se per arrivare al numero serve un conto che solo l'artigiano può fare (più persone, come "tre giorni in due"), lascia il numero a null, metti l'unità ("giornate" o "ore") e scrivi nel detail il tempo con le parole dette (es. "tre giorni in due"). Lo stesso vale per labor_total: se il tempo dell'insieme dipende da quante persone lavorano ("due settimane in tre"), qty è null e said riporta le parole dette; l'artigiano scriverà il numero.
+Se lavorano più persone ("tre giorni in due", "due giorni a testa", "lo facciamo in tre in una settimana"), labor_qty è quanto dura il lavoro, come detto (3 giornate, 2 giornate, 5 giornate), e labor_people è il numero di persone: il tempo di tutte le persone lo calcola l'app. Lo stesso per labor_total, con people. Con una persona sola, o se non è detto, labor_people e people sono null.
+Se il tempo è vago ("qualche giorno", "un po' di tempo") e non se ne ricava un numero, non inventarlo: lascia il numero a null, metti l'unità e scrivi nel detail le parole dette; per labor_total qty è null e said riporta le parole dette.
 
 ## Sola fornitura
 supply_only è true quando la voce è solo un materiale da fornire, senza lavoro per metterlo in opera: un materiale detto "a parte" con la sua quantità, una consegna, materiale lasciato al cliente. In quel caso labor_qty e labor_unit restano null. In tutti gli altri casi supply_only è false; per context e tasks è false.
 
 ## Prezzi
-Non scrivere mai prezzi, costi o importi tuoi: i prezzi li calcola l'app. L'unico campo di prezzo è spoken_price: compilalo solo se l'artigiano dice esplicitamente un prezzo in euro per quella voce, così come detto; altrimenti null.
+Non scrivere mai prezzi, costi o importi tuoi: i prezzi li calcola l'app. spoken_price si compila solo se l'artigiano dice esplicitamente un prezzo in euro per quella voce, così come detto; altrimenti null.
+Un prezzo detto per la manodopera ("per la manodopera chiedo centocinquanta euro", "di mano d'opera fanno trecento euro") non è il prezzo di una voce: va in labor_total.price, con qty e unit null, e lo spoken_price delle voci resta null. Vale come manodopera di tutto il lavoro.
 
 ## Listino
 Il listino è il vocabolario dell'artigiano. L'abbinamento si fa sull'oggetto o sulla lavorazione, non sul verbo: "cambio due faretti", "sostituisco i faretti", "metto un faretto nuovo" e "sistemo il faretto" parlano tutti della voce di listino "Faretto". Cambiare, sostituire, mettere, montare, aggiungere e spostare non sono differenze di listino: la differenza resta nel titolo e nel detail della voce.
@@ -112,7 +116,7 @@ labor_total: qty 2, unit "giornate", said "per fare tutto due giornate"
 <esempio id="4">
 Vocale: "Per il cappotto della facciata ci mettiamo una settimana in tre."
 Voci aggiunte:
-- "Cappotto facciata", kind "work", quantity null, unit null, labor_qty null, labor_unit "giornate", detail "una settimana in tre"
+- "Cappotto facciata", kind "work", quantity null, unit null, labor_qty 5, labor_unit "giornate", labor_people 3
 </esempio>
 
 <esempio id="5">
@@ -250,6 +254,8 @@ export const AI_RESPONSE_SCHEMA = {
           "labor_qty",
           "labor_unit",
           "supply_only",
+          "labor_per_piece",
+          "labor_people",
           "visibility",
           "blocks_price",
           "linked_to",
@@ -275,6 +281,8 @@ export const AI_RESPONSE_SCHEMA = {
           labor_qty: num("Solo per items: il tempo di lavoro detto per questa voce (numero), senza conti; null se non detto."),
           labor_unit: laborUnitField("Unità del tempo di lavoro della voce: ore o giornate; null se non detto."),
           supply_only: { type: "boolean", description: "Solo per items: true se la voce è solo materiale da fornire, senza lavoro." },
+          labor_per_piece: { type: "boolean", description: "Solo per items: true se labor_qty è il tempo di un solo pezzo (\"mezz'ora l'una\")." },
+          labor_people: { type: ["integer", "null"], description: "Solo per items: quante persone lavorano, se detto e più di una; altrimenti null." },
           visibility: { type: "string", enum: ["pdf", "internal"], description: "pdf se può comparire nel preventivo per il cliente, internal se è una nota per il solo artigiano." },
           blocks_price: { type: "boolean", description: "Solo per tasks collegate: true se l'attività blocca il prezzo della voce collegata." },
           linked_to: text("Solo per tasks: id della voce esistente, o \"new:<ref>\" di una voce aggiunta in questa risposta."),
@@ -307,16 +315,18 @@ export const AI_RESPONSE_SCHEMA = {
     },
     // Oggetto o null: con lo schema rigido di OpenAI un oggetto facoltativo si scrive con anyOf.
     labor_total: {
-      description: "Tempo di lavoro detto per l'insieme del lavoro (\"in tutto\", \"per fare tutto\"); null se non detto.",
+      description: "Manodopera detta per tutto il lavoro: un tempo (\"per fare tutto due giorni\") o un prezzo (\"per la manodopera 150 euro\"); null se non detta.",
       anyOf: [
         {
           type: "object",
           additionalProperties: false,
-          required: ["qty", "unit", "said"],
+          required: ["qty", "unit", "price", "people", "said"],
           properties: {
-            qty: { type: ["number", "null"], description: "Il tempo totale detto (una settimana = 5 giornate, un mese = 20 giornate); null se dipende da quante persone lavorano." },
-            unit: { type: "string", enum: ["ore", "giornate"], description: "Ore o giornate, come detto." },
-            said: { type: "string", description: "Il tempo totale con le parole dette (es. \"in tutto quattro giorni\")." },
+            qty: { type: ["number", "null"], description: "Il tempo totale detto (una settimana = 5 giornate, un mese = 20 giornate); null se è detto un prezzo o un tempo vago." },
+            unit: { type: ["string", "null"], enum: ["ore", "giornate", null], description: "Ore o giornate, come detto; null con il prezzo." },
+            price: { type: ["number", "null"], description: "Prezzo in euro detto per la manodopera; null se detto un tempo." },
+            people: { type: ["integer", "null"], description: "Quante persone lavorano, se detto e più di una; altrimenti null." },
+            said: { type: "string", description: "Le parole dette (es. \"in tutto quattro giorni\", \"per la manodopera 150 euro\")." },
           },
         },
         { type: "null" },

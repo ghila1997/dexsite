@@ -71,7 +71,8 @@ describe("buildMessages", () => {
 describe("istruzione all'AI", () => {
   it("contiene le regole che contano: niente prezzi inventati, niente conti sul tempo, abbinamento prudente", () => {
     expect(DEVELOPER_PROMPT).toMatch(/spoken_price/);
-    expect(DEVELOPER_PROMPT).toMatch(/conto che solo l.artigiano/i);
+    expect(DEVELOPER_PROMPT).toMatch(/non inventarlo/i);
+    expect(DEVELOPER_PROMPT).toMatch(/labor_people/);
     expect(DEVELOPER_PROMPT).toMatch(/settimana di lavoro vale sempre 5 giornate e un mese di lavoro 20 giornate/i);
     expect(DEVELOPER_PROMPT).toMatch(/catalog_guess_id/);
   });

@@ -191,7 +191,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
           .update({
             labor_total_qty: t.qty,
             labor_total_unit: t.unit,
-            labor_total_price: null,
+            labor_total_price: t.price,
             labor_seen_hours: t.seenHours,
           })
           .eq("id", note.inspectionId);

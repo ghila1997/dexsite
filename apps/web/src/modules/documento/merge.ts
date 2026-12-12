@@ -24,6 +24,8 @@ const addSchema = z.object({
   labor_qty: z.number().nonnegative().nullable().default(null),
   labor_unit: nullableText.default(null),
   supply_only: z.boolean().default(false),
+  labor_per_piece: z.boolean().default(false),
+  labor_people: z.number().int().positive().nullable().default(null),
   visibility: z.enum(["pdf", "internal"]),
   blocks_price: z.boolean(),
   linked_to: nullableText,
@@ -50,7 +52,13 @@ export const aiOutputSchema = z.object({
   add: z.array(addSchema),
   update: z.array(updateSchema),
   labor_total: z
-    .object({ qty: z.number().nonnegative().nullable(), unit: z.string(), said: z.string().nullable().default(null) })
+    .object({
+      qty: z.number().nonnegative().nullable(),
+      unit: z.string().nullable(),
+      price: z.number().nonnegative().nullable().default(null),
+      people: z.number().int().positive().nullable().default(null),
+      said: z.string().nullable().default(null),
+    })
     .nullable()
     .default(null),
 });
@@ -106,7 +114,7 @@ export type PlannedUpdate = {
 };
 
 /** Il tempo di lavoro dell'insieme detto nel vocale ("per fare tutto"), con le ore delle voci in quel momento. */
-export type PlannedLaborTotal = { qty: number; unit: "ore" | "giornate"; seenHours: number };
+export type PlannedLaborTotal = { qty: number | null; unit: "ore" | "giornate" | null; price: number | null; seenHours: number };
 
 export type MergePlan = {
   inserts: PlannedInsert[];
@@ -132,6 +140,8 @@ const LABOR_NOTE: AiOutput["add"][number] = {
   labor_qty: null,
   labor_unit: null,
   supply_only: false,
+  labor_per_piece: false,
+  labor_people: null,
   visibility: "internal",
   blocks_price: false,
   linked_to: null,
@@ -155,7 +165,16 @@ function isLaborTitle(title: string): boolean {
  * Il tempo detto per una voce, messo dove va: un tempo finito nella quantita' (ore o giornate di un lavoro o di un
  * materiale) passa nel tempo della voce. Le spese a giornate (un noleggio) e le righe a tempo di prima restano come sono.
  */
-function splitTime(a: { kind: string | null; quantity: number | null; unit: string | null; labor_qty: number | null; labor_unit: string | null; supply_only: boolean }) {
+function splitTime(a: {
+  kind: string | null;
+  quantity: number | null;
+  unit: string | null;
+  labor_qty: number | null;
+  labor_unit: string | null;
+  supply_only: boolean;
+  labor_per_piece?: boolean;
+  labor_people?: number | null;
+}) {
   let quantity = a.quantity;
   let unit = a.unit;
   let laborQty = a.labor_qty;
@@ -170,8 +189,19 @@ function splitTime(a: { kind: string | null; quantity: number | null; unit: stri
     unit = null;
   }
   if (a.supply_only) return { quantity, unit, laborQty: 0, laborUnit: null };
+  // Tempo detto a pezzo ("mezz'ora l'una"): il conto lo fa l'app, non l'AI.
+  if (a.labor_per_piece && laborQty !== null && quantity !== null && quantity > 0) laborQty = Math.round(laborQty * quantity * 100) / 100;
   if (laborQty !== null && laborQty > 0 && laborUnit === null) laborUnit = "ore";
-  return { quantity, unit, laborQty, laborUnit };
+  // Piu' persone ("tre giorni in due"): il tempo di tutte le persone, e il conto resta scritto nel dettaglio.
+  const crew = withPeople(laborQty, laborUnit, a.labor_people);
+  return { quantity, unit, laborQty: crew.qty, laborUnit, peopleNote: crew.note };
+}
+
+/** Tempo detto con piu' persone: durata × persone, e la nota "3 giornate × 2 persone". */
+function withPeople(qty: number | null, unit: "ore" | "giornate" | null, people: number | null | undefined): { qty: number | null; note: string | null } {
+  if (qty === null || qty <= 0 || !people || people < 2) return { qty, note: null };
+  const said = `${String(qty).replace(".", ",")} ${unit === "giornate" ? (qty === 1 ? "giornata" : "giornate") : qty === 1 ? "ora" : "ore"}`;
+  return { qty: Math.round(qty * people * 100) / 100, note: `${said} × ${people} persone` };
 }
 
 const MAX_ADDS_PER_NOTE = 40;
@@ -245,13 +275,16 @@ export function planMerge(
   const existingByKey = new Map(existing.map((i) => [rowKey(i.zone, i.title, i.room), i]));
   const saidAgain = new Map<string, string[]>();
   // Il tempo dell'insieme: detto come tale, o (se l'AI sbaglia) come voce "Manodopera", che non si crea mai.
-  let totalSaid: { qty: number; unit: "ore" | "giornate" } | null = null;
+  // Detta anche come prezzo ("per la manodopera 150 euro"): vale come totale in euro.
+  let totalSaid: { qty: number | null; unit: "ore" | "giornate" | null; price: number | null } | null = null;
   const lt = ai.labor_total;
-  if (lt && lt.qty !== null && laborUnitKey(lt.unit)) totalSaid = { qty: lt.qty, unit: laborUnitKey(lt.unit)! };
+  if (lt && lt.price !== null && lt.price > 0) totalSaid = { qty: null, unit: null, price: lt.price };
+  else if (lt && lt.qty !== null && laborUnitKey(lt.unit))
+    totalSaid = { qty: withPeople(lt.qty, laborUnitKey(lt.unit), lt.people).qty, unit: laborUnitKey(lt.unit)!, price: null };
   // Tempo dell'insieme che richiede un conto (una settimana, "tre giorni in due"): niente numero inventato, le parole
   // dette diventano una nota per l'artigiano, che scrivera' il totale.
   const adds =
-    lt && lt.qty === null && lt.said?.trim()
+    lt && lt.qty === null && lt.price === null && lt.said?.trim()
       ? [...ai.add, { ...LABOR_NOTE, ref: "__tempo", detail: lt.said.trim().slice(0, 200) }]
       : ai.add;
   for (const add of adds) {
@@ -260,7 +293,7 @@ export function planMerge(
     if (!title) continue;
     if (add.zone === "items" && isLaborTitle(title)) {
       const t = splitTime(add);
-      if (!totalSaid && t.laborQty !== null && t.laborQty > 0 && t.laborUnit) totalSaid = { qty: t.laborQty, unit: t.laborUnit };
+      if (!totalSaid && t.laborQty !== null && t.laborQty > 0 && t.laborUnit) totalSaid = { qty: t.laborQty, unit: t.laborUnit, price: null };
       continue;
     }
     const room = canonicalRoom(rooms, add.room);
@@ -320,7 +353,7 @@ export function planMerge(
       spokenTitle: entry && said && norm(said) !== norm(a.title) ? said : null,
       // Il tipo: dal listino se abbinata, a tempo se a ore o a giornate, altrimenti quello proposto dall'AI.
       kind,
-      detail: a.detail?.trim() || null,
+      detail: [a.detail?.trim(), "peopleNote" in time ? time.peopleNote : null].filter(Boolean).join(" · ") || null,
       includedMaterial: material.note,
       materialIncluded: material.included,
       room: a.room?.trim() || null,
