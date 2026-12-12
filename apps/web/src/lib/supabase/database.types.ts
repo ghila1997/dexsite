@@ -319,6 +319,9 @@ export type Database = {
           material_cost: number | null;
           spoken_price: number | null;
           kind: string | null;
+          labor_qty: number | null;
+          labor_unit: string | null;
+          labor_included: boolean;
           spoken_title: string | null;
           included_material: string | null;
           material_included: boolean;
@@ -353,6 +356,9 @@ export type Database = {
           material_cost?: number | null;
           spoken_price?: number | null;
           kind?: string | null;
+          labor_qty?: number | null;
+          labor_unit?: string | null;
+          labor_included?: boolean;
           spoken_title?: string | null;
           included_material?: string | null;
           material_included?: boolean;
@@ -386,6 +392,9 @@ export type Database = {
           material_cost?: number | null;
           spoken_price?: number | null;
           kind?: string | null;
+          labor_qty?: number | null;
+          labor_unit?: string | null;
+          labor_included?: boolean;
           spoken_title?: string | null;
           included_material?: string | null;
           material_included?: boolean;
@@ -508,6 +517,11 @@ export type Database = {
           address: string | null;
           lat: number | null;
           lng: number | null;
+          labor_total_qty: number | null;
+          labor_total_unit: string | null;
+          labor_total_price: number | null;
+          labor_seen_hours: number | null;
+          labor_seen_days: number | null;
           location_accuracy: number | null;
           started_at: string;
           status: string;
@@ -524,6 +538,11 @@ export type Database = {
           address?: string | null;
           lat?: number | null;
           lng?: number | null;
+          labor_total_qty?: number | null;
+          labor_total_unit?: string | null;
+          labor_total_price?: number | null;
+          labor_seen_hours?: number | null;
+          labor_seen_days?: number | null;
           location_accuracy?: number | null;
           started_at?: string;
           status?: string;
@@ -539,6 +558,11 @@ export type Database = {
           address?: string | null;
           lat?: number | null;
           lng?: number | null;
+          labor_total_qty?: number | null;
+          labor_total_unit?: string | null;
+          labor_total_price?: number | null;
+          labor_seen_hours?: number | null;
+          labor_seen_days?: number | null;
           location_accuracy?: number | null;
           started_at?: string;
           status?: string;

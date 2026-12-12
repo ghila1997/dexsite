@@ -249,40 +249,111 @@ describe("planMerge: abbinamento esatto e suggerimenti", () => {
   });
 });
 
-describe("planMerge: i tempi detti restano come li scrive l'AI", () => {
-  // Decisione 2026-12-06: niente regola anti-doppione nel merge (cancellava tempi veri). Un tempo ripetuto
-  // l'artigiano lo vede e lo corregge; il merge non toglie mai quantita' o unita'.
-  it("stesso tempo su due lavori diversi: restano tutti e due", () => {
-    const labor = item({ id: "lab", title: "Ritocchi soffitto", unit: "ore" });
+describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026-12-12)", () => {
+  it("tempo detto nei campi del tempo: la quantita' resta pezzi", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione prese", kind: "material", quantity: 3, unit: "pz", labor_qty: 1.5, labor_unit: "ore" }], update: [], labor_total: null }),
+      "n",
+    );
+    expect(plan.inserts[0]).toMatchObject({ quantity: 3, unit: "pz", laborQty: 1.5, laborUnit: "ore", kind: "material" });
+    expect(plan.laborTotal).toBeNull();
+  });
+  it("tempo scritto dall'AI come quantita' di un lavoro: passa nel tempo, mai manodopera a tempo", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Sistemare il soffitto", kind: "work", quantity: 4, unit: "ore" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ kind: "work", quantity: null, unit: null, laborQty: 4, laborUnit: "ore" });
+  });
+  it("stesso tempo su due lavori diversi: restano tutti e due, ognuno sulla sua voce", () => {
+    const labor = item({ id: "lab", title: "Ritocchi soffitto" });
     const plan = planMerge(
       [labor],
       parseAiOutput({
-        add: [{ ...emptyAdd, title: "Cambio presa", quantity: 3, unit: "ore" }],
-        update: [{ id: "lab", title: null, detail: null, room: null, quantity: 3, unit: null, spoken_price: null }],
+        add: [{ ...emptyAdd, title: "Cambio presa", labor_qty: 3, labor_unit: "ore" }],
+        update: [{ id: "lab", title: null, detail: null, room: null, quantity: null, unit: null, labor_qty: 3, labor_unit: "ore", spoken_price: null }],
       }),
       "n",
     );
-    expect(plan.inserts[0]).toMatchObject({ quantity: 3, unit: "ore" });
-    expect(plan.updates).toEqual([{ id: "lab", patch: { quantity: 3 } }]);
+    expect(plan.inserts[0]).toMatchObject({ laborQty: 3, laborUnit: "ore" });
+    expect(plan.updates).toEqual([{ id: "lab", patch: { laborQty: 3, laborUnit: "ore" } }]);
   });
-  it("lavori a ore e una Manodopera a giornate: tutti i tempi restano", () => {
+  it("una voce 'Manodopera' dell'AI non si crea mai: il suo tempo diventa il tempo totale", () => {
     const plan = planMerge(
       [],
       parseAiOutput({
         add: [
-          { ...emptyAdd, ref: "r1", title: "Sostituzione rubinetto", quantity: 2, unit: "ore" },
-          { ...emptyAdd, ref: "r2", title: "Sistemazione scarico", quantity: 2, unit: "ore" },
+          { ...emptyAdd, ref: "r1", title: "Sostituzione rubinetto", labor_qty: 2, labor_unit: "ore" },
           { ...emptyAdd, ref: "r3", title: "Manodopera", quantity: 3, unit: "giornate" },
         ],
         update: [],
       }),
       "n",
     );
-    expect(plan.inserts.map((i) => [i.quantity, i.unit])).toEqual([
-      [2, "ore"],
-      [2, "ore"],
-      [3, "giornate"],
-    ]);
+    expect(plan.inserts.map((i) => i.title)).toEqual(["Sostituzione rubinetto"]);
+    expect(plan.laborTotal).toEqual({ qty: 3, unit: "giornate", seenHours: 2, seenDays: 0 });
+  });
+  it("tempo per tutto: diventa il totale, con le ore delle voci in quel momento", () => {
+    const existing = item({ id: "e1", title: "Quadro", kind: "material", laborQty: 1, laborUnit: "ore" });
+    const plan = planMerge(
+      [existing],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Tracce", kind: "work" }], update: [], labor_total: { qty: 2, unit: "giornate" } }),
+      "n",
+    );
+    expect(plan.laborTotal).toEqual({ qty: 2, unit: "giornate", seenHours: 1, seenDays: 0 });
+    expect(plan.inserts[0].laborQty).toBeNull();
+  });
+  it("tempo per tutto che richiede un conto (una settimana): nessun numero, le parole in una nota", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [], update: [], labor_total: { qty: null, unit: "giornate", said: "in tutto una settimana" } }),
+      "n",
+    );
+    expect(plan.laborTotal).toBeNull();
+    expect(plan.inserts).toMatchObject([{ zone: "context", title: "Tempo di lavoro", detail: "in tutto una settimana", visibility: "internal" }]);
+  });
+  it("sola fornitura: tempo 0 (nessuna manodopera), anche se l'AI scrive un tempo", () => {
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Stucco", kind: "material", quantity: 2, unit: "pz", supply_only: true, labor_qty: 1, labor_unit: "ore" }], update: [] }),
+      "n",
+    );
+    expect(plan.inserts[0]).toMatchObject({ laborQty: 0, laborUnit: null, quantity: 2 });
+  });
+  it("una spesa a giornate (noleggio) resta spesa con la sua quantita', senza tempo", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Noleggio trabattello", kind: "expense", quantity: 3, unit: "giornate" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ kind: "expense", quantity: 3, unit: "giornate", laborQty: null });
+  });
+  it("tempo che richiede un conto: numero vuoto, unita' tenuta", () => {
+    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Cappotto", kind: "work", labor_qty: null, labor_unit: "giornate", detail: "una settimana in tre" }], update: [] }), "n");
+    expect(plan.inserts[0]).toMatchObject({ laborQty: null, laborUnit: "giornate" });
+  });
+  it("una riga a tempo di prima (Manodopera 2 ore) aggiornata: ore e giornate restano la sua quantita'", () => {
+    const old = item({ id: "old", title: "Manodopera", kind: "labor", quantity: 2, unit: "ore" });
+    const plan = planMerge(
+      [old],
+      parseAiOutput({ add: [], update: [{ id: "old", title: null, detail: null, room: null, quantity: 3, unit: "ore", labor_qty: null, labor_unit: null, spoken_price: null }] }),
+      "n",
+    );
+    expect(plan.updates).toEqual([{ id: "old", patch: { quantity: 3, unit: "ore" } }]);
+  });
+  it("tempo detto per una voce gia' presente toccata a mano: non si tocca", () => {
+    const t = item({ id: "t", title: "Prese", touched: true });
+    const plan = planMerge(
+      [t],
+      parseAiOutput({ add: [], update: [{ id: "t", title: null, detail: null, room: null, quantity: null, unit: null, labor_qty: 2, labor_unit: "ore", spoken_price: null }] }),
+      "n",
+    );
+    expect(plan.updates).toEqual([]);
+    expect(plan.skippedTouched).toBe(1);
+  });
+  it("abbinamento per oggetto: 'Sostituzione faretti' abbinata al materiale Faretto prende il tipo e l'acquisto", () => {
+    const faretto: CatalogEntry = { id: "cat-f", name: "Faretto", unit: "pz", price: null, materialCost: 12, kind: "material", includedMaterial: null, materialIncluded: false, synonyms: [] };
+    const plan = planMerge(
+      [],
+      parseAiOutput({ add: [{ ...emptyAdd, title: "Sostituzione faretti", kind: "work", quantity: 2, unit: "pz", catalog_item_id: "cat-f" }], update: [] }),
+      "n",
+      [faretto],
+    );
+    expect(plan.inserts[0]).toMatchObject({ title: "Sostituzione faretti", kind: "material", catalogItemId: "cat-f", materialCost: 12, quantity: 2 });
   });
 });
 
@@ -337,10 +408,6 @@ describe("planMerge: tipo di voce e parole dette", () => {
   it("parole dette uguali al titolo: non si ripetono", () => {
     const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Faretto", said: " faretto " }], update: [] }), "n");
     expect(plan.inserts[0].spokenTitle).toBeNull();
-  });
-  it("a ore o a giornate: manodopera, qualunque tipo dica l'AI", () => {
-    const plan = planMerge([], parseAiOutput({ add: [{ ...emptyAdd, title: "Sistemare il soffitto", kind: "work", quantity: 4, unit: "ore" }], update: [] }), "n");
-    expect(plan.inserts[0].kind).toBe("labor");
   });
   it("voce nuova: il tipo proposto dall'AI, senza tipo lavorazione", () => {
     const plan = planMerge(

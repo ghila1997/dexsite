@@ -116,7 +116,7 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
       return (data ?? []).map(rowToCatalogEntry);
     },
 
-    extract: (transcript, items, catalog) => extractDocument(env, buildMessages(transcript, items, catalog)),
+    extract: (transcript, items, catalog, laborTotal) => extractDocument(env, buildMessages(transcript, items, catalog, laborTotal ?? null)),
     extractClient: (transcript) => extractClient(env, buildClientMessages(transcript)),
 
     async needsClientHint(inspectionId) {
@@ -144,6 +144,8 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
               room: i.room,
               quantity: i.quantity,
               unit: i.unit,
+              labor_qty: i.laborQty,
+              labor_unit: i.laborUnit,
               visibility: i.visibility,
               blocks_price: i.blocksPrice,
               linked_item_id: i.linkedTo?.kind === "existing" ? i.linkedTo.id : null,
@@ -171,14 +173,40 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
 
       // 2) modifiche: la condizione touched=false protegge anche se l'utente ha toccato la riga un attimo fa
       for (const u of plan.updates) {
-        const { spokenPrice, includedMaterial, ...rest } = u.patch;
+        const { spokenPrice, includedMaterial, laborQty, laborUnit, ...rest } = u.patch;
         const patch = {
           ...rest,
           ...(spokenPrice !== undefined ? { spoken_price: spokenPrice } : {}),
+          ...(laborQty !== undefined ? { labor_qty: laborQty, labor_unit: laborUnit ?? "ore" } : {}),
           ...(includedMaterial !== undefined ? { included_material: includedMaterial, material_included: true } : {}),
         };
         await supabase.from("inspection_items").update(patch).eq("id", u.id).eq("touched", false);
       }
+
+      // 3) tempo dell'insieme detto nel vocale: diventa la manodopera generale (sostituisce quella scritta prima)
+      if (plan.laborTotal) {
+        const t = plan.laborTotal;
+        const { error } = await supabase
+          .from("inspections")
+          .update({
+            labor_total_qty: t.qty,
+            labor_total_unit: t.unit,
+            labor_total_price: null,
+            labor_seen_hours: t.seenHours,
+            labor_seen_days: t.seenDays,
+          })
+          .eq("id", note.inspectionId);
+        if (error) throw new Error("Aggiornamento della manodopera non riuscito");
+      }
+    },
+
+    async loadLaborTotal(inspectionId) {
+      const { data } = await supabase
+        .from("inspections")
+        .select("labor_total_qty, labor_total_unit, labor_total_price")
+        .eq("id", inspectionId)
+        .maybeSingle();
+      return data ? { qty: data.labor_total_qty, unit: data.labor_total_unit, price: data.labor_total_price } : null;
     },
   };
 }

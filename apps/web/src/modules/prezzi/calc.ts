@@ -1,6 +1,7 @@
+import { laborAmount, laborBucket, type LaborFields } from "./labor";
 import { HOURS_PER_DAY, effectivePrice, laborKind, needsPurchaseCost, round2, type LaborUnit, type PriceSource, type PricingContext } from "./pricing";
 
-export type PricedRow = {
+export type PricedRow = LaborFields & {
   quantity: number | null;
   unit: string | null;
   unitPrice: number | null;
@@ -20,6 +21,10 @@ export type RowFigures = {
   revenue: number | null;
   /** Riga di manodopera (a ore o a giornate, senza acquisto). */
   laborKind: LaborUnit | null;
+  /** Importo del tempo della voce dentro il suo prezzo ("Fornitura e posa"); null altrimenti o senza tariffa. */
+  laborInRow: number | null;
+  /** "Fornitura e posa" con il tempo ma senza la tariffa della sua unita': il prezzo della riga non e' completo. */
+  laborRateMissing: boolean;
 };
 
 /** Conti di una riga. Una riga di manodopera senza quantita' resta fuori dal totale. */
@@ -27,12 +32,20 @@ export function rowFigures(row: PricedRow, ctx: PricingContext): RowFigures {
   const kind = laborKind(row);
   const { price, source } = effectivePrice(row, ctx);
   const qty = row.quantity ?? (kind ? null : 1);
+  const own = price !== null && qty !== null ? round2(qty * price) : null;
+  if (laborBucket(row) !== "row") return { qty, price, source, revenue: own, laborKind: kind, laborInRow: null, laborRateMissing: false };
+  // "Fornitura e posa": il prezzo della riga e' il suo (materiale) piu' il suo tempo alla tariffa. Una lavorazione
+  // senza prezzo proprio vale solo il tempo; un materiale senza prezzo resta senza prezzo (manca l'acquisto).
+  const labor = laborAmount(row, ctx);
+  const base = own ?? (row.kind === "work" ? 0 : null);
   return {
     qty,
     price,
     source,
-    revenue: price !== null && qty !== null ? round2(qty * price) : null,
+    revenue: base !== null && labor !== null ? round2(base + labor) : null,
     laborKind: kind,
+    laborInRow: labor,
+    laborRateMissing: labor === null,
   };
 }
 
@@ -56,7 +69,11 @@ export type Costs = {
  * Costi delle righe date (gia' filtrate: quelle che entrano nel preventivo). `hourlyCost` e' quanto costa
  * un'ora all'artigiano (una giornata costa HOURS_PER_DAY ore): serve solo al margine, il cliente non lo vede.
  */
-export function costsOf(rows: PricedRow[], hourlyCost: number | null): Costs {
+/**
+ * `laborHours`: le ore della manodopera calcolata (voci con il tempo e manodopera generale, `laborHoursForCost`),
+ * in aggiunta alle righe di manodopera a tempo di prima; null = non si sanno (il margine resta da completare).
+ */
+export function costsOf(rows: PricedRow[], hourlyCost: number | null, laborHours: number | null = 0): Costs {
   let materials = 0;
   let labor = 0;
   let expenses = 0;
@@ -78,6 +95,11 @@ export function costsOf(rows: PricedRow[], hourlyCost: number | null): Costs {
     else if (row.kind === undefined ? !kind && row.unitPrice !== null && row.unitPrice > 0 : needsPurchaseCost(row)) {
       missingCost.push(row.title ?? "");
     }
+  }
+  if (laborHours === null) laborWithoutCost = true;
+  else if (laborHours > 0) {
+    if (hourlyCost === null) laborWithoutCost = true;
+    else labor += laborHours * hourlyCost;
   }
   materials = round2(materials);
   labor = round2(labor);

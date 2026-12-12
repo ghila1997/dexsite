@@ -1,6 +1,7 @@
 import type { Database } from "@/lib/supabase/database.types";
 import { inferKind, toKind } from "@/modules/listino/kind";
 import type { CatalogEntry } from "@/modules/listino/types";
+import type { LaborTotal } from "@/modules/prezzi/labor";
 import type { DocItem, Visibility, Zone } from "./types";
 
 /** Dalle righe del database agli oggetti dell'app. Senza provider ne' segreti: girano anche sul telefono. */
@@ -35,6 +36,31 @@ export function rowToDocItem(r: Row): DocItem {
     spokenPrice: r.spoken_price,
     dueDate: r.due_date,
     dueTime: r.due_time,
+    laborQty: r.labor_qty,
+    laborUnit: r.labor_unit,
+    laborIncluded: r.labor_included,
+  };
+}
+
+/** Le colonne della manodopera generale sul sopralluogo. */
+export const LABOR_TOTAL_SELECT = "labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, labor_seen_days";
+
+type LaborColumns = {
+  labor_total_qty: number | null;
+  labor_total_unit: string | null;
+  labor_total_price: number | null;
+  labor_seen_hours: number | null;
+  labor_seen_days: number | null;
+};
+
+/** La manodopera generale scritta sul sopralluogo (vuota = somma dei tempi delle voci). */
+export function laborTotalOf(r: LaborColumns | null | undefined): LaborTotal {
+  return {
+    qty: r?.labor_total_qty ?? null,
+    unit: r?.labor_total_unit ?? null,
+    price: r?.labor_total_price ?? null,
+    seenHours: r?.labor_seen_hours ?? null,
+    seenDays: r?.labor_seen_days ?? null,
   };
 }
 

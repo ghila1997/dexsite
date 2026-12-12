@@ -2,6 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
+import { laborBucket, laborTimeUnit } from "@/modules/prezzi/labor";
 import { perUnit, quantityLabel } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
@@ -12,6 +13,11 @@ export type RowDraft = {
   unitPrice: string;
   /** Prezzo d'acquisto (materiale) o costo (spesa); nelle lavorazioni e nella manodopera non fa il prezzo. */
   materialCost: string;
+  /** Tempo di lavoro della voce, come scritto ("" = non detto). Facoltativi: le righe senza tempo non li hanno. */
+  laborQty?: string;
+  laborUnit?: "ore" | "giornate";
+  /** "Fornitura e posa": il tempo e' nel prezzo della riga. */
+  laborIncluded?: boolean;
 };
 
 export type LiveTotal = {
@@ -29,6 +35,35 @@ export type LiveTotal = {
 
 /** Il conto della riga mentre la si scrive, con le stesse regole del preventivo. */
 export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
+  const base = ownTotal(d, pricing);
+  const laborQty = parseDecimal(d.laborQty ?? "");
+  if (!d.laborIncluded || laborQty === undefined || laborQty === null || laborQty <= 0) return base;
+  const quantity = parseDecimal(d.quantity);
+  const unitPrice = parseDecimal(d.unitPrice);
+  const cost = holdsMaterial(d.kind) ? null : parseDecimal(d.materialCost);
+  if (quantity === undefined || unitPrice === undefined || cost === undefined) return base;
+  // "Fornitura e posa": al conto della riga si aggiunge il suo tempo alla tariffa.
+  const row = { kind: d.kind, quantity, unit: d.unit.trim() || null, unitPrice, materialCost: cost, laborQty, laborUnit: d.laborUnit ?? "ore", laborIncluded: true };
+  if (laborBucket(row) !== "row") return base;
+  const f = rowFigures(row, pricing);
+  const unit = laborTimeUnit(row);
+  const rate = rateFor(unit, pricing);
+  const time = `${quantityLabel(laborQty, unit === "hour" ? "ore" : "giornate")} di posa`;
+  if (rate === null) {
+    const text = `Tariffa a ${LABOR_UNIT_PER[unit]} non impostata (Impostazioni › Tariffe e ricarichi).`;
+    return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
+  }
+  const posa = `${time} × ${formatEuro(rate)}/${LABOR_UNIT_PER[unit]}`;
+  if (f.revenue === null) {
+    const text = `${base.formula} + ${posa}`;
+    return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
+  }
+  const formula = d.kind === "work" && f.price === null ? posa : `${base.formula} + ${posa}`;
+  return { text: `${formula} = ${formatEuro(f.revenue)}`, formula, missing: false, placeholder: base.placeholder, amount: f.revenue };
+}
+
+/** Il conto della riga senza il tempo di posa. */
+function ownTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const quantity = parseDecimal(d.quantity);
   const unitPrice = parseDecimal(d.unitPrice);
   const cost = holdsMaterial(d.kind) ? null : parseDecimal(d.materialCost);

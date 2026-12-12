@@ -57,6 +57,13 @@ export type ClientLine = {
   amount: number | null;
   /** false nei gruppi "solo totale": la riga si elenca senza prezzo. */
   showPrice: boolean;
+  /**
+   * "Fornitura e posa in opera" (o "Manodopera compresa"): il tempo della voce e' nel suo prezzo. La chiave c'e' solo
+   * se vale, come `includedMaterial`.
+   */
+  laborNote?: string;
+  /** Riga "Manodopera" calcolata dall'app (non e' una riga del documento). */
+  labor?: true;
 };
 
 /** Una nota per il cliente (riga Contesto con visibilita' "cliente"). */
@@ -90,6 +97,14 @@ export type QuoteWarnings = {
   missingPurchase: { id: string; title: string; material: boolean }[];
   /** Prezzo al cliente sotto il costo d'acquisto: blocca l'invio. */
   belowCost: { id: string; title: string }[];
+  /** Voci senza tempo di lavoro con la manodopera generale automatica: forse dimenticato. */
+  laborMissing?: { id: string; title: string }[];
+  /** Nessun tempo da nessuna parte, ma ci sono voci che ne avrebbero bisogno. */
+  noLabor?: boolean;
+  /** Ore o giornate arrivate dalle voci dopo che la manodopera generale e' stata scritta a mano. */
+  laborAdded?: { hours: number; days: number } | null;
+  /** "Fornitura e posa" senza tempo: la posa non e' nel prezzo. */
+  includedNoTime?: { id: string; title: string }[];
 };
 
 /** Il preventivo come lo vedra' il cliente (usato anche dal PDF). */
@@ -106,4 +121,6 @@ export type ClientQuote = {
   vat: number;
   total: number;
   warnings: QuoteWarnings;
+  /** Ore di lavoro per il costo (margine) della manodopera calcolata; null se non si sanno. Solo per l'artigiano. */
+  laborCostHours?: number | null;
 };

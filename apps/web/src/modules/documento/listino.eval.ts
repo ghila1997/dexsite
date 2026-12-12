@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getServerEnv } from "@/lib/env-server";
 import { extractDocument } from "@/lib/openai";
 import type { CatalogEntry } from "@/modules/listino/types";
-import { planMerge, parseAiOutput, type PlannedInsert } from "./merge";
+import { planMerge, parseAiOutput, type MergePlan, type PlannedInsert } from "./merge";
 import { buildMessages } from "./prompt";
 
 /**
@@ -18,13 +18,14 @@ const CATALOG: CatalogEntry[] = [
   { id: "cat-presa", name: "Presa Schuko", kind: "work", unit: "pz", price: 55, materialCost: null, includedMaterial: null, materialIncluded: false, synonyms: [] },
   { id: "cat-tinta", name: "Tinteggio pareti", kind: "work", unit: "mq", price: 9, materialCost: null, includedMaterial: null, materialIncluded: false, synonyms: [] },
   { id: "cat-pittura", name: "Pittura lavabile", kind: "material", unit: "l", price: null, materialCost: 10, includedMaterial: null, materialIncluded: false, synonyms: [] },
+  { id: "cat-faretto", name: "Faretto LED", kind: "material", unit: "pz", price: null, materialCost: 12, includedMaterial: null, materialIncluded: false, synonyms: [] },
 ];
 
-type Case = { name: string; transcript: string; check: (rows: PlannedInsert[]) => string | null };
+type Case = { name: string; transcript: string; check: (rows: PlannedInsert[], plan: MergePlan) => string | null };
 const voci = (rows: PlannedInsert[]) => rows.filter((r) => r.zone === "items");
 const show = (rows: PlannedInsert[]) =>
   voci(rows)
-    .map((r) => `${r.title} [${r.kind}${r.catalogItemId ? ` · ${r.catalogItemId}` : r.catalogGuessId ? ` · forse ${r.catalogGuessId}` : ""}${r.spokenTitle ? ` · detto «${r.spokenTitle}»` : ""}${r.materialIncluded ? ` · con materiale${r.includedMaterial ? ` «${r.includedMaterial}»` : ""}` : ""}]`)
+    .map((r) => `${r.title} [${r.kind}${r.laborQty !== null ? ` · tempo ${r.laborQty} ${r.laborUnit ?? ""}` : ""}${r.catalogItemId ? ` · ${r.catalogItemId}` : r.catalogGuessId ? ` · forse ${r.catalogGuessId}` : ""}${r.spokenTitle ? ` · detto «${r.spokenTitle}»` : ""}${r.materialIncluded ? ` · con materiale${r.includedMaterial ? ` «${r.includedMaterial}»` : ""}` : ""}]`)
     .join("; ");
 const find = (rows: PlannedInsert[], re: RegExp) => voci(rows).find((r) => re.test(r.title.toLowerCase()));
 
@@ -89,9 +90,25 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "manodopera a ore",
+    name: "ore di lavoro dette da sole: tempo, mai una voce Manodopera",
     transcript: "Per sistemare il resto calcola sedici ore di lavoro.",
-    check: (rows) => (voci(rows).some((r) => r.kind === "labor") ? null : `nessuna manodopera: ${show(rows)}`),
+    check: (rows, plan) => {
+      if (voci(rows).some((r) => /mano\s*d.?opera/i.test(r.title) || r.kind === "labor")) return `voce Manodopera: ${show(rows)}`;
+      const onRow = voci(rows).some((r) => r.laborQty === 16 && r.laborUnit === "ore");
+      const total = plan.laborTotal?.qty === 16 && plan.laborTotal.unit === "ore";
+      return onRow || total ? null : `16 ore perse: ${show(rows)} · totale ${JSON.stringify(plan.laborTotal)}`;
+    },
+  },
+  {
+    name: "verbo diverso, stesso oggetto: abbinata al listino per l'oggetto",
+    transcript: "Nel corridoio devo sostituire tre faretti, mezz'ora.",
+    check: (rows) => {
+      const r = voci(rows).find((x) => /farett/i.test(x.title));
+      if (!r) return `manca la voce: ${show(rows)}`;
+      if (r.catalogItemId !== "cat-faretto" && r.catalogGuessId !== "cat-faretto") return `non abbinata al faretto: ${show(rows)}`;
+      if (r.catalogItemId === "cat-faretto" && r.kind !== "material") return `tipo non dal listino: ${show(rows)}`;
+      return r.quantity === 3 && r.laborQty === 0.5 ? null : `attesi 3 pezzi e mezz'ora: ${show(rows)}`;
+    },
   },
 ];
 
@@ -102,8 +119,8 @@ describe("tipo di voce e listino con l'AI vera", () => {
       const results = await Promise.all(
         Array.from({ length: RUNS }, async () => {
           const out = parseAiOutput(await extractDocument(env, buildMessages(c.transcript, [], CATALOG)));
-          const rows = planMerge([], out, "n", CATALOG).inserts;
-          return { fail: c.check(rows), seen: show(rows) };
+          const plan = planMerge([], out, "n", CATALOG);
+          return { fail: c.check(plan.inserts, plan), seen: show(plan.inserts) };
         }),
       );
       const failures = results.flatMap((r) => (r.fail ? [r.fail] : []));

@@ -1,5 +1,5 @@
 import type { Database } from "@/lib/supabase/database.types";
-import { rowToDocItem } from "@/modules/documento/rows";
+import { laborTotalOf, rowToDocItem } from "@/modules/documento/rows";
 import { buildClientQuote, internalTotals } from "@/modules/preventivo/build";
 import { settingsFor, type ProfilePricing } from "@/modules/preventivo/settings";
 import { jobTitle, provisionalTitle } from "./title";
@@ -17,6 +17,12 @@ export type RawInspection = {
   address: string | null;
   clients: { id: string; name: string; phone: string | null } | null;
   inspection_items: ItemRow[];
+  /** Manodopera generale scritta (facoltativa: le prove non la mettono). */
+  labor_total_qty?: number | null;
+  labor_total_unit?: string | null;
+  labor_total_price?: number | null;
+  labor_seen_hours?: number | null;
+  labor_seen_days?: number | null;
   voice_notes: { status: string }[];
 };
 
@@ -96,7 +102,13 @@ export function buildOverview(
     const quoteRow = quoteByInspection.get(insp.id) ?? null;
     const items = insp.inspection_items.map(rowToDocItem);
     const settings = settingsFor(quoteRow, profile);
-    const quote = buildClientQuote(items, settings);
+    const quote = buildClientQuote(items, settings, laborTotalOf({
+      labor_total_qty: insp.labor_total_qty ?? null,
+      labor_total_unit: insp.labor_total_unit ?? null,
+      labor_total_price: insp.labor_total_price ?? null,
+      labor_seen_hours: insp.labor_seen_hours ?? null,
+      labor_seen_days: insp.labor_seen_days ?? null,
+    }));
     const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
     const status = toStatus(quoteRow?.status);
     const sentAt = quoteRow?.sent_at ?? null;

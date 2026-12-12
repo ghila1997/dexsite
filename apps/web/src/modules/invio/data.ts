@@ -31,7 +31,7 @@ export type QuotePdfData = {
    * li' `client.address` era l'indirizzo del cantiere, e `parseSnapshot` lo sposta qui.
    */
   workAddress?: string | null;
-  quote: Omit<ClientQuote, "warnings">;
+  quote: Omit<ClientQuote, "warnings" | "laborCostHours">;
   includedNotes: string | null;
   excludedNotes: string | null;
   conditions: string | null;
@@ -111,8 +111,9 @@ export function buildPdfData(input: {
   subject?: string | null;
 }): QuotePdfData {
   // Gli avvisi restano fuori: possono contenere titoli di voci interne.
+  // Anche le ore per il margine: sono solo per l'artigiano.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { warnings, ...quote } = input.quote;
+  const { warnings, laborCostHours, ...quote } = input.quote;
   const b = input.business;
   return {
     v: 1,

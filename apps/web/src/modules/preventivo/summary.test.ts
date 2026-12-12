@@ -55,7 +55,8 @@ function item(p: Partial<DocItem>): DocItem {
 describe("countWarnings", () => {
   it("conta ogni cosa da controllare", () => {
     const q = buildClientQuote([item({ title: "Senza prezzo" }), item({ title: "Interna", unitPrice: 5, visibility: "internal" })], DEFAULT_SETTINGS);
-    expect(countWarnings(q.warnings)).toBe(2);
+    // Senza prezzo, interna con prezzo e (decisione 2026-12-12) un lavoro senza nessun tempo di lavoro.
+    expect(countWarnings(q.warnings)).toBe(3);
     expect(countWarnings(buildClientQuote([], DEFAULT_SETTINGS).warnings)).toBe(1);
   });
 });

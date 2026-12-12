@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LABOR_UNIT_PER } from "@/modules/prezzi/pricing";
+import { quantityLabel } from "@/modules/listino/units";
 import { Icon } from "@/modules/aspetto/icons";
 import { countWarnings, sendBlockers } from "./summary";
 import type { QuoteWarnings } from "./types";
@@ -83,6 +84,41 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
           </li>
         )}
         {warnings.discountTooHigh && <li>Sconto superiore al totale: ridotto al totale.</li>}
+        {warnings.noLabor && (
+          <li>
+            Il preventivo non ha manodopera: nessuna voce ha un tempo di lavoro. Scrivilo sulle voci o il totale nella riga Manodopera.
+          </li>
+        )}
+        {warnings.laborMissing && warnings.laborMissing.length > 0 && (
+          <li>
+            Manodopera da verificare: {warnings.laborMissing.length === 1 ? "1 voce non ha" : `${warnings.laborMissing.length} voci non hanno`} un tempo
+            di lavoro (
+            {warnings.laborMissing.map((u, i) => (
+              <span key={u.id}>
+                {i > 0 && ", "}
+                <Link href={href(u.id)}>{u.title}</Link>
+              </span>
+            ))}
+            ). Se è compreso negli altri lavori scrivi il totale nella riga Manodopera, altrimenti aggiungi il tempo.
+          </li>
+        )}
+        {warnings.laborAdded && (
+          <li>
+            Un vocale ha aggiunto{" "}
+            {[
+              warnings.laborAdded.days > 0 ? quantityLabel(warnings.laborAdded.days, "giornate") : null,
+              warnings.laborAdded.hours > 0 ? quantityLabel(warnings.laborAdded.hours, "ore") : null,
+            ]
+              .filter(Boolean)
+              .join(" e ")}{" "}
+            di lavoro dopo il totale che hai scritto: controlla la riga Manodopera.
+          </li>
+        )}
+        {warnings.includedNoTime?.map((m) => (
+          <li key={m.id}>
+            <Link href={href(m.id)}>{m.title}</Link>: «Fornitura e posa» senza tempo, la posa non è nel prezzo.
+          </li>
+        ))}
       </ul>
       <span className="small-note">Non bloccano l&apos;invio.</span>
     </details>

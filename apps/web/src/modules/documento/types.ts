@@ -47,4 +47,10 @@ export type DocItem = {
   materialCost: number | null;
   /** Prezzo detto a voce: solo un suggerimento. */
   spokenPrice: number | null;
+  /** Tempo di lavoro della voce: null = non detto, 0 = nessuna manodopera (sola fornitura). Vedi `prezzi/labor.ts`. */
+  laborQty?: number | null;
+  /** "ore" o "giornate". */
+  laborUnit?: string | null;
+  /** "Fornitura e posa": il tempo e' pagato nel prezzo della voce, non nella manodopera generale. */
+  laborIncluded?: boolean;
 };

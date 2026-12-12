@@ -1,5 +1,6 @@
 import { parseAiOutput, planMerge, type MergePlan } from "./merge";
 import type { CatalogEntry } from "@/modules/listino/types";
+import type { LaborTotalHint } from "./prompt";
 import type { DocItem } from "./types";
 import { parseClientOutput } from "@/modules/stato/client-prompt";
 
@@ -25,7 +26,9 @@ export type ProcessDeps = {
   /** Chiavi delle voci eliminate a mano in questo sopralluogo (vedi removedKey). */
   loadRemoved(inspectionId: string): Promise<string[]>;
   loadCatalog(): Promise<CatalogEntry[]>;
-  extract(transcript: string, items: DocItem[], catalog: CatalogEntry[]): Promise<unknown>;
+  extract(transcript: string, items: DocItem[], catalog: CatalogEntry[], laborTotal?: LaborTotalHint): Promise<unknown>;
+  /** La manodopera generale gia' scritta, perche' l'AI sappia che c'e'. Facoltativa. */
+  loadLaborTotal?(inspectionId: string): Promise<LaborTotalHint>;
   apply(note: ClaimedNote, plan: MergePlan): Promise<void>;
   /** Vero se il sopralluogo e' da assegnare senza un suggerimento sul cliente, o assegnato ma senza indirizzo dei lavori. */
   needsClientHint(inspectionId: string): Promise<boolean>;
@@ -83,7 +86,8 @@ export async function processVoiceNote(noteId: string, deps: ProcessDeps): Promi
     await deps.setStatus(note.id, "extracting");
     const before = await deps.loadItems(note.inspectionId);
     const catalog = await deps.loadCatalog();
-    const raw = await deps.extract(transcript, before, catalog);
+    const laborTotal = deps.loadLaborTotal ? await deps.loadLaborTotal(note.inspectionId) : null;
+    const raw = await deps.extract(transcript, before, catalog, laborTotal);
     const ai = parseAiOutput(raw);
 
     // L'AI ci mette secondi: nel frattempo l'utente puo' aver toccato delle righe.

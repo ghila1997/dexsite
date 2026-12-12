@@ -51,7 +51,11 @@ export function countWarnings(w: QuoteWarnings): number {
     w.missingRate.length +
     w.blockingTasks.length +
     w.internalPriced.length +
-    (w.discountTooHigh ? 1 : 0)
+    (w.discountTooHigh ? 1 : 0) +
+    ((w.laborMissing?.length ?? 0) > 0 ? 1 : 0) +
+    (w.noLabor ? 1 : 0) +
+    (w.laborAdded ? 1 : 0) +
+    (w.includedNoTime?.length ?? 0)
   );
 }
 

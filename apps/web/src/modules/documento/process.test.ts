@@ -92,7 +92,7 @@ describe("processVoiceNote", () => {
     const deps = makeDeps({ claim: vi.fn(async () => ({ ...note, transcript: "gia' trascritto" })) });
     await processVoiceNote("n1", deps);
     expect(deps.transcribe).not.toHaveBeenCalled();
-    expect(deps.extract).toHaveBeenCalledWith("gia' trascritto", expect.anything(), expect.anything());
+    expect(deps.extract).toHaveBeenCalledWith("gia' trascritto", expect.anything(), expect.anything(), null);
   });
 
   it("output dell'AI non valido: stato 'error', niente modifiche al documento", async () => {

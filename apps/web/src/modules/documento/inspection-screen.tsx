@@ -10,7 +10,7 @@ import { InspectionControls } from "@/modules/audio/inspection-controls";
 import { DocumentView } from "@/modules/documento/document-view";
 import { NoteStatus } from "@/modules/documento/note-status";
 import { mediaPaths } from "@/modules/documento/inspection-rows";
-import { rowToCatalogEntry, rowToDocItem } from "@/modules/documento/rows";
+import { laborTotalOf, rowToCatalogEntry, rowToDocItem } from "@/modules/documento/rows";
 import { PhotosProvider } from "@/modules/foto/photos";
 import { buildPdfData, changedSince, formatQuoteNumber, missingBusinessData, parseSnapshot, toPdfClient } from "@/modules/invio/data";
 import { SentInfo } from "@/modules/invio/sent-info";
@@ -77,7 +77,8 @@ export function InspectionScreen() {
   const user = { id: quoteRow.owner_id };
   const items = rows.items.map(rowToDocItem);
   const settings = rowToSettings(quoteRow, profile);
-  const quote = buildClientQuote(items, settings);
+  const laborTotal = laborTotalOf(inspection);
+  const quote = buildClientQuote(items, settings, laborTotal);
   const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
   const catalog = catalogRes.data.map(rowToCatalogEntry);
   const processing = notes.some((n) => PROCESSING.includes(n.status));
@@ -115,11 +116,12 @@ export function InspectionScreen() {
   // Le stanze come sarebbero "Per stanza", anche se ora il preventivo non e' diviso cosi'.
   // I gruppi delle due divisioni con la loro scelta di prezzo (senza "solo totale finale", che vale per tutti).
   const perGroup = { ...settings, groupSettings: { ...settings.groupSettings, [ALL_KEY]: { totalOnly: false } } };
-  const rooms = buildClientQuote(items, { ...perGroup, groupMode: "room" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
-  const kinds = buildClientQuote(items, { ...perGroup, groupMode: "kind" }).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  const rooms = buildClientQuote(items, { ...perGroup, groupMode: "room" }, laborTotal).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
+  const kinds = buildClientQuote(items, { ...perGroup, groupMode: "kind" }, laborTotal).groups.map((g) => ({ key: g.key, label: g.label ?? "", totalOnly: g.totalOnly }));
   const mapHref = mapsUrl(inspection);
   const backHref = client ? `/app/clienti/${client.id}` : "/app";
   const job = jobTitle(inspection.title, provisionalTitle(items, quote));
+  const numbers = lineNumbers(quote);
 
   return (
     <>
@@ -201,7 +203,9 @@ export function InspectionScreen() {
         items={items}
         catalog={catalog}
         pricing={pricingOf(settings)}
-        numbers={lineNumbers(quote)}
+        numbers={numbers}
+        laborTotal={laborTotal}
+        laborNumber={Object.entries(numbers).find(([id]) => id.startsWith("manodopera:"))?.[1]}
         locked={closed}
         lockedNotice={<LockedNotice inspectionId={inspection.id} quoteSent={quoteSent} clientName={client?.name ?? null} />}
         notesCount={notes.length}

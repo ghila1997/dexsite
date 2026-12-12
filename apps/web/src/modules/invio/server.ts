@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { rowToDocItem } from "@/modules/documento/server";
+import { LABOR_TOTAL_SELECT, laborTotalOf } from "@/modules/documento/rows";
 import { buildClientQuote } from "@/modules/preventivo/build";
 import { PROFILE_PRICING, rowToSettings } from "@/modules/preventivo/settings";
 import { sendBlockers, type SendBlocker } from "@/modules/preventivo/summary";
@@ -31,14 +32,18 @@ export async function loadQuoteForPdf(supabase: Db, quoteId: string, now: Date):
   if (!q) return null;
 
   const [{ data: inspection }, { data: profile }, { data: itemRows }] = await Promise.all([
-    supabase.from("inspections").select("address, title, clients(name, address, tax_code, vat_number, phone, email)").eq("id", q.inspection_id).maybeSingle(),
+    supabase
+      .from("inspections")
+      .select(`address, title, ${LABOR_TOTAL_SELECT}, clients(name, address, tax_code, vat_number, phone, email)`)
+      .eq("id", q.inspection_id)
+      .maybeSingle(),
     supabase.from("profiles").select(`business_name, vat_number, phone, contact_email, address, logo_path, pdf_signature, ${PROFILE_PRICING}`).maybeSingle(),
     supabase.from("inspection_items").select("*").eq("inspection_id", q.inspection_id).order("sort_order", { ascending: true }),
   ]);
   if (!inspection) return null;
 
   const settings = rowToSettings(q, profile);
-  const quote = buildClientQuote((itemRows ?? []).map(rowToDocItem), settings);
+  const quote = buildClientQuote((itemRows ?? []).map(rowToDocItem), settings, laborTotalOf(inspection));
   const current = buildPdfData({
     quote,
     settings,

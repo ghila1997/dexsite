@@ -4,6 +4,7 @@ import { findExactMatch } from "@/modules/listino/synonyms";
 import { normalizeUnit, sameUnit } from "@/modules/listino/units";
 import { KINDS, holdsMaterial, type ItemKind } from "@/modules/listino/kind";
 import { laborUnitOf } from "@/modules/prezzi/pricing";
+import { generalLaborSum, type LaborRow } from "@/modules/prezzi/labor";
 import { canonicalRoom, knownRooms } from "./group";
 import type { DocItem, Visibility, Zone } from "./types";
 
@@ -20,6 +21,9 @@ const addSchema = z.object({
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
+  labor_qty: z.number().nonnegative().nullable().default(null),
+  labor_unit: nullableText.default(null),
+  supply_only: z.boolean().default(false),
   visibility: z.enum(["pdf", "internal"]),
   blocks_price: z.boolean(),
   linked_to: nullableText,
@@ -36,6 +40,8 @@ const updateSchema = z.object({
   room: nullableText,
   quantity: z.number().nullable(),
   unit: nullableText,
+  labor_qty: z.number().nonnegative().nullable().default(null),
+  labor_unit: nullableText.default(null),
   spoken_price: z.number().nonnegative().nullable(),
 });
 
@@ -43,6 +49,10 @@ const updateSchema = z.object({
 export const aiOutputSchema = z.object({
   add: z.array(addSchema),
   update: z.array(updateSchema),
+  labor_total: z
+    .object({ qty: z.number().nonnegative().nullable(), unit: z.string(), said: z.string().nullable().default(null) })
+    .nullable()
+    .default(null),
 });
 
 export type AiOutput = z.infer<typeof aiOutputSchema>;
@@ -65,6 +75,9 @@ export type PlannedInsert = {
   room: string | null;
   quantity: number | null;
   unit: string | null;
+  /** Tempo di lavoro della voce: null = non detto, 0 = sola fornitura. */
+  laborQty: number | null;
+  laborUnit: "ore" | "giornate" | null;
   visibility: Visibility;
   blocksPrice: boolean;
   linkedTo: LinkTarget | null;
@@ -79,15 +92,87 @@ export type PlannedInsert = {
 
 export type PlannedUpdate = {
   id: string;
-  patch: { title?: string; detail?: string; includedMaterial?: string | null; room?: string; quantity?: number; unit?: string; spokenPrice?: number };
+  patch: {
+    title?: string;
+    detail?: string;
+    includedMaterial?: string | null;
+    room?: string;
+    quantity?: number | null;
+    unit?: string | null;
+    laborQty?: number;
+    laborUnit?: "ore" | "giornate";
+    spokenPrice?: number;
+  };
 };
+
+/** Il tempo di lavoro dell'insieme detto nel vocale ("per fare tutto"), con le ore delle voci in quel momento. */
+export type PlannedLaborTotal = { qty: number; unit: "ore" | "giornate"; seenHours: number; seenDays: number };
 
 export type MergePlan = {
   inserts: PlannedInsert[];
   updates: PlannedUpdate[];
   /** Aggiornamenti dell'AI scartati perche' la riga era stata toccata a mano. */
   skippedTouched: number;
+  /** Tempo totale detto nel vocale: sostituisce la manodopera generale. null se non detto. */
+  laborTotal: PlannedLaborTotal | null;
 };
+
+/** La nota che raccoglie un tempo totale detto ma da calcolare. */
+const LABOR_NOTE: AiOutput["add"][number] = {
+  ref: "__tempo",
+  zone: "context",
+  title: "Tempo di lavoro",
+  said: null,
+  kind: null,
+  detail: null,
+  included_material: null,
+  room: null,
+  quantity: null,
+  unit: null,
+  labor_qty: null,
+  labor_unit: null,
+  supply_only: false,
+  visibility: "internal",
+  blocks_price: false,
+  linked_to: null,
+  catalog_item_id: null,
+  catalog_guess_id: null,
+  spoken_price: null,
+};
+
+/** "ore", "h", "giornate", "gg" -> "ore" | "giornate"; altro -> null. */
+export function laborUnitKey(unit: string | null | undefined): "ore" | "giornate" | null {
+  const u = laborUnitOf(unit);
+  return u === "hour" ? "ore" : u === "day" ? "giornate" : null;
+}
+
+/** Una voce "Manodopera" proposta dall'AI: non si crea mai, il suo tempo diventa il tempo totale. */
+function isLaborTitle(title: string): boolean {
+  return /^mano\s*d['’]?\s*opera\b/i.test(title.trim());
+}
+
+/**
+ * Il tempo detto per una voce, messo dove va: un tempo finito nella quantita' (ore o giornate di un lavoro o di un
+ * materiale) passa nel tempo della voce. Le spese a giornate (un noleggio) e le righe a tempo di prima restano come sono.
+ */
+function splitTime(a: { kind: string | null; quantity: number | null; unit: string | null; labor_qty: number | null; labor_unit: string | null; supply_only: boolean }) {
+  let quantity = a.quantity;
+  let unit = a.unit;
+  let laborQty = a.labor_qty;
+  let laborUnit = laborUnitKey(a.labor_unit);
+  const timeInQuantity = a.kind !== "expense" && laborUnitKey(a.unit) !== null;
+  if (timeInQuantity) {
+    if (laborQty === null && laborUnit === null) {
+      laborQty = quantity;
+      laborUnit = laborUnitKey(a.unit);
+    }
+    quantity = null;
+    unit = null;
+  }
+  if (a.supply_only) return { quantity, unit, laborQty: 0, laborUnit: null };
+  if (laborQty !== null && laborQty > 0 && laborUnit === null) laborUnit = "ore";
+  return { quantity, unit, laborQty, laborUnit };
+}
 
 const MAX_ADDS_PER_NOTE = 40;
 const SORT_STEP = 1000;
@@ -159,10 +244,25 @@ export function planMerge(
   // senza toccare quantita' e prezzo. Prima veniva scartata in silenzio e il vocale sembrava non aver fatto niente.
   const existingByKey = new Map(existing.map((i) => [rowKey(i.zone, i.title, i.room), i]));
   const saidAgain = new Map<string, string[]>();
-  for (const add of ai.add) {
+  // Il tempo dell'insieme: detto come tale, o (se l'AI sbaglia) come voce "Manodopera", che non si crea mai.
+  let totalSaid: { qty: number; unit: "ore" | "giornate" } | null = null;
+  const lt = ai.labor_total;
+  if (lt && lt.qty !== null && laborUnitKey(lt.unit)) totalSaid = { qty: lt.qty, unit: laborUnitKey(lt.unit)! };
+  // Tempo dell'insieme che richiede un conto (una settimana, "tre giorni in due"): niente numero inventato, le parole
+  // dette diventano una nota per l'artigiano, che scrivera' il totale.
+  const adds =
+    lt && lt.qty === null && lt.said?.trim()
+      ? [...ai.add, { ...LABOR_NOTE, ref: "__tempo", detail: lt.said.trim().slice(0, 200) }]
+      : ai.add;
+  for (const add of adds) {
     if (accepted.length >= MAX_ADDS_PER_NOTE) break;
     const title = add.title.trim();
     if (!title) continue;
+    if (add.zone === "items" && isLaborTitle(title)) {
+      const t = splitTime(add);
+      if (!totalSaid && t.laborQty !== null && t.laborQty > 0 && t.laborUnit) totalSaid = { qty: t.laborQty, unit: t.laborUnit };
+      continue;
+    }
     const room = canonicalRoom(rooms, add.room);
     const key = rowKey(add.zone, title, room);
     if (gone.has(removedKey(add.zone, title))) continue;
@@ -195,20 +295,21 @@ export function planMerge(
       a.zone !== "items"
         ? undefined
         : ((a.catalog_item_id ? catalogById.get(a.catalog_item_id) : undefined) ?? findExactMatch(catalog, a.title));
+    // Il tempo va nel tempo della voce, mai nella quantita' (che resta pezzi o misura).
+    const time = a.zone === "items" ? splitTime(a) : { quantity: a.quantity, unit: a.unit, laborQty: null, laborUnit: null };
     // Unita' diverse (es. "50 mq" con una voce al litro): mai abbinamento certo, solo un suggerimento da confermare,
     // altrimenti il prezzo verrebbe calcolato sull'unita' sbagliata.
-    const entry = found && sameUnit(a.unit, found.unit) ? found : undefined;
+    const entry = found && sameUnit(time.unit, found.unit) ? found : undefined;
     // Suggerimento incerto: solo se non c'e' gia' un abbinamento certo e la voce esiste.
     const guess =
       !entry && a.zone === "items" ? (found ?? (a.catalog_guess_id ? catalogById.get(a.catalog_guess_id) : undefined)) : undefined;
     // Solo unita' della lista (anche se l'AI scrivesse "sacchi" o "Mq"); sconosciuta = nessuna.
-    const unit = normalizeUnit(a.unit) ?? normalizeUnit(entry?.unit) ?? null;
+    const unit = normalizeUnit(time.unit) ?? normalizeUnit(entry?.unit) ?? null;
     const said = a.said?.trim().slice(0, 200) || null;
-    // Materiale e spesa restano tali anche a ore o a giornate (un noleggio): non diventano manodopera a tariffa.
+    // Il tipo: dal listino se abbinata, altrimenti quello proposto dall'AI (nel dubbio lavorazione). Una spesa a giornate
+    // (un noleggio) resta spesa; le voci nuove non sono mai manodopera a tempo: il tempo sta nel tempo della voce.
     const kind: ItemKind | null =
-      a.zone !== "items"
-        ? null
-        : (entry?.kind ?? (a.kind === "material" || a.kind === "expense" ? a.kind : laborUnitOf(unit) ? "labor" : (a.kind ?? "work")));
+      a.zone !== "items" ? null : (entry?.kind ?? (a.kind === "material" || a.kind === "expense" ? a.kind : laborUnitOf(unit) ? "labor" : "work"));
     const material = materialOf(kind, a.included_material, entry);
     return {
       ref: a.ref,
@@ -223,8 +324,10 @@ export function planMerge(
       includedMaterial: material.note,
       materialIncluded: material.included,
       room: a.room?.trim() || null,
-      quantity: a.quantity,
+      quantity: time.quantity,
       unit,
+      laborQty: kind === "expense" || kind === "labor" ? null : time.laborQty,
+      laborUnit: kind === "expense" || kind === "labor" ? null : time.laborUnit,
       // Le note (context) nascono private: al cliente le manda solo l'artigiano, con un tocco.
       visibility: a.zone === "context" ? "internal" : a.visibility,
       blocksPrice: a.zone === "tasks" && a.blocks_price && linkedTo !== null,
@@ -255,12 +358,31 @@ export function planMerge(
     if (u.included_material && u.included_material.trim() && row.zone === "items" && holdsMaterial(row.kind))
       patch.includedMaterial = materialNote(u.included_material);
     if (u.room && u.room.trim()) patch.room = canonicalRoom(rooms, u.room) ?? undefined;
+    // Il tempo detto per una voce va nel suo tempo, anche se l'AI lo scrive come quantita' (tranne spese e righe a tempo
+    // di prima, dove ore e giornate sono la quantita').
+    const timeRow = row.zone === "items" && row.kind !== "expense" && row.kind !== "labor";
+    let laborQty = u.labor_qty;
+    let laborUnit = laborUnitKey(u.labor_unit);
+    let quantity = u.quantity;
+    let qtyUnit = u.unit;
+    if (timeRow && laborUnitKey(u.unit)) {
+      if (laborQty === null) {
+        laborQty = quantity;
+        laborUnit = laborUnitKey(u.unit);
+      }
+      quantity = null;
+      qtyUnit = null;
+    }
+    if (timeRow && laborQty !== null) {
+      patch.laborQty = laborQty;
+      patch.laborUnit = laborUnit ?? laborUnitKey(row.laborUnit) ?? "ore";
+    }
     // Una quantita' in un'altra unita' (i litri della pittura su una tinteggiatura a mq) non tocca mai la riga:
     // cambierebbe il prezzo con un numero che non c'entra.
-    const otherUnit = !!(u.unit?.trim() && row.unit && !sameUnit(u.unit, row.unit));
+    const otherUnit = !!(qtyUnit?.trim() && row.unit && !sameUnit(qtyUnit, row.unit));
     if (!otherUnit) {
-      if (u.quantity !== null) patch.quantity = u.quantity;
-      const unit = normalizeUnit(u.unit);
+      if (quantity !== null) patch.quantity = quantity;
+      const unit = normalizeUnit(qtyUnit);
       if (unit) patch.unit = unit;
     }
     if (u.spoken_price !== null) patch.spokenPrice = u.spoken_price;
@@ -280,5 +402,21 @@ export function planMerge(
     else updates.push({ id, patch: { detail } });
   }
 
-  return { inserts, updates, skippedTouched };
+  // 4) tempo dell'insieme: con le ore delle voci come saranno dopo questo vocale, per avvisare quando ne arrivano altre
+  let laborTotal: PlannedLaborTotal | null = null;
+  if (totalSaid) {
+    const after: LaborRow[] = [
+      ...existing
+        .filter((i) => i.zone === "items" && i.visibility === "pdf" && !i.excluded)
+        .map((i) => {
+          const p = updates.find((u) => u.id === i.id)?.patch;
+          return p?.laborQty !== undefined ? { ...i, laborQty: p.laborQty, laborUnit: p.laborUnit ?? i.laborUnit } : i;
+        }),
+      ...inserts.filter((i) => i.zone === "items" && i.visibility === "pdf" && i.kind !== null).map((i) => ({ ...i, kind: i.kind! })),
+    ];
+    const sum = generalLaborSum(after);
+    laborTotal = { ...totalSaid, seenHours: sum.hours, seenDays: sum.days };
+  }
+
+  return { inserts, updates, skippedTouched, laborTotal };
 }

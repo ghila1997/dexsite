@@ -18,6 +18,8 @@ import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
 import { liveTotal, type RowDraft } from "./live-total";
+import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborTimeUnit, needsLaborTime, type LaborTotal } from "@/modules/prezzi/labor";
+import { LaborCard } from "./labor-card";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
 import { placeItem } from "./order";
 import { GestureBody, RowHandle, useRowGestures, type RowGesture, type SwipeAction } from "@/modules/aspetto/row-gestures";
@@ -50,6 +52,10 @@ type Props = {
   locked?: boolean;
   /** In cima a "Lavori" quando e' bloccato: perche' e come sbloccarlo. */
   lockedNotice?: ReactNode;
+  /** La manodopera generale scritta a mano (o detta "per fare tutto"); vuota = somma dei tempi delle voci. */
+  laborTotal?: LaborTotal;
+  /** Numero della riga Manodopera nel PDF. */
+  laborNumber?: number;
 };
 
 type Tab = Zone | "photos" | "notes";
@@ -64,7 +70,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "notes", label: "Vocali" },
 ];
 
-export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers, locked = false, lockedNotice }: Props) {
+export function DocumentView({ inspectionId, items, catalog, pricing, notes, notesCount, numbers, locked = false, lockedNotice, laborTotal = NO_LABOR_TOTAL, laborNumber }: Props) {
   const refreshData = useRefreshData();
   const [error, setError] = useState<string | null>(null);
   // Il raggruppamento e' una vista scelta dall'utente: di default nessuno.
@@ -320,6 +326,7 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
         await deleteItem(createClient(), { id: item.id, inspectionId, zone: item.zone, title: item.title });
         refreshData();
       }}
+      laborManual={isManualTotal(laborTotal)}
     />
   );
 
@@ -384,6 +391,17 @@ export function DocumentView({ inspectionId, items, catalog, pricing, notes, not
                 {renderList(rows)}
               </div>
             ) : null}
+            {zone === "items" && (
+              <LaborCard
+                inspectionId={inspectionId}
+                items={shown}
+                total={laborTotal}
+                pricing={pricing}
+                number={laborNumber}
+                locked={locked}
+                onSaved={refreshData}
+              />
+            )}
             {/* Spazio per il + in basso: l'ultima riga resta leggibile sopra il pulsante. */}
             {!(locked && zone === "items") && <div className="fab-space" aria-hidden="true" />}
             {!(locked && zone === "items") && <AddFab zone={zone} catalog={catalog} pricing={pricing} rooms={roomsOf(items.filter((i) => i.zone === "items"))} onAdd={(row) => add(zone, row)} />}
@@ -448,6 +466,8 @@ type RowProps = {
   onUnlinkCatalog: () => Promise<void>;
   /** Elimina la riga (lancia un errore leggibile se non riesce). */
   onDelete: () => Promise<void>;
+  /** La manodopera generale e' scritta a mano: le voci senza tempo non sono un problema. */
+  laborManual?: boolean;
 };
 
 const KIND: Record<Zone, string> = { items: "riga", tasks: "attività", context: "nota" };
@@ -613,7 +633,97 @@ function CatalogMenu({
   );
 }
 
-function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUpdate, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete }: RowProps) {
+/** Le voci che hanno un tempo di lavoro: lavorazioni e materiali (non spese, non manodopera a tempo di prima). */
+function hasLaborTime(kind: ItemKind): boolean {
+  return kind === "work" || kind === "material";
+}
+
+/** Il tempo sulla riga di sintesi: "1,5 ore", "posa compresa", "sola fornitura". */
+function laborFact(item: DocItem): string | null {
+  if (!hasLaborTime(item.kind)) return null;
+  if (item.laborQty === 0) return "sola fornitura";
+  if (item.laborQty === null || item.laborQty === undefined) return null;
+  const time = quantityLabel(item.laborQty, item.laborUnit === "giornate" ? "giornate" : "ore");
+  return item.laborIncluded ? `${time} di posa compresa` : `${time} di lavoro`;
+}
+
+/**
+ * Il tempo di lavoro nel pannello della riga: ore o giornate (vuoto = non detto, 0 = nessuno) e "Fornitura e posa".
+ * Sotto, dove va a finire il tempo: nella Manodopera, nel prezzo della riga, o solo nel margine (a misura col prezzo).
+ */
+function LaborFields({
+  draft,
+  kind,
+  pricing,
+  onUnit,
+  onIncluded,
+  onNone,
+}: {
+  draft: RowDraft;
+  kind: ItemKind;
+  pricing: PricingContext;
+  onUnit: (u: "ore" | "giornate") => void;
+  onIncluded: (v: boolean) => void;
+  onNone: () => void;
+}) {
+  const qty = parseDecimal(draft.laborQty ?? "");
+  const unitPrice = parseDecimal(draft.unitPrice);
+  const unit = draft.laborUnit ?? "ore";
+  const row = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
+  const bucket = qty === undefined ? "none" : laborBucket(row);
+  const amount = qty ? laborAmount(row, pricing) : null;
+  const time = qty ? quantityLabel(qty, unit) : null;
+  const note =
+    qty === undefined
+      ? "Scrivi solo numeri (es. 1,5)."
+      : qty === null
+        ? "Non indicato: scrivilo qui, oppure il totale nella riga Manodopera."
+        : qty === 0
+          ? "Nessuna manodopera: sola fornitura."
+          : bucket === "priced"
+            ? `${time}: già pagati nel prezzo a misura, contano solo per il margine.`
+            : amount === null
+              ? `Tariffa a ${unit === "ore" ? "ora" : "giornata"} non impostata (Impostazioni › Tariffe e ricarichi).`
+              : bucket === "row"
+                ? `${time} nel prezzo della riga: ${formatEuro(amount)}.`
+                : `${time} vanno nella riga Manodopera: ${formatEuro(amount)}.`;
+  return (
+    <div className="stack-xs labor-fields">
+      <div className="fields three">
+        <label>
+          Tempo di lavoro
+          <input name="labor_qty" inputMode="decimal" defaultValue={draft.laborQty ?? ""} placeholder="non indicato" />
+        </label>
+        <div className="stack-xs">
+          <span className="field-label">In</span>
+          <div className="seg" role="group" aria-label="Unità del tempo">
+            {(["ore", "giornate"] as const).map((u) => (
+              <button key={u} type="button" aria-pressed={unit === u} onClick={() => onUnit(u)}>
+                {u === "ore" ? "Ore" : "Giornate"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="stack-xs">
+          <span className="field-label">&nbsp;</span>
+          <button type="button" className="btn small ghost" onClick={onNone} aria-pressed={qty === 0}>
+            Nessuno
+          </button>
+        </div>
+      </div>
+      <p className={qty === undefined ? "conto missing" : "conto"}>{note}</p>
+      <label className="switch-row">
+        <span className="stack-sm">
+          <span>{kind === "material" ? "Fornitura e posa" : "Manodopera compresa"}</span>
+          <span className="muted small-note">Il tempo entra nel prezzo di questa riga, non nella Manodopera</span>
+        </span>
+        <input type="checkbox" className="switch" checked={!!draft.laborIncluded} onChange={(e) => onIncluded(e.target.checked)} />
+      </label>
+    </div>
+  );
+}
+
+function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUpdate, onLinkCatalog, onSaveToCatalog, onUpdateCatalog, onUnlinkCatalog, onDelete, laborManual = false }: RowProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toCatalog, setToCatalog] = useState(false);
@@ -648,6 +758,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       unit: normalizeUnit(item.unit) ?? "",
       unitPrice: showNum(item.unitPrice),
       materialCost: holdsMaterial(item.kind) ? "" : showNum(item.materialCost),
+      laborQty: showNum(item.laborQty ?? null),
+      laborUnit: item.laborUnit === "giornate" ? "giornate" : "ore",
+      laborIncluded: item.laborIncluded ?? false,
     };
     setDraft(first);
     setStart({ draft: first, withMaterial: item.materialIncluded });
@@ -658,7 +771,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   function edited(e: FormEvent<HTMLFormElement>) {
     setDirty(true);
     const t = e.target as HTMLInputElement;
-    const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost" } as const)[t.name as "quantity"];
+    const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost", labor_qty: "laborQty" } as const)[t.name as "quantity"];
     if (key) setDraft((d) => (d ? { ...d, [key]: t.value } : d));
   }
 
@@ -682,8 +795,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     const quantity = parseDecimal(String(f.get("quantity") ?? ""));
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
     const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
-    if ([quantity, unitPrice, typedCost].includes(undefined)) {
-      return setError("Quantità, prezzo e costo non validi (es. 12,50).");
+    const laborQty = parseDecimal(String(f.get("labor_qty") ?? ""));
+    if ([quantity, unitPrice, typedCost, laborQty].includes(undefined)) {
+      return setError("Quantità, prezzo, costo e tempo non validi (es. 12,50).");
     }
     const unit = normalizeUnit(String(f.get("unit") ?? ""));
     const kind = draft?.kind ?? item.kind;
@@ -727,6 +841,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
             unit_price: unitPrice ?? null,
             material_cost: materialCost,
             ...(kind !== item.kind ? { kind } : {}),
+            // Il tempo di lavoro: solo su lavorazioni e materiali (spese e manodopera a tempo di prima si pagano da sole).
+            ...(hasLaborTime(kind)
+              ? {
+                  labor_qty: laborQty ?? null,
+                  labor_unit: laborQty === null || laborQty === undefined ? null : (draft?.laborUnit ?? "ore"),
+                  labor_included: draft?.laborIncluded ?? false,
+                }
+              : { labor_qty: null, labor_unit: null, labor_included: false }),
             // Materiale e spesa non comprendono materiale.
             ...(holdsMaterial(kind)
               ? { material_included: withMaterial, included_material: includedMaterial }
@@ -806,6 +928,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   else if (qty) facts.push(qty);
   // Manodopera senza ore: la tariffa c'e', si vede; l'avviso sotto dice cosa manca.
   else if (each && figures.source === "rate") facts.push(each);
+  const time = isItem ? laborFact(item) : null;
+  if (time) facts.push(time);
   if (item.room) facts.push(item.room);
   const due = item.zone === "tasks" ? dueLabel(item.dueDate ?? null, item.dueTime ?? null, romeDay(new Date())) : null;
   if (due) facts.push(due);
@@ -820,6 +944,10 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   if (isItem && !item.excluded && isBelowCost(item, figures.price)) warns.push("sotto il costo");
   // Materiale rivenduto al prezzo d'acquisto perche' manca il ricarico: margine zero, da notare.
   if (isItem && !item.excluded && figures.source === "markup" && !pricing.markup) warns.push("senza ricarico");
+  // Il tempo: dimenticato (con la manodopera automatica), o "Fornitura e posa" che non ha la posa.
+  if (isItem && !item.excluded && item.visibility === "pdf" && !laborManual && needsLaborTime(item) && !item.laborIncluded) warns.push("tempo non indicato");
+  if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) !== "row" && hasLaborTime(item.kind)) warns.push("fornitura e posa senza tempo");
+  if (isItem && figures.laborRateMissing) warns.push(`manca la tariffa a ${LABOR_UNIT_PER[laborTimeUnit(item)]}`);
 
   const moreActions: Action[] = [
     ...(isItem
@@ -904,7 +1032,13 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
           </span>
           {isItem && (
             <span className="row-amount num">
-              {figures.revenue !== null ? formatEuro(figures.revenue) : <span className="warn-text">senza prezzo</span>}
+              {figures.revenue !== null ? (
+                formatEuro(figures.revenue)
+              ) : item.kind === "work" && laborBucket(item) === "general" ? (
+                <span className="muted">in manodopera</span>
+              ) : (
+                <span className="warn-text">senza prezzo</span>
+              )}
             </span>
           )}
         </button>
@@ -1060,6 +1194,27 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   <p className={live.missing ? "conto missing num" : "conto num"}>
                     {live.formula}
                   </p>
+                )}
+                {draft && hasLaborTime(kind) && (
+                  <LaborFields
+                    draft={draft}
+                    kind={kind}
+                    pricing={pricing}
+                    onUnit={(u) => {
+                      setDraft((d) => (d ? { ...d, laborUnit: u } : d));
+                      setDirty(true);
+                    }}
+                    onIncluded={(v) => {
+                      setDraft((d) => (d ? { ...d, laborIncluded: v } : d));
+                      setDirty(true);
+                    }}
+                    onNone={() => {
+                      const input = formRef.current?.elements.namedItem("labor_qty");
+                      if (input instanceof HTMLInputElement) input.value = "0";
+                      setDraft((d) => (d ? { ...d, laborQty: "0", laborIncluded: false } : d));
+                      setDirty(true);
+                    }}
+                  />
                 )}
                 {holdsMaterial(kind) && (
                   <>
