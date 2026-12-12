@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/browser";
 import { clearStoredTheme } from "@/modules/aspetto/boot";
 import { Icon } from "@/modules/aspetto/icons";
 import { idbBackend } from "@/modules/memoria/idb-backend";
+import { clearOfflinePages } from "@/modules/memoria/offline";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -14,6 +15,8 @@ export function LogoutButton() {
     clearStoredTheme();
     // ...ne' i suoi dati salvati nel telefono.
     await idbBackend.del().catch(() => undefined);
+    // ...ne' le sue schermate salvate per aprire l'app senza rete.
+    await clearOfflinePages().catch(() => undefined);
     document.documentElement.removeAttribute("style");
     router.replace("/login");
     router.refresh();

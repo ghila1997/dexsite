@@ -7,7 +7,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  *
  * `CAP_URL` serve solo per le prove su un'anteprima del branch; la build per gli store usa sempre app.dexsite.it.
  */
-const url = process.env.CAP_URL ?? "https://app.dexsite.it";
+const url = process.env.CAP_URL ?? "https://app.dexsite.it/app";
 
 const config: CapacitorConfig = {
   appId: "it.dexsite.app",
@@ -24,6 +24,9 @@ const config: CapacitorConfig = {
   },
   ios: {
     contentInset: "never",
+    // Su iPhone il service worker (apertura senza rete) funziona solo per i domini dichiarati dell'app
+    // (WKAppBoundDomains in Info.plist, scritto da codemagic.yaml con l'host di CAP_URL).
+    limitsNavigationsToAppBoundDomains: true,
   },
   plugins: {
     SplashScreen: {

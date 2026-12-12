@@ -24,7 +24,7 @@
 <script src="app-url.js"></script>
 <script>
   // Pagina mostrata dall'app quando il sito non si apre (server.errorPath in capacitor.config.ts).
-  var url = window.DEXSITE_URL || "https://app.dexsite.it";
+  var url = window.DEXSITE_URL || "https://app.dexsite.it/app";
   function retry() { window.location.replace(url); }
   document.getElementById("retry").addEventListener("click", retry);
   window.addEventListener("online", retry);

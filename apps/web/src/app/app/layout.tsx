@@ -7,6 +7,7 @@ import { ReturningMark } from "@/modules/auth/returning";
 import { ErrorCatcher } from "@/modules/pareri/catcher";
 import { FeedbackHost } from "@/modules/pareri/feedback-host";
 import { MemoryProvider } from "@/modules/memoria/provider";
+import { OfflineRegister } from "@/modules/memoria/offline-register";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -27,6 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Suspense>
       <FeedbackHost />
       <ReturningMark />
+      <OfflineRegister />
     </MemoryProvider>
   );
 }

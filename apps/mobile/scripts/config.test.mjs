@@ -23,7 +23,7 @@ test("l'app apre app.dexsite.it, salvo CAP_URL per le prove", async () => {
   const { default: config } = await import(`../capacitor.config.ts?${Date.now()}`);
   assert.equal(config.appId, "it.dexsite.app");
   assert.equal(config.appName, "Dexsite");
-  assert.equal(config.server.url, "https://app.dexsite.it");
+  assert.equal(config.server.url, "https://app.dexsite.it/app");
   assert.equal(config.server.errorPath, "offline.html");
   assert.equal(config.server.cleartext, undefined);
 });

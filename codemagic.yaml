@@ -29,7 +29,7 @@ workflows:
         bundle_identifier: it.dexsite.app
       vars:
         # Le prove allo STOP 2 possono aprire un'anteprima del branch: altrimenti app.dexsite.it.
-        CAP_URL: https://app.dexsite.it
+        CAP_URL: https://app.dexsite.it/app
     scripts:
       - name: Installa le dipendenze
         script: cd apps/mobile && npm ci
@@ -46,6 +46,10 @@ workflows:
           # Vocali a schermo bloccato o con un'altra app aperta.
           $PB -c "Add :UIBackgroundModes array" "$PLIST"
           $PB -c "Add :UIBackgroundModes: string audio" "$PLIST"
+          # Dominio dell'app: senza, su iPhone il service worker (apertura senza rete) non parte.
+          APP_HOST=$(node -e "console.log(new URL(process.env.CAP_URL).host)")
+          $PB -c "Add :WKAppBoundDomains array" "$PLIST"
+          $PB -c "Add :WKAppBoundDomains: string $APP_HOST" "$PLIST"
           # Nessuna cifratura propria oltre a https: evita la domanda sull'esportazione a ogni build.
           $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
           $PB -c "Set :CFBundleShortVersionString 1.0.0" "$PLIST"
