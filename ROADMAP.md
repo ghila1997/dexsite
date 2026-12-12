@@ -35,6 +35,7 @@
 
 - Raggruppa per ambiente o nessuno; per ogni gruppo "mostra solo il totale" sì/no; un'aliquota IVA per preventivo; note compreso/escluso e condizioni; voci escluse fuori dal totale.
 - Prezzi (decisioni 2026-12-06; dal 2026-12-07 ricarico, tariffe e arrotondamento stanno solo nel profilo): ricarico materiali in % e tariffe per preventivo (copiate dal profilo); tariffe al cliente a ora e a giornata, indipendenti, scelte dall'unità della riga; il tempo detto va sulla riga del lavoro (o su una riga "Manodopera" se detto per tutto il lavoro), senza conti fatti dall'AI; prezzo calcolato sulle righe senza prezzo scritto (tariffa, oppure acquisto + ricarico), arrotondamento a scelta (centesimo, 10 centesimi, euro); prezzi scritti fissi. Costo orario facoltativo con spiegazione, senza avvisi se manca. Scheda e preventivo con gli stessi totali. Prova dell'estrazione con l'AI vera (`npm run eval:ai`).
+- Manodopera calcolata (2026-12-12, [decisione](DECISIONS.md)): il tempo sta sulle voci e l'app fa una sola riga Manodopera alla tariffa a ora (giornata = 8 ore, settimana = 5 giornate, mese = 20); totale scritto a mano o detto a voce che vince sulla somma; manodopera della voce Solo fornitura / A parte / Inclusa; scheda della voce in una pagina con i numeri in celle ([preventivo](docs/preventivo/README.md#manodopera-calcolata)).
 - **Finito quando**: dal sopralluogo ottengo il preventivo come lo vedrà il cliente, con totali corretti
 
 ## Tappa 6b — Aspetto e interfaccia ✅ (2026-12-08)
