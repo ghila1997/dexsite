@@ -39,13 +39,23 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
-    name: "settimana: non convertita",
+    name: "settimana: 5 giornate",
     transcript: "L'imbiancatura delle tre camere la faccio in una settimana.",
     check: (out) => {
-      if (out.labor_total) return out.labor_total.qty === null ? null : `settimana convertita nel totale: ${describe(out)}`;
+      const ok = (qty: number | null, unit: string | null) => (qty === 5 && unit === "giornate") || (qty === 40 && unit === "ore");
+      if (out.labor_total) return ok(out.labor_total.qty, out.labor_total.unit) ? null : `settimana non a 5 giornate nel totale: ${describe(out)}`;
       const t = timed(out);
-      if (t.length !== 1) return `atteso 1 tempo da completare: ${describe(out)}`;
-      return t[0].labor_qty === null ? null : `settimana convertita in ${t[0].labor_qty}: ${describe(out)}`;
+      if (t.length !== 1) return `atteso 1 tempo: ${describe(out)}`;
+      return ok(t[0].labor_qty, t[0].labor_unit) ? null : `settimana non a 5 giornate: ${describe(out)}`;
+    },
+  },
+  {
+    name: "giorni e ore insieme: tutto in ore",
+    transcript: "Per rifare l'impianto del bagno ci vogliono un giorno e quattro ore.",
+    check: (out) => {
+      const t = timed(out);
+      const q = out.labor_total ? [out.labor_total.qty, out.labor_total.unit] : t.length === 1 ? [t[0].labor_qty, t[0].labor_unit] : null;
+      return q && q[0] === 12 && q[1] === "ore" ? null : `atteso 12 ore: ${describe(out)}`;
     },
   },
   {
@@ -160,7 +170,7 @@ export const EVAL_CASES: EvalCase[] = [
     transcript: "Il cliente non ha ancora scelto il colore delle pareti, devo mandargli i campioni prima di fare il prezzo della pittura.",
     check: (out) => {
       const task = out.add.find((a) => a.zone === "tasks" && a.blocks_price);
-      if (!task || !task.linked_to) return "manca l'attività che blocca il prezzo";
+      if (!task || !task.linked_to) return `manca l'attività che blocca il prezzo: ${JSON.stringify(out.add.map((a) => [a.zone, a.title, a.blocks_price, a.linked_to, a.ref]))}`;
       return null;
     },
   },

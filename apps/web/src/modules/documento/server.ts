@@ -193,7 +193,6 @@ export function buildProcessDeps(supabase: SupabaseClient<Database>, env: Server
             labor_total_unit: t.unit,
             labor_total_price: null,
             labor_seen_hours: t.seenHours,
-            labor_seen_days: t.seenDays,
           })
           .eq("id", note.inspectionId);
         if (error) throw new Error("Aggiornamento della manodopera non riuscito");

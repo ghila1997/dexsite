@@ -23,7 +23,7 @@ export type RowFigures = {
   laborKind: LaborUnit | null;
   /** Importo del tempo della voce dentro il suo prezzo ("Fornitura e posa"); null altrimenti o senza tariffa. */
   laborInRow: number | null;
-  /** "Fornitura e posa" con il tempo ma senza la tariffa della sua unita': il prezzo della riga non e' completo. */
+  /** "Fornitura e posa" con il tempo ma senza la tariffa a ora: il prezzo della riga non e' completo. */
   laborRateMissing: boolean;
 };
 

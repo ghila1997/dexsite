@@ -289,7 +289,7 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
       "n",
     );
     expect(plan.inserts.map((i) => i.title)).toEqual(["Sostituzione rubinetto"]);
-    expect(plan.laborTotal).toEqual({ qty: 3, unit: "giornate", seenHours: 2, seenDays: 0 });
+    expect(plan.laborTotal).toEqual({ qty: 3, unit: "giornate", seenHours: 2 });
   });
   it("tempo per tutto: diventa il totale, con le ore delle voci in quel momento", () => {
     const existing = item({ id: "e1", title: "Quadro", kind: "material", laborQty: 1, laborUnit: "ore" });
@@ -298,17 +298,17 @@ describe("planMerge: il tempo di lavoro sta nel tempo della voce (decisione 2026
       parseAiOutput({ add: [{ ...emptyAdd, title: "Tracce", kind: "work" }], update: [], labor_total: { qty: 2, unit: "giornate" } }),
       "n",
     );
-    expect(plan.laborTotal).toEqual({ qty: 2, unit: "giornate", seenHours: 1, seenDays: 0 });
+    expect(plan.laborTotal).toEqual({ qty: 2, unit: "giornate", seenHours: 1 });
     expect(plan.inserts[0].laborQty).toBeNull();
   });
-  it("tempo per tutto che richiede un conto (una settimana): nessun numero, le parole in una nota", () => {
+  it("tempo per tutto che richiede un conto (un mese): nessun numero, le parole in una nota", () => {
     const plan = planMerge(
       [],
-      parseAiOutput({ add: [], update: [], labor_total: { qty: null, unit: "giornate", said: "in tutto una settimana" } }),
+      parseAiOutput({ add: [], update: [], labor_total: { qty: null, unit: "giornate", said: "in tutto un mese" } }),
       "n",
     );
     expect(plan.laborTotal).toBeNull();
-    expect(plan.inserts).toMatchObject([{ zone: "context", title: "Tempo di lavoro", detail: "in tutto una settimana", visibility: "internal" }]);
+    expect(plan.inserts).toMatchObject([{ zone: "context", title: "Tempo di lavoro", detail: "in tutto un mese", visibility: "internal" }]);
   });
   it("sola fornitura: tempo 0 (nessuna manodopera), anche se l'AI scrive un tempo", () => {
     const plan = planMerge(

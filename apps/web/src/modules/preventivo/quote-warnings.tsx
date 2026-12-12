@@ -104,14 +104,7 @@ function Warnings({ inspectionId, warnings, startOpen, count }: { inspectionId: 
         )}
         {warnings.laborAdded && (
           <li>
-            Un vocale ha aggiunto{" "}
-            {[
-              warnings.laborAdded.days > 0 ? quantityLabel(warnings.laborAdded.days, "giornate") : null,
-              warnings.laborAdded.hours > 0 ? quantityLabel(warnings.laborAdded.hours, "ore") : null,
-            ]
-              .filter(Boolean)
-              .join(" e ")}{" "}
-            di lavoro dopo il totale che hai scritto: controlla la riga Manodopera.
+            Un vocale ha aggiunto {quantityLabel(warnings.laborAdded, "ore")} di lavoro dopo il totale che hai scritto: controlla la riga Manodopera.
           </li>
         )}
         {warnings.includedNoTime?.map((m) => (

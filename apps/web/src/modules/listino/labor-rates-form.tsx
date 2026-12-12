@@ -16,9 +16,9 @@ const ROUNDING_LABELS: Record<Rounding, string> = { cent: "Al centesimo", ten_ce
 const show = (n: number | null) => (n !== null ? String(n).replace(".", ",") : "");
 
 /**
- * I prezzi del listino: ricarico sui materiali, arrotondamento, due tariffe al cliente (a ora e a giornata) e,
- * facoltativo, quanto costa un'ora all'artigiano. Valgono per tutti i preventivi non ancora inviati;
- * il costo serve solo per il margine.
+ * I prezzi del listino: ricarico sui materiali, arrotondamento, la tariffa a ora al cliente (una giornata = 8 ore,
+ * decisione 2026-12-12) e, facoltativo, quanto costa un'ora all'artigiano. Valgono per tutti i preventivi non ancora
+ * inviati; il costo serve solo per il margine. La tariffa a giornata di prima resta salvata per le righe vecchie.
  */
 export function LaborRatesForm({ ownerId, initial }: Props) {
   const refreshData = useRefreshData();
@@ -30,16 +30,15 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
     setMessage(null);
     const f = new FormData(e.currentTarget);
     const hourly = parseDecimal(String(f.get("hourly_rate") ?? ""));
-    const daily = parseDecimal(String(f.get("daily_rate") ?? ""));
     const cost = parseDecimal(String(f.get("hourly_cost") ?? ""));
     const markup = parseDecimal(String(f.get("markup") ?? ""));
-    if (hourly === undefined || daily === undefined || cost === undefined || markup === undefined) {
+    if (hourly === undefined || cost === undefined || markup === undefined) {
       return setMessage({ ok: false, text: "Valori non validi (es. 40 o 32,50)." });
     }
     if (markup !== null && markup > 1000) return setMessage({ ok: false, text: "Ricarico non valido: indica una percentuale (es. 20 o 25,5)." });
     const { error } = await createClient()
       .from("profiles")
-      .update({ hourly_rate: hourly, daily_rate: daily, hourly_cost: cost, default_markup: markup, price_rounding: rounding })
+      .update({ hourly_rate: hourly, hourly_cost: cost, default_markup: markup, price_rounding: rounding })
       .eq("owner_id", ownerId);
     if (error) return setMessage({ ok: false, text: "Impossibile salvare. Riprova." });
     setMessage({ ok: true, text: "Salvato. Si applica ai preventivi non ancora inviati." });
@@ -63,18 +62,13 @@ export function LaborRatesForm({ ownerId, initial }: Props) {
           ))}
         </div>
       </div>
-      <div className="row">
-        <label>
-          Tariffa a ora (€)
-          <input name="hourly_rate" inputMode="decimal" defaultValue={show(initial.hourlyRate)} placeholder="es. 40" />
-        </label>
-        <label>
-          Tariffa a giornata (€)
-          <input name="daily_rate" inputMode="decimal" defaultValue={show(initial.dailyRate)} placeholder="es. 250" />
-        </label>
-      </div>
+      <label>
+        Tariffa a ora (€)
+        <input name="hourly_rate" inputMode="decimal" defaultValue={show(initial.hourlyRate)} placeholder="es. 40" />
+      </label>
       <span className="muted">
-        Tariffe di vendita, facoltative. Ricarico, arrotondamento e tariffe si applicano ai preventivi non ancora inviati.
+        Tariffa di vendita della manodopera. Una giornata conta 8 ore, una settimana 5 giornate. Ricarico, arrotondamento e
+        tariffa si applicano ai preventivi non ancora inviati.
       </span>
 
       <label htmlFor="hourly-cost">Costo orario (€, facoltativo)</label>

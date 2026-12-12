@@ -9,8 +9,7 @@ import {
   laborAddedSince,
   laborBucket,
   laborHoursForCost,
-  laborLines,
-  laborTimeUnit,
+  laborLine as laborLineOf,
   needsLaborTime,
   type LaborLine,
   type LaborTotal,
@@ -88,7 +87,7 @@ export const LABOR_GROUP_KEY = "manodopera";
 
 function laborLine(l: LaborLine, key: string, showPrice: boolean): ClientLine {
   return {
-    id: `manodopera:${key}:${l.unit ?? "corpo"}`,
+    id: `manodopera:${key}`,
     title: LABOR_TITLE,
     detail: null,
     quantity: l.qty,
@@ -116,7 +115,7 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings, labo
   const included = visible.filter((i) => !i.excluded && figures.get(i.id)!.qty !== null);
 
   const manual = isManualTotal(laborTotal);
-  type RawGroup = { key: string; label: string | null; rows: DocItem[]; labor: LaborLine[] };
+  type RawGroup = { key: string; label: string | null; rows: DocItem[]; labor: LaborLine | null };
   const rawGroups: RawGroup[] = (
     settings.groupMode === "room"
       ? groupByRoom(included).map((g) => ({ key: g.key, label: g.label as string | null, rows: g.items }))
@@ -125,15 +124,15 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings, labo
         : included.length > 0
         ? [{ key: ALL_KEY, label: null, rows: included }]
         : []
-  ).map((g) => ({ ...g, labor: [] }));
+  ).map((g) => ({ ...g, labor: null }));
 
   // La riga "Manodopera": la somma dei tempi delle voci (o il totale scritto). Dove va: in fondo all'elenco; con le
   // righe divise per tipo nei Lavori; per ambiente in ogni ambiente la sua (il totale scritto non si divide: gruppo a parte).
-  const allLabor = laborLines(included, laborTotal, ctx);
-  if (allLabor.length > 0) {
+  const allLabor = laborLineOf(included, laborTotal, ctx);
+  if (allLabor) {
     if (settings.groupMode === "room") {
       if (manual) rawGroups.push({ key: LABOR_GROUP_KEY, label: LABOR_TITLE, rows: [], labor: allLabor });
-      else for (const g of rawGroups) g.labor = laborLines(g.rows, null, ctx);
+      else for (const g of rawGroups) g.labor = laborLineOf(g.rows, null, ctx);
     } else {
       const key = settings.groupMode === "kind" ? KIND_GROUPS[0].key : ALL_KEY;
       const label = settings.groupMode === "kind" ? KIND_GROUPS[0].label : null;
@@ -160,7 +159,7 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings, labo
   const byGroup = settings.groupSettings[GROUPS_KEY]?.totalOnly ?? false;
   const groups: ClientGroup[] = rawGroups.map((g) => {
     const totalOnly = finalOnly || (settings.groupSettings[g.key]?.totalOnly ?? byGroup);
-    const lines = [...g.rows.map((r) => toLine(r, !totalOnly, ctx)), ...g.labor.map((l) => laborLine(l, g.key, !totalOnly))];
+    const lines = [...g.rows.map((r) => toLine(r, !totalOnly, ctx)), ...(g.labor ? [laborLine(g.labor, g.key, !totalOnly)] : [])];
     const total = round2(lines.reduce((s, l) => s + (l.amount ?? 0), 0));
     return { key: g.key, label: g.label, totalOnly, showTotal: !finalOnly, lines, notes: notesByKey.get(g.key) ?? [], total };
   });
@@ -205,10 +204,10 @@ export function buildClientQuote(items: DocItem[], settings: QuoteSettings, labo
         ...included.flatMap((i) => {
           const f = figures.get(i.id)!;
           if (f.price === null && f.laborKind) return [{ id: i.id, title: i.title, kind: f.laborKind }];
-          if (f.laborRateMissing) return [{ id: i.id, title: i.title, kind: laborTimeUnit(i) }];
+          if (f.laborRateMissing) return [{ id: i.id, title: i.title, kind: "hour" as const }];
           return [];
         }),
-        ...allLabor.filter((l) => l.amount === null && l.laborUnit).map((l) => ({ id: LABOR_GROUP_KEY, title: LABOR_TITLE, kind: l.laborUnit! })),
+        ...(allLabor && allLabor.amount === null ? [{ id: LABOR_GROUP_KEY, title: LABOR_TITLE, kind: "hour" as const }] : []),
       ],
       blockingTasks,
       internalPriced: voci
@@ -235,10 +234,9 @@ export function laborWarnings(
 ): Pick<ClientQuote["warnings"], "laborMissing" | "noLabor" | "laborAdded" | "includedNoTime"> {
   const manual = isManualTotal(laborTotal);
   const missing = manual ? [] : included.filter(needsLaborTime).filter((i) => !i.laborIncluded);
-  const sum = generalLaborSum(included);
   const anyTime =
     manual ||
-    sum.hours + sum.days > 0 ||
+    generalLaborSum(included) > 0 ||
     included.some((i) => laborBucket(i) === "row" || laborBucket(i) === "priced" || rowFiguresLabor(i));
   return {
     laborMissing: anyTime ? missing.map((i) => ({ id: i.id, title: i.title })) : [],

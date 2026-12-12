@@ -18,7 +18,7 @@ import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
 import { liveTotal, type RowDraft } from "./live-total";
-import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborTimeUnit, needsLaborTime, type LaborTotal } from "@/modules/prezzi/labor";
+import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, needsLaborTime, type LaborTotal } from "@/modules/prezzi/labor";
 import { LaborCard } from "./labor-card";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
 import { placeItem } from "./order";
@@ -672,7 +672,9 @@ function LaborFields({
   const row = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
   const bucket = qty === undefined ? "none" : laborBucket(row);
   const amount = qty ? laborAmount(row, pricing) : null;
-  const time = qty ? quantityLabel(qty, unit) : null;
+  // Le giornate contano 8 ore: si dice quante ore sono.
+  const hours = qty ? laborHours(row) : null;
+  const time = qty ? (unit === "giornate" ? `${quantityLabel(qty, "giornate")} (${quantityLabel(hours!, "ore")})` : quantityLabel(qty, "ore")) : null;
   const note =
     qty === undefined
       ? "Scrivi solo numeri (es. 1,5)."
@@ -683,7 +685,7 @@ function LaborFields({
           : bucket === "priced"
             ? `${time}: già pagati nel prezzo a misura, contano solo per il margine.`
             : amount === null
-              ? `Tariffa a ${unit === "ore" ? "ora" : "giornata"} non impostata (Impostazioni › Tariffe e ricarichi).`
+              ? "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi)."
               : bucket === "row"
                 ? `${time} nel prezzo della riga: ${formatEuro(amount)}.`
                 : `${time} vanno nella riga Manodopera: ${formatEuro(amount)}.`;
@@ -947,7 +949,7 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   // Il tempo: dimenticato (con la manodopera automatica), o "Fornitura e posa" che non ha la posa.
   if (isItem && !item.excluded && item.visibility === "pdf" && !laborManual && needsLaborTime(item) && !item.laborIncluded) warns.push("tempo non indicato");
   if (isItem && !item.excluded && item.laborIncluded && laborBucket(item) !== "row" && hasLaborTime(item.kind)) warns.push("fornitura e posa senza tempo");
-  if (isItem && figures.laborRateMissing) warns.push(`manca la tariffa a ${LABOR_UNIT_PER[laborTimeUnit(item)]}`);
+  if (isItem && figures.laborRateMissing) warns.push("manca la tariffa a ora");
 
   const moreActions: Action[] = [
     ...(isItem
@@ -1152,7 +1154,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     <button type="button" className="chip-btn" aria-pressed={kind === "work"} onClick={() => chooseCount(null)}>
                       A misura
                     </button>
-                    {(["ore", "giornate"] as const).map((u) => (
+                    {/* Una sola tariffa, a ora: "A giornate" resta solo sulle righe di prima che lo usano. */}
+                    {(item.kind === "labor" && laborUnitOf(item.unit) === "day" ? (["ore", "giornate"] as const) : (["ore"] as const)).map((u) => (
                       <button key={u} type="button" className="chip-btn" aria-pressed={kind === "labor" && laborUnitOf(draft?.unit) === laborUnitOf(u)} onClick={() => chooseCount(u)}>
                         {u === "ore" ? "A ore" : "A giornate"}
                       </button>

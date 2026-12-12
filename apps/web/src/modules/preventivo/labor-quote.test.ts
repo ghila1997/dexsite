@@ -123,7 +123,7 @@ describe("Fornitura e posa (tempo dentro il prezzo della voce)", () => {
 
 describe("Manodopera generale scritta a mano", () => {
   it("il totale in ore vince sulla somma delle voci (la comprende, non si somma)", () => {
-    const q = buildClientQuote([faretti(), prese()], settings(), total({ qty: 6, unit: "ore", seenHours: 1.5, seenDays: 0 }));
+    const q = buildClientQuote([faretti(), prese()], settings(), total({ qty: 6, unit: "ore", seenHours: 1.5 }));
     const labor = lines(q).filter((l) => l.labor);
     expect(labor).toHaveLength(1);
     expect(labor[0]).toMatchObject({ quantity: 6, amount: 180 });
@@ -133,7 +133,7 @@ describe("Manodopera generale scritta a mano", () => {
 
   it("scritto in euro: riga a corpo, e le ore per il margine si ricavano dalla tariffa", () => {
     const rows = [faretti(), prese()];
-    const q = buildClientQuote(rows, settings(), total({ price: 300, seenHours: 1.5, seenDays: 0 }));
+    const q = buildClientQuote(rows, settings(), total({ price: 300, seenHours: 1.5 }));
     expect(lines(q).find((l) => l.labor)).toMatchObject({ quantity: null, unit: null, unitPrice: 300, amount: 300 });
     expect(q.laborCostHours).toBe(10);
     const t = internalTotals(rows, q, 15);
@@ -143,7 +143,7 @@ describe("Manodopera generale scritta a mano", () => {
 
   it("scritto in euro senza tariffa a ora: le ore non si sanno, margine da completare", () => {
     const rows = [faretti(), prese()];
-    const q = buildClientQuote(rows, settings({ hourlyRate: null }), total({ price: 300, seenHours: 1.5, seenDays: 0 }));
+    const q = buildClientQuote(rows, settings({ hourlyRate: null }), total({ price: 300, seenHours: 1.5 }));
     expect(q.laborCostHours).toBeNull();
     expect(internalTotals(rows, q, 15).laborWithoutCost).toBe(true);
   });
@@ -152,20 +152,28 @@ describe("Manodopera generale scritta a mano", () => {
     const q = buildClientQuote(
       [faretti({ laborQty: 2, laborUnit: "ore" }), prese()],
       settings(),
-      total({ qty: 6, unit: "ore", seenHours: 1.5, seenDays: 0 }),
+      total({ qty: 6, unit: "ore", seenHours: 1.5 }),
     );
-    expect(q.warnings.laborAdded).toEqual({ hours: 2, days: 0 });
+    expect(q.warnings.laborAdded).toBe(2);
     expect(lines(q).find((l) => l.labor)!.quantity).toBe(6);
   });
 });
 
 describe("ore e giornate, viste del preventivo", () => {
-  it("ore e giornate mischiate: due righe, ognuna con la sua tariffa, mai convertite", () => {
+  it("ore e giornate: una giornata conta 8 ore, una sola riga alla tariffa a ora", () => {
     const q = buildClientQuote([faretti({ laborQty: 1, laborUnit: "giornate" }), prese()], settings());
-    expect(lines(q).filter((l) => l.labor).map((l) => [l.quantity, l.unit, l.amount])).toEqual([
-      [1, "giornate", 200],
-      [1.5, "ore", 45],
-    ]);
+    expect(lines(q).filter((l) => l.labor).map((l) => [l.quantity, l.unit, l.amount])).toEqual([[9.5, "ore", 285]]);
+  });
+
+  it("la tariffa a giornata non conta per la manodopera calcolata", () => {
+    const q = buildClientQuote([faretti({ laborQty: 2, laborUnit: "giornate" })], settings({ dailyRate: null }));
+    expect(lines(q).find((l) => l.labor)!.amount).toBe(480);
+  });
+
+  it("totale scritto in giornate: diventa ore", () => {
+    const q = buildClientQuote([faretti(), prese()], settings(), total({ qty: 2, unit: "giornate", seenHours: 1.5 }));
+    expect(lines(q).find((l) => l.labor)!.quantity).toBe(16);
+    expect(q.total).toBeGreaterThan(0);
   });
 
   it("per ambiente: ogni stanza ha la sua manodopera", () => {
@@ -175,7 +183,7 @@ describe("ore e giornate, viste del preventivo", () => {
   });
 
   it("per ambiente con il totale scritto: un gruppo Manodopera a parte", () => {
-    const q = buildClientQuote([faretti(), prese()], settings({ groupMode: "room" }), total({ qty: 4, unit: "ore", seenHours: 1.5, seenDays: 0 }));
+    const q = buildClientQuote([faretti(), prese()], settings({ groupMode: "room" }), total({ qty: 4, unit: "ore", seenHours: 1.5 }));
     expect(q.groups.at(-1)).toMatchObject({ label: "Manodopera", total: 120 });
   });
 

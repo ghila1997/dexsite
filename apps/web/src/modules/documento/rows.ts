@@ -43,14 +43,13 @@ export function rowToDocItem(r: Row): DocItem {
 }
 
 /** Le colonne della manodopera generale sul sopralluogo. */
-export const LABOR_TOTAL_SELECT = "labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, labor_seen_days";
+export const LABOR_TOTAL_SELECT = "labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours";
 
 type LaborColumns = {
   labor_total_qty: number | null;
   labor_total_unit: string | null;
   labor_total_price: number | null;
   labor_seen_hours: number | null;
-  labor_seen_days: number | null;
 };
 
 /** La manodopera generale scritta sul sopralluogo (vuota = somma dei tempi delle voci). */
@@ -60,7 +59,6 @@ export function laborTotalOf(r: LaborColumns | null | undefined): LaborTotal {
     unit: r?.labor_total_unit ?? null,
     price: r?.labor_total_price ?? null,
     seenHours: r?.labor_seen_hours ?? null,
-    seenDays: r?.labor_seen_days ?? null,
   };
 }
 

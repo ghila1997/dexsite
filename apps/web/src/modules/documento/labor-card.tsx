@@ -12,10 +12,10 @@ import {
   hoursFromPrice,
   isManualTotal,
   laborAddedSince,
-  laborLines,
+  laborLine,
+  toHours,
   totalWithAdded,
   type LaborRow,
-  type LaborSum,
   type LaborTotal,
 } from "@/modules/prezzi/labor";
 import type { PricingContext } from "@/modules/prezzi/pricing";
@@ -24,13 +24,17 @@ import type { DocItem } from "./types";
 type Mode = "auto" | "ore" | "giornate" | "euro";
 type InspectionUpdate = Pick<
   Database["public"]["Tables"]["inspections"]["Update"],
-  "labor_total_qty" | "labor_total_unit" | "labor_total_price" | "labor_seen_hours" | "labor_seen_days"
+  "labor_total_qty" | "labor_total_unit" | "labor_total_price" | "labor_seen_hours"
 >;
 
-/** "2,5 ore", "1 giornata e 2 ore": ore e giornate tenute separate (mai convertite). */
-export function sumText(sum: LaborSum): string {
-  const parts = [sum.days > 0 ? quantityLabel(sum.days, "giornate") : null, sum.hours > 0 ? quantityLabel(sum.hours, "ore") : null].filter(Boolean);
-  return parts.length ? parts.join(" e ") : "nessun tempo";
+/** "11 ore"; "nessun tempo" se zero. */
+export function hoursText(hours: number): string {
+  return hours > 0 ? (quantityLabel(hours, "ore") ?? "") : "nessun tempo";
+}
+
+/** Il totale scritto in tempo: "2 giornate (16 ore)", "6 ore". */
+function totalText(qty: number, unit: string | null): string {
+  return unit === "giornate" ? `${quantityLabel(qty, "giornate")} (${quantityLabel(toHours(qty, unit), "ore")})` : (quantityLabel(qty, "ore") ?? "");
 }
 
 const showNum = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
@@ -63,19 +67,19 @@ export function LaborCard({
   const rows: LaborRow[] = items.filter((i) => i.zone === "items" && i.visibility === "pdf" && !i.excluded);
   const sum = generalLaborSum(rows);
   const manual = isManualTotal(total);
-  const lines = laborLines(rows, total, pricing);
+  const line = laborLine(rows, total, pricing);
   const added = laborAddedSince(rows, total);
-  const amount = lines.length && lines.every((l) => l.amount !== null) ? lines.reduce((s, l) => s + l.amount!, 0) : null;
-  const missingRate = lines.some((l) => l.amount === null);
+  const amount = line?.amount ?? null;
+  const missingRate = line !== null && line.amount === null;
 
   // Niente da mostrare: nessun tempo da nessuna parte e nessun totale scritto.
-  if (!manual && sum.hours + sum.days === 0) return null;
+  if (!manual && sum === 0) return null;
 
   const what = manual
     ? total.price !== null
       ? `Scritta da te · ${formatEuro(total.price)}${hoursFromPrice(total.price, pricing.hourlyRate) !== null ? ` ≈ ${quantityLabel(hoursFromPrice(total.price, pricing.hourlyRate), "ore")}` : ""}`
-      : `Scritta da te · ${quantityLabel(total.qty, total.unit)}`
-    : `Somma delle voci · ${sumText(sum)}`;
+      : `Scritta da te · ${totalText(total.qty!, total.unit)}`
+    : `Somma delle voci · ${hoursText(sum)}${pricing.hourlyRate !== null ? ` × ${formatEuro(pricing.hourlyRate)}` : ""}`;
 
   async function save(patch: InspectionUpdate) {
     setError(null);
@@ -88,13 +92,13 @@ export function LaborCard({
     return true;
   }
 
-  const seen = { labor_seen_hours: sum.hours, labor_seen_days: sum.days };
+  const seen = { labor_seen_hours: sum };
 
   async function addNew() {
     if (!added) return;
     const next = totalWithAdded(total, added, pricing);
     if (!next) return;
-    await save({ labor_total_qty: next.qty, labor_total_price: next.price, ...seen });
+    await save({ labor_total_qty: next.qty, labor_total_unit: next.unit, labor_total_price: next.price, ...seen });
   }
 
   const nextTotal = added ? totalWithAdded(total, added, pricing) : null;
@@ -123,13 +127,13 @@ export function LaborCard({
           {added && !locked && (
             <div className="guess" role="status">
               <span>
-                <strong>Un vocale ha aggiunto {sumText(added)}.</strong> La manodopera è ferma a quella che hai scritto tu.
+                <strong>Un vocale ha aggiunto {hoursText(added)}.</strong> La manodopera è ferma a quella che hai scritto tu.
               </span>
               <span className="guess-btns">
                 {nextTotal && (
                   <button type="button" className="btn small" onClick={() => void addNew()}>
                     Aggiungi:{" "}
-                    {nextTotal.price !== null ? formatEuro(nextTotal.price) : quantityLabel(nextTotal.qty, total.unit)}
+                    {nextTotal.price !== null ? formatEuro(nextTotal.price) : quantityLabel(nextTotal.qty, "ore")}
                   </button>
                 )}
                 {!nextTotal && (
@@ -138,7 +142,7 @@ export function LaborCard({
                   </button>
                 )}
                 <button type="button" className="btn small ghost" onClick={() => void save(seen)}>
-                  Lascia {total.price !== null ? formatEuro(total.price) : quantityLabel(total.qty, total.unit)}
+                  Lascia {total.price !== null ? formatEuro(total.price) : totalText(total.qty!, total.unit)}
                 </button>
               </span>
             </div>
@@ -173,7 +177,7 @@ function LaborSheet({
   onSave,
 }: {
   total: LaborTotal;
-  sum: LaborSum;
+  sum: number;
   pricing: PricingContext;
   onClose: () => void;
   onSave: (patch: { labor_total_qty: number | null; labor_total_unit: string | null; labor_total_price: number | null }) => Promise<void>;
@@ -185,17 +189,16 @@ function LaborSheet({
     m === startMode && isManualTotal(total)
       ? showNum(total.price ?? total.qty)
       : m === "ore"
-        ? showNum(sum.hours || null)
-        : m === "giornate"
-          ? showNum(sum.days || null)
-          : "";
+        ? showNum(sum || null)
+        : "";
   const [value, setValue] = useState(startValue(startMode));
   const [error, setError] = useState<string | null>(null);
   const n = parseDecimal(value);
-  const rate = mode === "ore" ? pricing.hourlyRate : mode === "giornate" ? pricing.dailyRate : null;
+  const rate = pricing.hourlyRate;
+  const hours = n ? toHours(n, mode) : null;
   const preview =
     mode === "auto"
-      ? `La somma dei tempi delle voci: ${sumText(sum)}.`
+      ? `La somma dei tempi delle voci: ${hoursText(sum)}.`
       : n === undefined
         ? "Scrivi solo numeri (es. 6 o 300)."
         : n === null
@@ -205,8 +208,8 @@ function LaborSheet({
               ? `≈ ${quantityLabel(hoursFromPrice(n, pricing.hourlyRate), "ore")} con la tua tariffa (servono per il margine).`
               : "Imposta la tariffa a ora per sapere quante ore sono (servono per il margine)."
             : rate === null
-              ? `Tariffa a ${mode === "ore" ? "ora" : "giornata"} non impostata (Impostazioni › Tariffe e ricarichi).`
-              : `${quantityLabel(n, mode)} × ${formatEuro(rate)} = ${formatEuro(n * rate)}`;
+              ? "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi)."
+              : `${mode === "giornate" ? `${quantityLabel(n, "giornate")} = ` : ""}${quantityLabel(hours!, "ore")} × ${formatEuro(rate)} = ${formatEuro(hours! * rate)}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -221,7 +224,7 @@ function LaborSheet({
       <strong className="sheet-title">Manodopera</strong>
       <form className="form" onSubmit={submit} noValidate>
         <p className="muted">
-          Dalle voci: <b>{sumText(sum)}</b>. Le voci con «Fornitura e posa» hanno il tempo nel loro prezzo e qui non contano.
+          Dalle voci: <b>{hoursText(sum)}</b>. Una giornata conta 8 ore. Le voci con «Fornitura e posa» hanno il tempo nel loro prezzo e qui non contano.
         </p>
         <div className="seg" role="group" aria-label="Come si calcola">
           {(

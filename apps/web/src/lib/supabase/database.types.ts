@@ -521,7 +521,6 @@ export type Database = {
           labor_total_unit: string | null;
           labor_total_price: number | null;
           labor_seen_hours: number | null;
-          labor_seen_days: number | null;
           location_accuracy: number | null;
           started_at: string;
           status: string;
@@ -542,7 +541,6 @@ export type Database = {
           labor_total_unit?: string | null;
           labor_total_price?: number | null;
           labor_seen_hours?: number | null;
-          labor_seen_days?: number | null;
           location_accuracy?: number | null;
           started_at?: string;
           status?: string;
@@ -562,7 +560,6 @@ export type Database = {
           labor_total_unit?: string | null;
           labor_total_price?: number | null;
           labor_seen_hours?: number | null;
-          labor_seen_days?: number | null;
           location_accuracy?: number | null;
           started_at?: string;
           status?: string;

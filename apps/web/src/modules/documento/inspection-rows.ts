@@ -7,7 +7,7 @@ import { parseHint } from "@/modules/stato/hint";
 type Db = SupabaseClient<Database>;
 
 export const INSPECTION_SELECT =
-  "id, client_id, address, lat, lng, location_accuracy, status, started_at, closed_at, client_hint, title, labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, labor_seen_days, clients(id, name, address, tax_code, vat_number)";
+  "id, client_id, address, lat, lng, location_accuracy, status, started_at, closed_at, client_hint, title, labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, clients(id, name, address, tax_code, vat_number)";
 export const NOTE_SELECT = "id, storage_path, duration_ms, created_at, status, error, transcript";
 export const PHOTO_SELECT = "id, item_id, storage_path, created_at";
 export const SCHEDA_PROFILE_SELECT = `${PROFILE_PRICING}, ${PROFILE_QUOTE_DEFAULTS}, business_name, address, vat_number, phone`;

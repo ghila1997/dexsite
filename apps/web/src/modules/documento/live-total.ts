@@ -2,7 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
-import { laborBucket, laborTimeUnit } from "@/modules/prezzi/labor";
+import { laborBucket, laborHours } from "@/modules/prezzi/labor";
 import { perUnit, quantityLabel } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
@@ -46,14 +46,14 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const row = { kind: d.kind, quantity, unit: d.unit.trim() || null, unitPrice, materialCost: cost, laborQty, laborUnit: d.laborUnit ?? "ore", laborIncluded: true };
   if (laborBucket(row) !== "row") return base;
   const f = rowFigures(row, pricing);
-  const unit = laborTimeUnit(row);
-  const rate = rateFor(unit, pricing);
-  const time = `${quantityLabel(laborQty, unit === "hour" ? "ore" : "giornate")} di posa`;
+  // Una sola tariffa, a ora: le giornate contano 8 ore.
+  const rate = pricing.hourlyRate;
+  const time = `${quantityLabel(laborHours(row)!, "ore")} di posa`;
   if (rate === null) {
-    const text = `Tariffa a ${LABOR_UNIT_PER[unit]} non impostata (Impostazioni › Tariffe e ricarichi).`;
+    const text = "Tariffa a ora non impostata (Impostazioni › Tariffe e ricarichi).";
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
   }
-  const posa = `${time} × ${formatEuro(rate)}/${LABOR_UNIT_PER[unit]}`;
+  const posa = `${time} × ${formatEuro(rate)}/ora`;
   if (f.revenue === null) {
     const text = `${base.formula} + ${posa}`;
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };

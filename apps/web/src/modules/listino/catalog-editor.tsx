@@ -258,12 +258,8 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
   const byKind = filter === "all" ? entries : entries.filter((e) => pickKind(e.kind) === filter);
   const shown = query.trim() ? searchCatalog(byKind, query, 200) : byKind;
   const unpriced = entries.filter((e) => entryPriceText(e).missing).length;
-  const rateText =
-    rates.hourlyRate === null && rates.dailyRate === null
-      ? "tariffe non impostate"
-      : [rates.hourlyRate !== null && `${formatEuro(rates.hourlyRate)}/ora`, rates.dailyRate !== null && `${formatEuro(rates.dailyRate)}/giorno`]
-          .filter(Boolean)
-          .join(" · ");
+  // Una sola tariffa, a ora (una giornata = 8 ore).
+  const rateText = rates.hourlyRate === null ? "tariffa a ora non impostata" : `${formatEuro(rates.hourlyRate)}/ora`;
 
   return (
     <section className="stack">
@@ -280,7 +276,7 @@ export function CatalogEditor({ entries, rates }: { entries: CatalogEntry[]; rat
           </span>
           <span className="row-text">
             <span className="row-title">Manodopera</span>
-            <span className={rates.hourlyRate === null && rates.dailyRate === null ? "row-sub warn-text" : "row-sub"}>{rateText}</span>
+            <span className={rates.hourlyRate === null ? "row-sub warn-text" : "row-sub"}>{rateText}</span>
           </span>
           <Icon name="next" size={18} />
         </Link>

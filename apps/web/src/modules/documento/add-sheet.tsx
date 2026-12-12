@@ -120,9 +120,6 @@ function AddFlow({ zone, catalog, pricing, rooms, onAdd, onClose }: Props & { on
         <>
           {!typed && (
             <div className="chips-row">
-              <button type="button" className="chip-btn" onClick={() => setPick({ kind: "labor", unit: "giornate" })}>
-                + Giornate{pricing.dailyRate !== null ? ` · ${formatEuro(pricing.dailyRate)}` : ""}
-              </button>
               <button type="button" className="chip-btn" onClick={() => setPick({ kind: "labor", unit: "ore" })}>
                 + Ore{pricing.hourlyRate !== null ? ` · ${formatEuro(pricing.hourlyRate)}` : ""}
               </button>

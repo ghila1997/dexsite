@@ -102,7 +102,8 @@ export type QuoteWarnings = {
   /** Nessun tempo da nessuna parte, ma ci sono voci che ne avrebbero bisogno. */
   noLabor?: boolean;
   /** Ore o giornate arrivate dalle voci dopo che la manodopera generale e' stata scritta a mano. */
-  laborAdded?: { hours: number; days: number } | null;
+  /** Ore arrivate dalle voci dopo il totale scritto a mano. */
+  laborAdded?: number | null;
   /** "Fornitura e posa" senza tempo: la posa non e' nel prezzo. */
   includedNoTime?: { id: string; title: string }[];
 };

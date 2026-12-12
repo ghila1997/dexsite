@@ -106,7 +106,7 @@ export type PlannedUpdate = {
 };
 
 /** Il tempo di lavoro dell'insieme detto nel vocale ("per fare tutto"), con le ore delle voci in quel momento. */
-export type PlannedLaborTotal = { qty: number; unit: "ore" | "giornate"; seenHours: number; seenDays: number };
+export type PlannedLaborTotal = { qty: number; unit: "ore" | "giornate"; seenHours: number };
 
 export type MergePlan = {
   inserts: PlannedInsert[];
@@ -414,8 +414,7 @@ export function planMerge(
         }),
       ...inserts.filter((i) => i.zone === "items" && i.visibility === "pdf" && i.kind !== null).map((i) => ({ ...i, kind: i.kind! })),
     ];
-    const sum = generalLaborSum(after);
-    laborTotal = { ...totalSaid, seenHours: sum.hours, seenDays: sum.days };
+    laborTotal = { ...totalSaid, seenHours: generalLaborSum(after) };
   }
 
   return { inserts, updates, skippedTouched, laborTotal };

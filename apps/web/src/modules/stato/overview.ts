@@ -22,7 +22,6 @@ export type RawInspection = {
   labor_total_unit?: string | null;
   labor_total_price?: number | null;
   labor_seen_hours?: number | null;
-  labor_seen_days?: number | null;
   voice_notes: { status: string }[];
 };
 
@@ -107,7 +106,6 @@ export function buildOverview(
       labor_total_unit: insp.labor_total_unit ?? null,
       labor_total_price: insp.labor_total_price ?? null,
       labor_seen_hours: insp.labor_seen_hours ?? null,
-      labor_seen_days: insp.labor_seen_days ?? null,
     }));
     const totals = internalTotals(items, quote, profile?.hourly_cost ?? null);
     const status = toStatus(quoteRow?.status);

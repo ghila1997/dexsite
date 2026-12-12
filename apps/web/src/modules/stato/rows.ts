@@ -6,7 +6,7 @@ import { buildOverview, type RawFreeTask, type RawInspection, type RawProfile } 
 type QuoteRow = Database["public"]["Tables"]["quotes"]["Row"];
 
 export const OVERVIEW_SELECT =
-  "id, status, started_at, title, address, labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, labor_seen_days, clients(id, name, phone), inspection_items(*), voice_notes(status)";
+  "id, status, started_at, title, address, labor_total_qty, labor_total_unit, labor_total_price, labor_seen_hours, clients(id, name, phone), inspection_items(*), voice_notes(status)";
 
 /** Le righe del database da cui nascono Home, Attivita', Clienti e Statistiche. Nessun conto: quelli li fa buildOverview. */
 export type OverviewRows = {

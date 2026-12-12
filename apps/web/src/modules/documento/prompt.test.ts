@@ -71,7 +71,8 @@ describe("buildMessages", () => {
 describe("istruzione all'AI", () => {
   it("contiene le regole che contano: niente prezzi inventati, niente conti sul tempo, abbinamento prudente", () => {
     expect(DEVELOPER_PROMPT).toMatch(/spoken_price/);
-    expect(DEVELOPER_PROMPT).toMatch(/non fare il conto/i);
+    expect(DEVELOPER_PROMPT).toMatch(/conto che solo l.artigiano/i);
+    expect(DEVELOPER_PROMPT).toMatch(/settimana di lavoro vale sempre 5 giornate/i);
     expect(DEVELOPER_PROMPT).toMatch(/catalog_guess_id/);
   });
   it("le regole del tempo hanno un ordine esplicito (prima regola che corrisponde)", () => {
