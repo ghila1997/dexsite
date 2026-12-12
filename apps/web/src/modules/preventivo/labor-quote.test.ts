@@ -252,3 +252,16 @@ describe("voci di prima e manodopera a misura", () => {
     expect(lines(q).find((l) => l.labor)!.quantity).toBe(1.5);
   });
 });
+
+describe("Tariffa della posa inclusa nella riga", () => {
+  it("la riga usa la sua tariffa e la Manodopera resta alla tariffa delle impostazioni", () => {
+    const q = buildClientQuote([faretti({ laborQty: 0.5, laborUnit: "ore", laborIncluded: true, laborRate: 50 }), prese()], settings());
+    expect(lines(q).find((l) => l.title === "Sostituzione faretti")!.amount).toBe(24 + 25);
+    expect(q.warnings.missingRate).toEqual([]);
+  });
+  it("senza tariffa nelle impostazioni la riga con la sua tariffa non manca di nulla", () => {
+    const q = buildClientQuote([faretti({ laborQty: 0.5, laborUnit: "ore", laborIncluded: true, laborRate: 40 })], settings({ hourlyRate: null }));
+    expect(lines(q).find((l) => l.title === "Sostituzione faretti")!.amount).toBe(44);
+    expect(q.warnings.missingRate).toEqual([]);
+  });
+});

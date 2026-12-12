@@ -322,6 +322,7 @@ export type Database = {
           labor_qty: number | null;
           labor_unit: string | null;
           labor_included: boolean;
+          labor_rate: number | null;
           spoken_title: string | null;
           included_material: string | null;
           material_included: boolean;
@@ -359,6 +360,7 @@ export type Database = {
           labor_qty?: number | null;
           labor_unit?: string | null;
           labor_included?: boolean;
+          labor_rate?: number | null;
           spoken_title?: string | null;
           included_material?: string | null;
           material_included?: boolean;
@@ -395,6 +397,7 @@ export type Database = {
           labor_qty?: number | null;
           labor_unit?: string | null;
           labor_included?: boolean;
+          labor_rate?: number | null;
           spoken_title?: string | null;
           included_material?: string | null;
           material_included?: boolean;

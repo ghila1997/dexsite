@@ -53,4 +53,6 @@ export type DocItem = {
   laborUnit?: string | null;
   /** "Fornitura e posa": il tempo e' pagato nel prezzo della voce, non nella manodopera generale. */
   laborIncluded?: boolean;
+  /** Tariffa a ora della posa inclusa nella riga; null = quella delle impostazioni. */
+  laborRate?: number | null;
 };

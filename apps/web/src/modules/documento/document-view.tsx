@@ -15,10 +15,10 @@ import { normalizeUnit, perUnit, priceLabel, quantityLabel, sameUnit, unitSymbol
 import { UnitSelect } from "@/modules/listino/unit-select";
 import { catalogPatchFromRow } from "@/modules/listino/catalog-sync";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
-import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, type PricingContext } from "@/modules/prezzi/pricing";
+import { LABOR_UNIT_LABEL, LABOR_UNIT_PER, effectivePrice, isBelowCost, laborUnitOf, needsPurchaseCost, round2, type PricingContext } from "@/modules/prezzi/pricing";
 import { materialPerUnit, materialTotal } from "./material-cost";
-import { liveTotal, type RowDraft } from "./live-total";
-import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, needsLaborTime, workTimeText, type LaborTotal } from "@/modules/prezzi/labor";
+import { draftLaborRate, liveTotal, type RowDraft } from "./live-total";
+import { NO_LABOR_TOTAL, isManualTotal, laborAmount, laborBucket, laborHours, laborRateOf, needsLaborTime, toHours, workTimeText, type LaborTotal } from "@/modules/prezzi/labor";
 import { LaborCard } from "./labor-card";
 import { groupByRoom, roomsOf, shouldGroup } from "./group";
 import { placeItem } from "./order";
@@ -698,6 +698,8 @@ function LaborFields({
   onUnit,
   onIncluded,
   onSupply,
+  onRate,
+  onTotal,
 }: {
   draft: RowDraft;
   kind: ItemKind;
@@ -705,17 +707,31 @@ function LaborFields({
   onUnit: (u: "ore" | "giornate") => void;
   onIncluded: (v: boolean) => void;
   onSupply: (v: boolean) => void;
+  onRate: (text: string) => void;
+  onTotal: (text: string) => void;
 }) {
   const qty = parseDecimal(draft.laborQty ?? "");
   const unitPrice = parseDecimal(draft.unitPrice);
   const unit = draft.laborUnit ?? "ore";
   const supply = qty === 0;
-  const row = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
-  const bucket = qty === undefined ? "none" : laborBucket(row);
-  const amount = qty ? laborAmount(row, pricing) : null;
+  const plain = { kind, unit: draft.unit || null, unitPrice: unitPrice ?? null, materialCost: null, laborQty: qty ?? null, laborUnit: unit, laborIncluded: draft.laborIncluded };
+  const bucket = qty === undefined ? "none" : laborBucket(plain);
   // Le giornate contano 8 ore: si dice quante ore sono.
-  const hours = qty ? laborHours(row) : null;
+  const hours = qty ? laborHours(plain) : null;
   const time = hours ? workTimeText(hours) : null;
+  // Posa inclusa nella riga: la tariffa (o l'importo) si puo' scrivere per questa riga; altrimenti vale quella delle impostazioni.
+  const included = bucket === "row";
+  const own = included ? draftLaborRate(draft, hours) : null;
+  const row = { ...plain, laborRate: own ?? null };
+  const rate = own === undefined ? null : laborRateOf(row, pricing);
+  const amount = own === undefined ? null : laborAmount(row, pricing);
+  const showRate = !!qty && (bucket === "row" || bucket === "general");
+  const rateText = included
+    ? draft.laborTotal !== null && draft.laborTotal !== undefined
+      ? rate !== null ? showNum(round2(rate)) : ""
+      : (draft.laborRate ?? "")
+    : showNum(pricing.hourlyRate);
+  const totalText = included && draft.laborTotal !== null && draft.laborTotal !== undefined ? draft.laborTotal : showNum(amount);
   const note =
     qty === undefined
       ? "Inserisci solo numeri (es. 1,5)."
@@ -725,11 +741,16 @@ function LaborFields({
           ? "Solo fornitura: nessuna posa in opera."
           : bucket === "priced"
             ? `${time}, già compresi nel prezzo a misura: servono solo al calcolo del margine.`
-            : amount === null
-              ? "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)."
-              : bucket === "row"
-                ? `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, incluso nel prezzo della riga.`
-                : `${time} × ${formatEuro(pricing.hourlyRate!)} = ${formatEuro(amount)}, conteggiato nella Manodopera.`;
+            : own === undefined
+              ? "Tariffa o importo non validi (es. 35 o 52,50)."
+              : rate === null
+                ? included
+                  ? "Inserisci la tariffa o l'importo della posa, oppure imposta la tariffa oraria nelle impostazioni."
+                  : "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi)."
+                : included
+                  ? `${time}, incluso nel prezzo della riga.`
+                  : `${time} alla tariffa delle impostazioni, conteggiato nella riga Manodopera.`;
+  const warn = qty === undefined || own === undefined || (!!qty && rate === null && bucket !== "priced");
   return (
     <section className="sheet-section stack" aria-label="Posa in opera">
       <h3 className="section-title">{kind === "material" ? "Posa in opera" : "Tempo di lavoro"}</h3>
@@ -752,7 +773,6 @@ function LaborFields({
           ))}
         </div>
       </div>
-      <p className={qty === undefined || (qty && amount === null && bucket !== "priced") ? "conto missing" : "conto"}>{note}</p>
       {!supply && (
         <label className="switch-row">
           <span className="stack-sm">
@@ -762,6 +782,26 @@ function LaborFields({
           <input type="checkbox" className="switch" checked={!!draft.laborIncluded} onChange={(e) => onIncluded(e.target.checked)} />
         </label>
       )}
+      {showRate && (
+        // Tariffa e importo: modificabili solo con la posa inclusa nella riga; scrivendo l'importo la tariffa si ricava.
+        <div className="fields">
+          <label>
+            Tariffa €/ora
+            <input
+              inputMode="decimal"
+              value={rateText}
+              placeholder={included ? (pricing.hourlyRate !== null ? showNum(pricing.hourlyRate) : "da inserire") : "non impostata"}
+              readOnly={!included}
+              onChange={(e) => onRate(e.target.value)}
+            />
+          </label>
+          <label>
+            {kind === "material" ? "Importo posa €" : "Importo €"}
+            <input inputMode="decimal" value={totalText} placeholder="calcolato" readOnly={!included} onChange={(e) => onTotal(e.target.value)} />
+          </label>
+        </div>
+      )}
+      <p className={warn ? "conto missing" : "conto"}>{note}</p>
     </section>
   );
 }
@@ -804,6 +844,8 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
       laborQty: showNum(item.laborQty ?? null),
       laborUnit: item.laborUnit === "giornate" ? "giornate" : "ore",
       laborIncluded: item.laborIncluded ?? false,
+      laborRate: item.laborIncluded ? showNum(item.laborRate === null || item.laborRate === undefined ? null : round2(item.laborRate)) : "",
+      laborTotal: null,
     };
     setDraft(first);
     setStart({ draft: first, withMaterial: item.materialIncluded });
@@ -814,8 +856,17 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
   function edited(e: FormEvent<HTMLFormElement>) {
     setDirty(true);
     const t = e.target as HTMLInputElement;
-    const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost", labor_qty: "laborQty" } as const)[t.name as "quantity"];
-    if (key) setDraft((d) => (d ? { ...d, [key]: t.value } : d));
+    const key = ({ quantity: "quantity", unit: "unit", unit_price: "unitPrice", material_cost: "materialCost", labor_qty: "laborQty" } as const)[t.name as "quantity" | "labor_qty"];
+    if (key === "laborQty") {
+      // Cambiato il tempo con l'importo scritto a mano: resta la tariffa ricavata, l'importo si ricalcola.
+      setDraft((d) => {
+        if (!d) return d;
+        if (d.laborTotal === null || d.laborTotal === undefined) return { ...d, laborQty: t.value };
+        const q = parseDecimal(d.laborQty ?? "");
+        const r = draftLaborRate(d, q ? toHours(q, d.laborUnit ?? "ore") : null);
+        return { ...d, laborQty: t.value, laborRate: r ? showNum(round2(r)) : "", laborTotal: null };
+      });
+    } else if (key) setDraft((d) => (d ? { ...d, [key]: t.value } : d));
   }
 
   /** Chiusura con modifiche non salvate: resta aperto e chiede Salva o Scarta. */
@@ -839,6 +890,10 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
     const unitPrice = parseDecimal(String(f.get("unit_price") ?? ""));
     const typedCost = parseDecimal(String(f.get("material_cost") ?? ""));
     const laborQty = parseDecimal(String(f.get("labor_qty") ?? ""));
+    // Tariffa della posa inclusa nella riga: dall'importo scritto (importo / ore) o dalla tariffa scritta.
+    const laborHoursNow = laborQty ? toHours(laborQty, draft?.laborUnit ?? "ore") : null;
+    const ownRate = draft?.laborIncluded && laborHoursNow ? draftLaborRate(draft, laborHoursNow) : null;
+    if (ownRate === undefined) return setError("Tariffa o importo della posa non validi (es. 35 o 52,50).");
     if ([quantity, unitPrice, typedCost, laborQty].includes(undefined)) {
       return setError("Valori non validi in quantità, prezzo, costo o tempo (es. 12,50).");
     }
@@ -890,8 +945,9 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                   labor_qty: laborQty ?? null,
                   labor_unit: laborQty === null || laborQty === undefined ? null : (draft?.laborUnit ?? "ore"),
                   labor_included: draft?.laborIncluded ?? false,
+                  labor_rate: ownRate,
                 }
-              : { labor_qty: null, labor_unit: null, labor_included: false }),
+              : { labor_qty: null, labor_unit: null, labor_included: false, labor_rate: null }),
             // Materiale e spesa non comprendono materiale.
             ...(holdsMaterial(kind)
               ? { material_included: withMaterial, included_material: includedMaterial }
@@ -1272,6 +1328,14 @@ function ItemRow({ g, item, number, locked = false, voci, catalog, pricing, onUp
                     }}
                     onIncluded={(v) => {
                       setDraft((d) => (d ? { ...d, laborIncluded: v } : d));
+                      setDirty(true);
+                    }}
+                    onRate={(text) => {
+                      setDraft((d) => (d ? { ...d, laborRate: text, laborTotal: null } : d));
+                      setDirty(true);
+                    }}
+                    onTotal={(text) => {
+                      setDraft((d) => (d ? { ...d, laborTotal: text } : d));
                       setDirty(true);
                     }}
                     onSupply={(on) => {

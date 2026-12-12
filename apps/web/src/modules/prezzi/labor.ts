@@ -19,6 +19,8 @@ export type LaborFields = {
   laborUnit?: string | null;
   /** "Fornitura e posa": il tempo e' pagato nel prezzo della voce. */
   laborIncluded?: boolean;
+  /** Tariffa a ora della posa inclusa nel prezzo della riga; null = la tariffa delle impostazioni. */
+  laborRate?: number | null;
 };
 
 export type LaborRow = PricedInput & LaborFields & { quantity?: number | null };
@@ -63,8 +65,15 @@ export function needsLaborTime(row: LaborRow): boolean {
 /** Importo del tempo di una voce alla tariffa a ora; null se manca la tariffa o il tempo. */
 export function laborAmount(row: LaborFields, ctx: Pick<PricingContext, "hourlyRate">): number | null {
   const hours = laborHours(row);
-  if (hours === null || ctx.hourlyRate === null) return null;
-  return round2(hours * ctx.hourlyRate);
+  const rate = laborRateOf(row, ctx);
+  if (hours === null || rate === null) return null;
+  return round2(hours * rate);
+}
+
+/** La tariffa a ora del tempo della riga: la sua se la posa e' inclusa nel prezzo e ne ha una, altrimenti quella delle impostazioni. */
+export function laborRateOf(row: LaborFields, ctx: Pick<PricingContext, "hourlyRate">): number | null {
+  if (row.laborIncluded && row.laborRate !== null && row.laborRate !== undefined) return row.laborRate;
+  return ctx.hourlyRate;
 }
 
 /** Ore che vanno nella manodopera generale (le giornate gia' trasformate in ore). */

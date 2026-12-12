@@ -71,3 +71,14 @@ describe("il tempo in giornate", () => {
     expect(workDaysNote(12)).toBe("pari a 1,5 giornate da 8 ore");
   });
 });
+
+describe("tariffa della riga", () => {
+  it("con la posa inclusa vale la tariffa della riga, altrimenti quella delle impostazioni", () => {
+    expect(laborAmount(row({ laborQty: 2, laborUnit: "ore", laborIncluded: true, laborRate: 45 }), ctx)).toBe(90);
+    expect(laborAmount(row({ laborQty: 2, laborUnit: "ore", laborIncluded: false, laborRate: 45 }), ctx)).toBe(60);
+    expect(laborAmount(row({ laborQty: 2, laborUnit: "ore", laborIncluded: true, laborRate: null }), ctx)).toBe(60);
+  });
+  it("la tariffa della riga basta anche senza tariffa nelle impostazioni", () => {
+    expect(laborAmount(row({ laborQty: 1, laborUnit: "giornate", laborIncluded: true, laborRate: 35 }), { hourlyRate: null })).toBe(280);
+  });
+});

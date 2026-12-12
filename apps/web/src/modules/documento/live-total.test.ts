@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatEuro } from "@/modules/prezzi/format";
 import type { PricingContext } from "@/modules/prezzi/pricing";
-import { liveTotal, type RowDraft } from "./live-total";
+import { draftLaborRate, liveTotal, type RowDraft } from "./live-total";
 
 const pricing: PricingContext = { markup: 20, hourlyRate: 40, dailyRate: 250, rounding: "cent" };
 const draft = (d: Partial<RowDraft>): RowDraft => ({ kind: "labor", quantity: "", unit: "ore", unitPrice: "", materialCost: "", ...d });
@@ -63,5 +63,19 @@ describe("liveTotal", () => {
     expect(t.amount).toBe(320);
     expect(t.formula).not.toContain("=");
     expect(liveTotal(draft({ quantity: "8 ore" }), pricing).amount).toBeNull();
+  });
+});
+
+describe("posa inclusa: tariffa e importo della riga", () => {
+  const posa = (d: Partial<RowDraft>) => draft({ kind: "work", quantity: "1", unit: "corpo", laborQty: "1,5", laborUnit: "ore", laborIncluded: true, ...d });
+  it("la tariffa scritta sostituisce quella delle impostazioni", () => {
+    expect(liveTotal(posa({ laborRate: "50" }), pricing).amount).toBe(75);
+  });
+  it("l'importo scritto vale cosi' com'e' (tariffa = importo / ore)", () => {
+    expect(liveTotal(posa({ laborRate: "50", laborTotal: "100" }), pricing).amount).toBe(100);
+    expect(draftLaborRate({ laborTotal: "100" }, 1.5)).toBeCloseTo(66.667, 2);
+  });
+  it("numero non valido: manca il totale", () => {
+    expect(liveTotal(posa({ laborRate: "abc" }), pricing)).toMatchObject({ missing: true, amount: null });
   });
 });

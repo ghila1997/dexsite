@@ -2,7 +2,7 @@ import { rowFigures } from "@/modules/prezzi/calc";
 import { formatEuro, parseDecimal } from "@/modules/prezzi/format";
 import { LABOR_UNIT_PER, laborUnitOf, rateFor, type PricingContext } from "@/modules/prezzi/pricing";
 import { holdsMaterial, type ItemKind } from "@/modules/listino/kind";
-import { laborBucket, laborHours, workTimeText } from "@/modules/prezzi/labor";
+import { laborBucket, laborHours, laborRateOf, workTimeText } from "@/modules/prezzi/labor";
 import { perUnit, quantityLabel } from "@/modules/listino/units";
 
 /** I campi del pannello della riga così come sono scritti, prima di salvare. */
@@ -18,7 +18,25 @@ export type RowDraft = {
   laborUnit?: "ore" | "giornate";
   /** "Fornitura e posa": il tempo e' nel prezzo della riga. */
   laborIncluded?: boolean;
+  /** Tariffa a ora della posa inclusa, come scritta ("" = quella delle impostazioni). */
+  laborRate?: string;
+  /** Totale della posa scritto a mano: la tariffa diventa totale / ore. null = calcolato dalla tariffa. */
+  laborTotal?: string | null;
 };
+
+/**
+ * La tariffa della posa inclusa nella riga mentre la si scrive: dal totale scritto (totale / ore), dalla tariffa
+ * scritta, altrimenti null (vale quella delle impostazioni). undefined = numero non valido.
+ */
+export function draftLaborRate(d: Pick<RowDraft, "laborRate" | "laborTotal">, hours: number | null): number | null | undefined {
+  if (d.laborTotal !== null && d.laborTotal !== undefined) {
+    const total = parseDecimal(d.laborTotal);
+    if (total === undefined) return undefined;
+    if (total === null || !hours) return null;
+    return total / hours;
+  }
+  return parseDecimal(d.laborRate ?? "");
+}
 
 export type LiveTotal = {
   /** Il conto della riga da mostrare sotto i campi: "8 ore × 40,00 €/ora = 320,00 €". */
@@ -43,14 +61,16 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const cost = holdsMaterial(d.kind) ? null : parseDecimal(d.materialCost);
   if (quantity === undefined || unitPrice === undefined || cost === undefined) return base;
   // "Fornitura e posa": al conto della riga si aggiunge il suo tempo alla tariffa.
-  const row = { kind: d.kind, quantity, unit: d.unit.trim() || null, unitPrice, materialCost: cost, laborQty, laborUnit: d.laborUnit ?? "ore", laborIncluded: true };
-  if (laborBucket(row) !== "row") return base;
+  const plain = { kind: d.kind, quantity, unit: d.unit.trim() || null, unitPrice, materialCost: cost, laborQty, laborUnit: d.laborUnit ?? "ore", laborIncluded: true };
+  if (laborBucket(plain) !== "row") return base;
+  // La tariffa della riga, se scritta; altrimenti quella delle impostazioni. Le giornate contano 8 ore.
+  const own = draftLaborRate(d, laborHours(plain));
+  const row = { ...plain, laborRate: own ?? null };
   const f = rowFigures(row, pricing);
-  // Una sola tariffa, a ora: le giornate contano 8 ore.
-  const rate = pricing.hourlyRate;
+  const rate = laborRateOf(row, pricing);
   const time = `posa ${workTimeText(laborHours(row)!)}`;
-  if (rate === null) {
-    const text = "Tariffa oraria non impostata (Impostazioni › Tariffe e ricarichi).";
+  if (own === undefined || rate === null) {
+    const text = `${base.formula} + posa senza tariffa`;
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
   }
   const posa = `${time} × ${formatEuro(rate)}/ora`;

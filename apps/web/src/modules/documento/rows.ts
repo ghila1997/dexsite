@@ -39,6 +39,7 @@ export function rowToDocItem(r: Row): DocItem {
     laborQty: r.labor_qty,
     laborUnit: r.labor_unit,
     laborIncluded: r.labor_included,
+    laborRate: r.labor_rate,
   };
 }
 
