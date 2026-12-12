@@ -3,8 +3,10 @@ import { BRAND_COLORS } from "./theme";
 /**
  * Il marchio Dexsite: una "d" fatta dal pallino menta (il tasto Registra) e da un'asta dritta, su una piastrella
  * grafite. La piastrella c'e' sempre, cosi' il segno si legge uguale su ogni fondo, anche quello chiaro.
- * Disegno su una griglia 64x64. Il pallino e' alto quanto le minuscole e tocca l'asta al pelo, senza entrarci:
- * le stesse misure valgono per le icone dell'app (icon.tsx, apple-icon.tsx) e per la d della scritta.
+ * Disegno su una griglia 64x64. Due misure:
+ * - MARK, la d della scritta: pallino alto quanto le minuscole, tocca l'asta al pelo, senza entrarci;
+ * - ICON_MARK, il marchio da solo (icone dell'app, icon.tsx, apple-icon.tsx, stati vuoti, attesa): pallino piu'
+ *   piccolo e staccato dall'asta, il disegno originale del marchio.
  */
 export const MARK = {
   grid: 64,
@@ -12,9 +14,15 @@ export const MARK = {
   dot: { cx: 28.5, cy: 37.5, r: 14.5 },
 } as const;
 
+export const ICON_MARK = {
+  grid: 64,
+  bar: { x: 40, y: 12, w: 7, h: 40 },
+  dot: { cx: 27, cy: 41, r: 11 },
+} as const;
+
 /** `decorative`: accanto c'e' gia' la scritta col nome, il lettore di schermo non lo ripete. */
 export function BrandMark({ size = 56, className, decorative }: { size?: number; className?: string; decorative?: boolean }) {
-  const { bar, dot } = MARK;
+  const { bar, dot } = ICON_MARK;
   const label = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "Dexsite" };
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 64 64" {...label}>
@@ -53,8 +61,8 @@ export function BrandWordmark({ className }: { className?: string }) {
  * piastrella grafite a tutto campo, gli angoli li arrotonda il telefono.
  */
 export function BrandIconImage({ px }: { px: number }) {
-  const k = px / MARK.grid;
-  const { bar, dot } = MARK;
+  const k = px / ICON_MARK.grid;
+  const { bar, dot } = ICON_MARK;
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: BRAND_COLORS.graphite }}>
       <div

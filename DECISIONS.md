@@ -1054,3 +1054,9 @@ Rivisti tutti i testi dell'interfaccia: devono suonare come un gestionale per pr
 - **Perché**: nel riquadro di registrazione ci stanno poche parole; con un vocale lungo si vedono 3-4 parole che cambiano di continuo, e le parole provvisorie che si cancellano e si riscrivono disturbano invece di rassicurare. In più ogni vocale verrebbe trascritto due volte.
 - **Scartato**: un riquadro più grande con tutto il testo (la registrazione deve restare una schermata semplice da usare in cantiere).
 - **Conseguenze**: la chiave Deepgram su Vercel ora ha il ruolo Member (serviva per le chiavi temporanee); trascrive come prima.
+
+## 2026-12-12 — Marchio da solo con il pallino piccolo e staccato
+
+- **Cosa**: il marchio da solo (icona dell'app negli store e sul telefono, icone del sito, schermata iniziale, schermate vuote, attesa) torna al disegno originale: pallino menta più piccolo e staccato dall'asta (misure in `ICON_MARK` di `brand.tsx`). La d dentro la scritta "dexsite" resta com'è: pallino grande al pelo dell'asta, con il filo sottile. Sostituisce, solo per il marchio da solo, [Un segno solo: pallino al pelo dell'asta, uguale in logo e scritta](#2026-12-11--un-segno-solo-pallino-al-pelo-dellasta-uguale-in-logo-e-scritta).
+- **Perché**: scelta dell'utente guardando l'icona dell'app: da solo preferisce il segno originale. Nella scritta il pallino al pelo serve a leggere "d" e non ".l"; da solo il segno si legge come simbolo anche staccato.
+- **Scartato**: tornare al disegno vecchio anche nella scritta (lì si leggeva ".lexsite").

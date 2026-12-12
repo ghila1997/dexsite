@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import * as React from "react";
-import { BrandIconImage, MARK } from "../src/modules/aspetto/brand";
+import { BrandIconImage, ICON_MARK as MARK } from "../src/modules/aspetto/brand";
 import { BRAND_COLORS } from "../src/modules/aspetto/theme";
 
 const out = path.resolve(process.cwd(), "../mobile/assets");
