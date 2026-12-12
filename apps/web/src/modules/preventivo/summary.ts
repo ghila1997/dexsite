@@ -68,7 +68,7 @@ export function warningRows(w: QuoteWarnings): { rows: RowWarning[]; general: st
     else add(m.id, m.title, m.kind === "day" ? "tariffa giornaliera mancante" : "tariffa oraria mancante");
   }
   for (const m of w.laborMissing ?? []) add(m.id, m.title, "tempo di lavoro non indicato");
-  for (const m of w.includedNoTime ?? []) add(m.id, m.title, "posa senza tempo indicato");
+  for (const m of w.includedNoTime ?? []) add(m.id, m.title, "manodopera inclusa senza tempo");
   for (const t of w.blockingTasks) add(t.id, t.title, `prezzo di «${t.itemTitle}» in sospeso`);
   for (const u of w.internalPriced) add(u.id, u.title, "riga interna con prezzo, esclusa dal totale");
   if (w.empty) general.unshift("Preventivo vuoto: aggiungi almeno una riga.");

@@ -4736,6 +4736,100 @@ input[type="checkbox"].tick:checked::after {
 }
 
 /* Il conto della riga, sotto i numeri (il totale sta in fondo, accanto a Salva) */
+/* Celle: i numeri della riga in una tessera, due o tre per fila, etichetta piccola sopra il valore */
+.cells {
+  display: flex;
+  flex-direction: column;
+  background: var(--tile2);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.cells[hidden] {
+  display: none;
+}
+.cells-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.cells-row + .cells-row {
+  border-top: 1px solid var(--line);
+}
+.sheet label.cell,
+.form label.cell,
+.cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.cell + .cell {
+  border-left: 1px solid var(--line);
+}
+.cell input,
+.cell select,
+.cell .cell-val {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cell input:focus-visible,
+.cell select:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 0 var(--acc);
+}
+.cell input[readonly],
+.cell .cell-val.muted {
+  color: var(--ink2);
+}
+.cells > .cell + .cell {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+}
+.cell-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.unit-mini {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--tile);
+}
+.unit-mini button {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.unit-mini button[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--ink);
+}
+
 .conto {
   margin: -4px 0 0;
   font-size: 0.85rem;

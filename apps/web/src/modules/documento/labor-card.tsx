@@ -225,7 +225,7 @@ function LaborSheet({
       <strong className="sheet-title">Manodopera</strong>
       <form className="form" onSubmit={submit} noValidate>
         <p className="muted">
-          Tempi delle voci: <b>{hoursText(sum)}</b>. Una giornata vale 8 ore. Le voci con posa inclusa nel prezzo non rientrano in questo totale.
+          Tempi delle voci: <b>{hoursText(sum)}</b>. Una giornata vale 8 ore. Le voci con manodopera inclusa nel prezzo non rientrano in questo totale.
         </p>
         <div className="seg" role="group" aria-label="Come si calcola">
           {(

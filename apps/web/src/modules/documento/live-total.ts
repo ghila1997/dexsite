@@ -22,6 +22,8 @@ export type RowDraft = {
   laborRate?: string;
   /** Totale della posa scritto a mano: la tariffa diventa totale / ore. null = calcolato dalla tariffa. */
   laborTotal?: string | null;
+  /** Ricarico scritto in questa riga (%); null = ricavato da vendita e acquisto. */
+  markup?: string | null;
 };
 
 /**
@@ -68,9 +70,9 @@ export function liveTotal(d: RowDraft, pricing: PricingContext): LiveTotal {
   const row = { ...plain, laborRate: own ?? null };
   const f = rowFigures(row, pricing);
   const rate = laborRateOf(row, pricing);
-  const time = `posa ${workTimeText(laborHours(row)!)}`;
+  const time = `manodopera ${workTimeText(laborHours(row)!)}`;
   if (own === undefined || rate === null) {
-    const text = `${base.formula} + posa senza tariffa`;
+    const text = `${base.formula} + manodopera senza tariffa`;
     return { text, formula: text, missing: true, placeholder: base.placeholder, amount: null };
   }
   const posa = `${time} × ${formatEuro(rate)}/ora`;
